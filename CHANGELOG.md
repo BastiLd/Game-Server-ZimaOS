@@ -4,6 +4,13 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [1.1.1] - 2026-05-31
+
+### Fixed
+- **Container-Startfehler behoben**: `python-multipart` zu den Abhaengigkeiten
+  hinzugefuegt. Ohne das Paket crasht FastAPI beim Import des `.jar`-Upload-
+  Endpoints (`UploadFile`/`File`) und der Container startet gar nicht erst.
+
 ## [1.1.0] - 2026-05-30
 
 ### Added
