@@ -40,6 +40,422 @@
                 .replace(/'/g, '&#39;');
         }
 
+        /* ===============================================================
+           v1.2.0 INTERNATIONALISIERUNG (i18n)
+           Englisch ist Standard, Deutsch umschaltbar. t(key, params) holt
+           den String; data-i18n* Attribute werden von applyTranslations()
+           ins DOM geschrieben.
+           =============================================================== */
+        const LANG_KEY = 'craftcontrol_lang';
+        const I18N = {
+            en: {
+                // --- Login / Header ---
+                'login.hint': 'This panel is protected with an access token.',
+                'login.placeholder': 'Access token',
+                'login.submit': 'Sign in',
+                'login.error': 'Invalid token. Please try again.',
+                'header.logout': 'Sign out',
+                'header.language': 'Language',
+                'theme.nether': 'Nether Core', 'theme.endvoid': 'End Void',
+                'theme.overworld': 'Overworld', 'theme.cyberpunk': 'Redstone Grid',
+                // --- Overview ---
+                'overview.total': 'Total servers', 'overview.online': 'Online now',
+                'overview.players': 'Players total',
+                'overview.title': 'Your servers', 'overview.add': 'Create new server',
+                'card.players': 'Players', 'card.manage': 'Manage',
+                'card.start': 'Start server', 'card.stop': 'Stop server', 'card.delete': 'Delete server',
+                // --- Sidebar nav ---
+                'nav.status': 'Console & Status', 'nav.performance': 'Performance',
+                'nav.software': 'Software / Version', 'nav.plugins': 'Plugins & Mods',
+                'nav.backups': 'Backups', 'nav.files': 'Files', 'nav.settings': 'Settings',
+                'nav.back': 'Back to overview', 'nav.delete': 'Delete server',
+                // --- Dashboard header / power ---
+                'dash.control': 'Server control', 'btn.start': 'Start', 'btn.stop': 'Stop',
+                'btn.restart': 'Restart',
+                // --- Gauges ---
+                'gauge.cpu': 'CPU usage', 'gauge.ram': 'RAM usage', 'gauge.players': 'Players',
+                // --- Connection / tunnel ---
+                'conn.title': 'Connection', 'conn.port': 'Port', 'conn.local': 'Local network',
+                'conn.internet': 'Internet (playit.gg)', 'conn.offline': 'offline',
+                'conn.no_tunnel': 'No tunnel active yet.',
+                'conn.copy_local': 'Copy to clipboard', 'conn.copy_domain': 'Copy domain',
+                'tunnel.info_btn': 'How does playit.gg work?',
+                'tw.image': 'Image pulled', 'tw.agent': 'Agent started',
+                'tw.auth': 'Token / auth needed', 'tw.active': 'Tunnel active',
+                'tunnel.claim': 'Claim link: ', 'tunnel.show_logs': 'Show playit logs',
+                'tunnel.copy_logs': 'Copy', 'tunnel.start': 'Start tunnel', 'tunnel.stop': 'Stop tunnel',
+                'tunnel.secret_label': 'playit.gg Secret-Key (optional)',
+                'tunnel.secret_ph': 'Paste Secret-Key (or leave empty)',
+                'tunnel.where': 'Where do I get this?',
+                'tunnel.s.active': 'Tunnel active. Domain appears shortly …',
+                'tunnel.s.agent': 'Agent running – detecting domain …',
+                'tunnel.s.auth': 'Token / auth needed.',
+                'tunnel.s.needs_secret': 'Secret-Key needed – see (i).',
+                'tunnel.s.error': 'Tunnel error.',
+                'tunnel.s.status': 'Tunnel status: {s}',
+                'toast.tunnel_starting': 'Starting playit tunnel ...',
+                'toast.tunnel_needs_secret': 'This agent needs a Secret-Key – see (i) for help.',
+                'toast.tunnel_auth': 'Tunnel needs auth – open the claim link below.',
+                'toast.tunnel_started': 'Tunnel started. Domain appears shortly.',
+                'toast.copied': 'Copied.', 'toast.copy_fail': 'Copy failed.',
+                'toast.nothing_copy': 'Nothing to copy.',
+                'toast.settings_saved': 'Settings saved. A restart is recommended.',
+                'toast.settings_load_fail': 'Could not load settings.',
+                'toast.access_saved': 'Access settings saved.',
+                'confirm.tunnel_stop': 'Really stop the tunnel? (the Minecraft server stays untouched)',
+                'toast.tunnel_stopped': 'Tunnel stopped.',
+                'toast.backend_unreachable': 'Backend unreachable: {e}',
+                'toast.theme_changed': 'Theme changed to: {name}',
+                'toast.deleting': 'Deleting "{name}" ...',
+                'toast.deleted': 'Server "{name}" removed.',
+                'toast.delete_fail': 'Delete failed: {e}',
+                'toast.creating': 'Creating server "{name}"...',
+                'toast.created': 'Server "{name}" created.',
+                'toast.create_fail': 'Create failed: {e}',
+                'toast.action_running': 'Running action "{action}"...',
+                'toast.action_done': '"{name}" → {action} done.',
+                'toast.error_generic': 'Error: {e}',
+                'toast.server_online': 'Server "{name}" is now ONLINE!',
+                'toast.server_stopped': 'Server "{name}" stopped.',
+                'toast.server_restarting': 'Server "{name}" is restarting...',
+                'toast.player_done': '{action} on "{name}" done.',
+                'toast.player_fail': '{action} failed: {e}',
+                'toast.optimizer_set': 'RAM optimizer: {state}.',
+                'toast.opt_on': 'on', 'toast.opt_off': 'off',
+                'toast.optimizer_fail': 'Optimizer update failed: {e}',
+                'toast.file_load_fail': 'Could not load file: {e}',
+                'toast.file_saved': '"{name}" saved. Restart recommended.',
+                'toast.file_save_fail': 'Save failed: {e}',
+                'toast.server_not_running': 'Server is not running.',
+                'toast.cmd_fail': 'Command failed: {e}',
+                'toast.engine_selected': 'Engine "{name}" selected. Press “Save” to apply.',
+                'toast.config_saved': 'Configuration saved! Restart the server to apply.',
+                'toast.invalid_target': 'Invalid choice. Please pick plugins or mods.',
+                'toast.installing': 'Installing {name} ...',
+                'toast.installed': '{name} installed ({dir}). Restart recommended.',
+                'toast.install_fail': 'Installation failed: {e}',
+                'toast.removed': '{name} removed.',
+                'toast.remove_fail': 'Removal failed: {e}',
+                'toast.jar_only': 'Only .jar files are allowed for Minecraft servers!',
+                'toast.uploaded': '"{name}" uploaded ({dir}). Restart recommended.',
+                'toast.upload_fail': 'Upload failed: {e}',
+                'toast.upload_neterr': 'Upload failed (network error).',
+                'toast.backup_creating': 'Creating backup – this can take a while depending on world size.',
+                'toast.backup_created': 'Backup created successfully!',
+                'toast.backup_create_fail': 'Backup failed: {e}',
+                'toast.backup_restoring': 'Restoring backup...',
+                'toast.backup_restored': 'Backup restored.',
+                'toast.backup_restore_fail': 'Restore failed: {e}',
+                'toast.backup_download': 'Download started: {name}',
+                'toast.backup_download_fail': 'Download failed: {e}',
+                'toast.backup_deleted': 'Backup "{name}" deleted.',
+                'toast.backup_delete_fail': 'Delete failed: {e}',
+                'toast.log_saved': 'Log saved: {name}',
+                'toast.no_term_copy': 'No terminal content to copy.',
+                'toast.term_copied': 'Terminal text copied.',
+                'toast.no_term_save': 'No terminal content to save.',
+                'log.console_cleared': 'Console cleared.',
+                'confirm.delete_server': 'Really delete server "{name}" permanently?\n\nThe container AND its world volume will be removed. This cannot be undone.',
+                'confirm.restore': 'Restore backup "{name}"? The current world will be overwritten. The server will be stopped and restarted afterwards.',
+                'confirm.backup_delete': 'Really delete backup "{name}"?',
+                // --- Console ---
+                'console.title': 'craftcontrol@terminal:~ log-viewer',
+                'console.copy': '[Copy]', 'console.download': '[Download log]', 'console.clear': '[Clear console]',
+                'console.input_ph': 'Enter a Minecraft command (e.g. /help, /op basti, /say hi)...',
+                'console.send': 'Send',
+                'overload.banner': '⚠ Server overloaded – tick rate dropping!',
+                // --- Players ---
+                'players.title': 'Online players', 'players.empty': 'No players online.',
+                'players.op': 'Grant admin (OP)', 'players.deop': 'Revoke OP',
+                'players.kick': 'Kick', 'players.ban': 'Ban',
+                // --- Performance ---
+                'perf.title': 'Performance', 'perf.range': 'Range',
+                'perf.range5': 'Last 5 minutes', 'perf.range30': 'Last 30 minutes', 'perf.range120': 'Last 2 hours',
+                'perf.empty': 'No data collected yet – please wait a moment.',
+                'perf.mode_normal': 'Normal', 'perf.mode_detailed': 'Detailed', 'perf.charts': 'Charts',
+                'perf.cores': 'CPU cores', 'perf.per_core_na': 'Per-core data is not available on this host (cgroup v2).',
+                'perf.net': 'Network', 'perf.disk': 'Disk I/O', 'perf.pids': 'Processes', 'perf.uptime': 'Uptime',
+                'perf.in': 'in', 'perf.out': 'out', 'perf.read': 'read', 'perf.write': 'write',
+                // --- Software panel ---
+                'sw.title': 'Choose server software',
+                'sw.desc': 'Switch your server’s Minecraft engine. Spigot, Paper and Fabric support plugins/mods.',
+                'sw.version': 'Minecraft version', 'sw.ram': 'RAM allocation',
+                'sw.optimizer': 'Automatic RAM optimizer',
+                'sw.optimizer_desc': 'After 30 minutes without players it triggers a save-all + GC hint to reclaim RAM.',
+                'sw.save': 'Save & apply software configuration',
+                // --- Plugins ---
+                'plug.title': 'Plugin & mod catalog',
+                'plug.desc': 'Search and install popular server extensions with one click.',
+                'plug.search_ph': 'Search plugin or mod...',
+                'plug.cat_auto': 'Auto (matches software)', 'plug.cat_plugin': 'Plugins only',
+                'plug.cat_mod': 'Mods only', 'plug.cat_all': 'All compatible',
+                'plug.upload_title': 'Upload your own .jar', 'plug.upload_hint': 'Drag a file here or click',
+                'plug.installed': 'Installed extensions', 'plug.none_installed': 'No extensions installed.',
+                'plug.install': 'Install', 'plug.installed_badge': 'Installed', 'plug.uninstall': 'Uninstall',
+                'plug.searching': 'Searching modrinth.com ...',
+                'plug.no_results': 'No results for "{q}" ({kind} for {version}).',
+                'plug.hybrid_prompt': 'Hybrid extension. Install as "plugins" or "mods"?',
+                'plug.search_fail': 'Modrinth search failed: {e}',
+                'plug.target': 'Target', 'plug.target_click': 'selectable on click', 'plug.target_unknown': 'unknown',
+                'plug.clientside_warn': '⚠ Client-only mod – not active on the server.',
+                'plug.not_installable': 'Not installable', 'plug.reload': 'Reload', 'plug.downloads': 'downloads',
+                // --- Backups ---
+                'bk.title': 'Server backups',
+                'bk.desc': 'Back up the state of your worlds and configuration files.',
+                'bk.create': 'Create backup', 'bk.compressing': 'Compressing world files & configs...',
+                'bk.name': 'Backup name', 'bk.date': 'Created', 'bk.size': 'Size', 'bk.actions': 'Actions',
+                'bk.empty': 'No backups yet. Click “Create backup” at the top right.',
+                'bk.restore': 'Restore', 'bk.download': 'Download', 'bk.delete': 'Delete',
+                // --- Files ---
+                'files.loading': 'Loading files...', 'files.none_selected': 'No file selected',
+                'files.pick': 'Pick a file on the left to edit it.', 'files.save': 'Save file',
+                'files.textarea_ph': '// Select a file on the left...',
+                'files.not_exists': 'File does not exist yet. It will be created on save.',
+                // --- Settings (server.properties) ---
+                'set.title': 'Server settings',
+                'set.desc': 'Aternos-style options written to server.properties. A server restart is required to apply them.',
+                'set.restart_hint': 'Changes require a server restart.',
+                'set.save': 'Save settings',
+                'set.maxplayers': 'Max players', 'set.gamemode': 'Game mode', 'set.difficulty': 'Difficulty',
+                'set.whitelist': 'Whitelist', 'set.cracked': 'Cracked (offline mode)', 'set.pvp': 'PvP',
+                'set.cmdblock': 'Command blocks', 'set.flight': 'Allow flight', 'set.monsters': 'Monsters',
+                'set.nether': 'Nether', 'set.forcegm': 'Force game mode', 'set.spawnprot': 'Spawn protection',
+                'set.motd': 'MOTD (server description)', 'set.resourcepack': 'Resource pack URL',
+                'set.gm_survival': 'Survival', 'set.gm_creative': 'Creative', 'set.gm_adventure': 'Adventure', 'set.gm_spectator': 'Spectator',
+                'set.diff_peaceful': 'Peaceful', 'set.diff_easy': 'Easy', 'set.diff_normal': 'Normal', 'set.diff_hard': 'Hard',
+                'set.cracked_info': 'Cracked / offline mode',
+                // --- Create modal ---
+                'modal.create_title': 'Create a new server', 'modal.name': 'Server name',
+                'modal.name_ph': 'e.g. Skyblock Fun', 'modal.software': 'Server software',
+                'modal.version': 'Minecraft version', 'modal.ram': 'RAM allocation',
+                'modal.cancel': 'Cancel', 'modal.create': 'Create server',
+                // --- generic ---
+                'modal.close': 'Close', 'common.loading': 'Loading...',
+                // --- App settings (global) ---
+                'app.settings': 'App settings', 'app.language': 'Language', 'app.theme': 'Theme',
+                'app.access_title': 'External access (origins)',
+                'app.access_desc': 'Same-origin access (e.g. via Tailscale hostname) always works. Only add origins here if you open the panel from a DIFFERENT host/port than it is served from (cross-origin).',
+                'app.origins_ph': 'https://my-host.ts.net, http://100.x.y.z:8080',
+                'app.allow_all': 'Allow all origins (not recommended)',
+                'app.save': 'Save access settings',
+                // --- playit info modal (HTML) ---
+                'tunnel.info_title': 'Make your server reachable from the internet (playit.gg)',
+                'tunnel.info_html':
+                    '<p>playit.gg gives your server a public address for free – no port forwarding needed.</p>' +
+                    '<ol style="margin:0.6rem 0 0.6rem 1.1rem; line-height:1.6;">' +
+                    '<li>Create a <b>free account</b> at <a href="https://playit.gg" target="_blank" rel="noopener">playit.gg</a>.</li>' +
+                    '<li>Open <a href="https://playit.gg/account/agents" target="_blank" rel="noopener">Account → Agents</a> and create an agent. Copy its <b>Secret&nbsp;Key</b>.</li>' +
+                    '<li>Paste the Secret-Key into the field here and click <b>Start tunnel</b>.</li>' +
+                    '<li>Wait a few seconds – the public <b>domain</b> appears here and players can join via it.</li>' +
+                    '<li>If a <b>claim link</b> shows up instead, open it and link the agent to your account.</li>' +
+                    '</ol>' +
+                    '<p style="color:var(--text-muted); font-size:0.82rem;">Tip: the Secret-Key path is the most reliable for a headless Docker agent.</p>',
+            },
+            de: {
+                'login.hint': 'Dieses Panel ist mit einem Zugriffs-Token geschützt.',
+                'login.placeholder': 'Zugriffs-Token',
+                'login.submit': 'Anmelden',
+                'login.error': 'Token ungültig. Bitte erneut versuchen.',
+                'header.logout': 'Abmelden',
+                'header.language': 'Sprache',
+                'theme.nether': 'Nether Core', 'theme.endvoid': 'End Void',
+                'theme.overworld': 'Overworld', 'theme.cyberpunk': 'Redstone Grid',
+                'overview.total': 'Server Gesamt', 'overview.online': 'Aktiv Online',
+                'overview.players': 'Spieler Gesamt',
+                'overview.title': 'Deine Server', 'overview.add': 'Neuen Server anlegen',
+                'card.players': 'Spieler', 'card.manage': 'Verwalten',
+                'card.start': 'Server starten', 'card.stop': 'Server stoppen', 'card.delete': 'Server löschen',
+                'nav.status': 'Konsole & Status', 'nav.performance': 'Performance',
+                'nav.software': 'Software / Version', 'nav.plugins': 'Plugins & Mods',
+                'nav.backups': 'Backup-Verlauf', 'nav.files': 'Dateien', 'nav.settings': 'Einstellungen',
+                'nav.back': 'Zurück zur Übersicht', 'nav.delete': 'Server löschen',
+                'dash.control': 'Serversteuerung', 'btn.start': 'Starten', 'btn.stop': 'Stoppen',
+                'btn.restart': 'Neustart',
+                'gauge.cpu': 'CPU Auslastung', 'gauge.ram': 'RAM Belegung', 'gauge.players': 'Spielerzahl',
+                'conn.title': 'Verbindung', 'conn.port': 'Port', 'conn.local': 'Lokales Netzwerk',
+                'conn.internet': 'Internet (playit.gg)', 'conn.offline': 'offline',
+                'conn.no_tunnel': 'Noch kein Tunnel aktiv.',
+                'conn.copy_local': 'In die Zwischenablage kopieren', 'conn.copy_domain': 'Domain kopieren',
+                'tunnel.info_btn': 'Wie funktioniert playit.gg?',
+                'tw.image': 'Image gezogen', 'tw.agent': 'Agent gestartet',
+                'tw.auth': 'Token / Auth nötig', 'tw.active': 'Tunnel aktiv',
+                'tunnel.claim': 'Claim-Link: ', 'tunnel.show_logs': 'playit-Logs anzeigen',
+                'tunnel.copy_logs': 'Kopieren', 'tunnel.start': 'Tunnel starten', 'tunnel.stop': 'Tunnel stoppen',
+                'tunnel.secret_label': 'playit.gg Secret-Key (optional)',
+                'tunnel.secret_ph': 'Secret-Key einfügen (oder leer lassen)',
+                'tunnel.where': 'Wo bekomme ich den?',
+                'tunnel.s.active': 'Tunnel aktiv. Domain wird gleich angezeigt …',
+                'tunnel.s.agent': 'Agent läuft – Domain wird erkannt …',
+                'tunnel.s.auth': 'Token / Auth nötig.',
+                'tunnel.s.needs_secret': 'Secret-Key nötig – siehe (i).',
+                'tunnel.s.error': 'Tunnel-Fehler.',
+                'tunnel.s.status': 'Tunnel-Status: {s}',
+                'toast.tunnel_starting': 'Starte playit-Tunnel ...',
+                'toast.tunnel_needs_secret': 'Dieser Agent braucht einen Secret-Key – Hilfe über (i).',
+                'toast.tunnel_auth': 'Tunnel braucht Auth – Claim-Link unten öffnen.',
+                'toast.tunnel_started': 'Tunnel gestartet. Domain wird gleich angezeigt.',
+                'toast.copied': 'Kopiert.', 'toast.copy_fail': 'Kopieren fehlgeschlagen.',
+                'toast.nothing_copy': 'Nichts zum Kopieren.',
+                'toast.settings_saved': 'Einstellungen gespeichert. Neustart empfohlen.',
+                'toast.settings_load_fail': 'Einstellungen konnten nicht geladen werden.',
+                'toast.access_saved': 'Zugriffs-Einstellungen gespeichert.',
+                'confirm.tunnel_stop': 'Tunnel wirklich stoppen? (Minecraft-Server bleibt unangetastet)',
+                'toast.tunnel_stopped': 'Tunnel gestoppt.',
+                'toast.backend_unreachable': 'Backend nicht erreichbar: {e}',
+                'toast.theme_changed': 'Theme gewechselt zu: {name}',
+                'toast.deleting': 'Lösche "{name}" ...',
+                'toast.deleted': 'Server "{name}" wurde entfernt.',
+                'toast.delete_fail': 'Löschen fehlgeschlagen: {e}',
+                'toast.creating': 'Lege Server "{name}" an...',
+                'toast.created': 'Server "{name}" wurde angelegt.',
+                'toast.create_fail': 'Fehler beim Anlegen: {e}',
+                'toast.action_running': 'Aktion "{action}" wird ausgeführt...',
+                'toast.action_done': '"{name}" → {action} ausgeführt.',
+                'toast.error_generic': 'Fehler: {e}',
+                'toast.server_online': 'Server "{name}" ist jetzt ONLINE!',
+                'toast.server_stopped': 'Server "{name}" wurde gestoppt.',
+                'toast.server_restarting': 'Server "{name}" wird neugestartet...',
+                'toast.player_done': '{action} an "{name}" ausgeführt.',
+                'toast.player_fail': '{action} fehlgeschlagen: {e}',
+                'toast.optimizer_set': 'RAM-Optimierer: {state}.',
+                'toast.opt_on': 'aktiv', 'toast.opt_off': 'deaktiviert',
+                'toast.optimizer_fail': 'Optimierer-Update fehlgeschlagen: {e}',
+                'toast.file_load_fail': 'Datei konnte nicht geladen werden: {e}',
+                'toast.file_saved': '"{name}" gespeichert. Neustart empfohlen.',
+                'toast.file_save_fail': 'Speichern fehlgeschlagen: {e}',
+                'toast.server_not_running': 'Server läuft nicht.',
+                'toast.cmd_fail': 'Befehl fehlgeschlagen: {e}',
+                'toast.engine_selected': 'Engine "{name}" ausgewählt. Drücke „Speichern“ zum Übernehmen.',
+                'toast.config_saved': 'Konfiguration gespeichert! Starte den Server neu zum Übernehmen.',
+                'toast.invalid_target': 'Ungültige Auswahl. Bitte plugins oder mods wählen.',
+                'toast.installing': 'Installiere {name} ...',
+                'toast.installed': '{name} installiert ({dir}). Neustart empfohlen.',
+                'toast.install_fail': 'Installation fehlgeschlagen: {e}',
+                'toast.removed': '{name} wurde entfernt.',
+                'toast.remove_fail': 'Entfernen fehlgeschlagen: {e}',
+                'toast.jar_only': 'Nur .jar-Dateien sind für Minecraft-Server zulässig!',
+                'toast.uploaded': '"{name}" hochgeladen ({dir}). Neustart empfohlen.',
+                'toast.upload_fail': 'Upload fehlgeschlagen: {e}',
+                'toast.upload_neterr': 'Upload fehlgeschlagen (Netzwerkfehler).',
+                'toast.backup_creating': 'Backup wird erstellt – das kann je nach Welt-Größe etwas dauern.',
+                'toast.backup_created': 'Backup wurde erfolgreich erstellt!',
+                'toast.backup_create_fail': 'Backup fehlgeschlagen: {e}',
+                'toast.backup_restoring': 'Backup-Wiederherstellung läuft...',
+                'toast.backup_restored': 'Backup wurde eingespielt.',
+                'toast.backup_restore_fail': 'Wiederherstellung fehlgeschlagen: {e}',
+                'toast.backup_download': 'Download startet: {name}',
+                'toast.backup_download_fail': 'Download fehlgeschlagen: {e}',
+                'toast.backup_deleted': 'Backup "{name}" wurde gelöscht.',
+                'toast.backup_delete_fail': 'Löschen fehlgeschlagen: {e}',
+                'toast.log_saved': 'Log gespeichert: {name}',
+                'toast.no_term_copy': 'Kein Terminal-Inhalt zum Kopieren.',
+                'toast.term_copied': 'Terminal-Text kopiert.',
+                'toast.no_term_save': 'Kein Terminal-Inhalt zum Speichern.',
+                'log.console_cleared': 'Konsole geleert.',
+                'confirm.delete_server': 'Server "{name}" wirklich endgültig löschen?\n\nDer Container UND das zugehörige Welt-Volume werden entfernt. Diese Aktion kann nicht rückgängig gemacht werden.',
+                'confirm.restore': 'Backup "{name}" einspielen? Der aktuelle Serverzustand wird überschrieben. Der Server wird dafür gestoppt und danach wieder gestartet.',
+                'confirm.backup_delete': 'Backup "{name}" wirklich löschen?',
+                'console.title': 'craftcontrol@terminal:~ log-viewer',
+                'console.copy': '[Kopieren]', 'console.download': '[Log herunterladen]', 'console.clear': '[Konsole Leeren]',
+                'console.input_ph': 'Minecraft-Befehl eingeben (z.B. /help, /op basti, /say hallo)...',
+                'console.send': 'Senden',
+                'overload.banner': '⚠ Server überlastet – Tick-Rate sinkt!',
+                'players.title': 'Online-Spieler', 'players.empty': 'Keine Spieler online.',
+                'players.op': 'Adminrechte vergeben (OP)', 'players.deop': 'OP entziehen',
+                'players.kick': 'Kicken', 'players.ban': 'Bannen',
+                'perf.title': 'Performance', 'perf.range': 'Zeitraum',
+                'perf.range5': 'Letzte 5 Minuten', 'perf.range30': 'Letzte 30 Minuten', 'perf.range120': 'Letzte 2 Stunden',
+                'perf.empty': 'Noch keine Daten gesammelt – bitte einen Moment Geduld.',
+                'perf.mode_normal': 'Normal', 'perf.mode_detailed': 'Detailliert', 'perf.charts': 'Diagramme',
+                'perf.cores': 'CPU-Kerne', 'perf.per_core_na': 'Pro-Kern-Daten sind auf diesem Host nicht verfügbar (cgroup v2).',
+                'perf.net': 'Netzwerk', 'perf.disk': 'Disk-I/O', 'perf.pids': 'Prozesse', 'perf.uptime': 'Laufzeit',
+                'perf.in': 'rein', 'perf.out': 'raus', 'perf.read': 'gelesen', 'perf.write': 'geschrieben',
+                'sw.title': 'Serversoftware wählen',
+                'sw.desc': 'Wechsle die Minecraft-Engine deines Servers. Spigot, Paper und Fabric unterstützen Plugins/Mods.',
+                'sw.version': 'Minecraft-Version', 'sw.ram': 'RAM Zuweisung',
+                'sw.optimizer': 'Automatischer RAM-Optimierer',
+                'sw.optimizer_desc': 'Triggert nach 30 Minuten ohne Spieler ein save-all + GC-Hilfe, um RAM zurückzugewinnen.',
+                'sw.save': 'Software-Konfiguration speichern & übernehmen',
+                'plug.title': 'Plugin & Mod Katalog',
+                'plug.desc': 'Durchsuche und installiere beliebte Servererweiterungen per Klick.',
+                'plug.search_ph': 'Plugin oder Mod suchen...',
+                'plug.cat_auto': 'Auto (Software-passend)', 'plug.cat_plugin': 'Nur Plugins',
+                'plug.cat_mod': 'Nur Mods', 'plug.cat_all': 'Alle kompatiblen',
+                'plug.upload_title': 'Eigene .jar hochladen', 'plug.upload_hint': 'Datei hierher ziehen oder klicken',
+                'plug.installed': 'Installierte Erweiterungen', 'plug.none_installed': 'Keine Erweiterungen installiert.',
+                'plug.install': 'Installieren', 'plug.installed_badge': 'Installiert', 'plug.uninstall': 'Deinstallieren',
+                'plug.searching': 'Suche auf modrinth.com ...',
+                'plug.no_results': 'Keine Treffer für "{q}" ({kind} für {version}).',
+                'plug.hybrid_prompt': 'Hybrid-Erweiterung. Als „plugins“ oder „mods“ installieren?',
+                'plug.search_fail': 'Modrinth-Suche fehlgeschlagen: {e}',
+                'plug.target': 'Ziel', 'plug.target_click': 'bei Klick wählbar', 'plug.target_unknown': 'unbekannt',
+                'plug.clientside_warn': '⚠ Reines Client-Mod – auf dem Server nicht aktiv.',
+                'plug.not_installable': 'Nicht installierbar', 'plug.reload': 'Erneut laden', 'plug.downloads': 'Downloads',
+                'bk.title': 'Server-Backups',
+                'bk.desc': 'Sichere den Zustand deiner Welten und Konfigurationsdateien.',
+                'bk.create': 'Backup Erstellen', 'bk.compressing': 'Komprimiere Weltdateien & Konfigurationen...',
+                'bk.name': 'Backup Name', 'bk.date': 'Erstelldatum', 'bk.size': 'Größe', 'bk.actions': 'Aktionen',
+                'bk.empty': 'Keine Backups vorhanden. Klicke oben rechts auf „Backup Erstellen“.',
+                'bk.restore': 'Restore', 'bk.download': 'Herunterladen', 'bk.delete': 'Löschen',
+                'files.loading': 'Lade Dateien...', 'files.none_selected': 'Keine Datei ausgewählt',
+                'files.pick': 'Wähle links eine Datei aus, um sie zu bearbeiten.', 'files.save': 'Datei speichern',
+                'files.textarea_ph': '// Datei links auswählen...',
+                'files.not_exists': 'Datei existiert noch nicht. Beim Speichern wird sie erstellt.',
+                'set.title': 'Server-Einstellungen',
+                'set.desc': 'Aternos-artige Optionen, die in server.properties geschrieben werden. Zum Übernehmen ist ein Server-Neustart nötig.',
+                'set.restart_hint': 'Änderungen erfordern einen Server-Neustart.',
+                'set.save': 'Einstellungen speichern',
+                'set.maxplayers': 'Maximale Spieler', 'set.gamemode': 'Spielmodus', 'set.difficulty': 'Schwierigkeit',
+                'set.whitelist': 'Whitelist', 'set.cracked': 'Gecrackt (Offline-Modus)', 'set.pvp': 'PvP',
+                'set.cmdblock': 'Befehlsblöcke', 'set.flight': 'Fliegen erlauben', 'set.monsters': 'Monster',
+                'set.nether': 'Nether', 'set.forcegm': 'Spielmodus erzwingen', 'set.spawnprot': 'Spawn-Schutz',
+                'set.motd': 'MOTD (Server-Beschreibung)', 'set.resourcepack': 'Ressourcenpaket-URL',
+                'set.gm_survival': 'Überleben', 'set.gm_creative': 'Kreativ', 'set.gm_adventure': 'Abenteuer', 'set.gm_spectator': 'Zuschauer',
+                'set.diff_peaceful': 'Friedlich', 'set.diff_easy': 'Einfach', 'set.diff_normal': 'Normal', 'set.diff_hard': 'Schwer',
+                'set.cracked_info': 'Gecrackt / Offline-Modus',
+                'modal.create_title': 'Neuen Server anlegen', 'modal.name': 'Servername',
+                'modal.name_ph': 'z.B. Skyblock Fun', 'modal.software': 'Serversoftware',
+                'modal.version': 'Minecraft Version', 'modal.ram': 'RAM Zuweisung',
+                'modal.cancel': 'Abbrechen', 'modal.create': 'Server Erstellen',
+                'modal.close': 'Schließen', 'common.loading': 'Lade...',
+                'app.settings': 'App-Einstellungen', 'app.language': 'Sprache', 'app.theme': 'Design',
+                'app.access_title': 'Externer Zugriff (Origins)',
+                'app.access_desc': 'Zugriff vom selben Origin (z.B. über den Tailscale-Hostnamen) funktioniert immer. Füge hier nur dann Origins hinzu, wenn du das Panel von einem ANDEREN Host/Port öffnest als dem, von dem es ausgeliefert wird (Cross-Origin).',
+                'app.origins_ph': 'https://mein-host.ts.net, http://100.x.y.z:8080',
+                'app.allow_all': 'Alle Origins erlauben (nicht empfohlen)',
+                'app.save': 'Zugriffs-Einstellungen speichern',
+                'tunnel.info_title': 'Server aus dem Internet erreichbar machen (playit.gg)',
+                'tunnel.info_html':
+                    '<p>playit.gg gibt deinem Server kostenlos eine öffentliche Adresse – ohne Portfreigabe.</p>' +
+                    '<ol style="margin:0.6rem 0 0.6rem 1.1rem; line-height:1.6;">' +
+                    '<li>Erstelle ein <b>kostenloses Konto</b> bei <a href="https://playit.gg" target="_blank" rel="noopener">playit.gg</a>.</li>' +
+                    '<li>Öffne <a href="https://playit.gg/account/agents" target="_blank" rel="noopener">Account → Agents</a> und erstelle einen Agent. Kopiere dessen <b>Secret&nbsp;Key</b>.</li>' +
+                    '<li>Füge den Secret-Key hier ins Feld ein und klicke auf <b>Tunnel starten</b>.</li>' +
+                    '<li>Warte ein paar Sekunden – die öffentliche <b>Domain</b> erscheint hier und Spieler können über sie beitreten.</li>' +
+                    '<li>Falls stattdessen ein <b>Claim-Link</b> erscheint, öffne ihn und verknüpfe den Agent mit deinem Konto.</li>' +
+                    '</ol>' +
+                    '<p style="color:var(--text-muted); font-size:0.82rem;">Tipp: Der Secret-Key-Weg ist für einen Headless-Docker-Agent am zuverlässigsten.</p>',
+            },
+        };
+        let CURRENT_LANG = (localStorage.getItem(LANG_KEY) === 'de') ? 'de' : 'en';
+        function t(key, params) {
+            const dict = I18N[CURRENT_LANG] || I18N.en;
+            let s = (dict[key] !== undefined) ? dict[key]
+                    : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+            if (params) {
+                for (const k in params) s = s.replace(new RegExp('\\{' + k + '\\}', 'g'), params[k]);
+            }
+            return s;
+        }
+        function applyTranslations(root) {
+            root = root || document;
+            root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+            root.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
+            root.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder'))); });
+            root.querySelectorAll('[data-i18n-title]').forEach(el => { el.setAttribute('title', t(el.getAttribute('data-i18n-title'))); });
+            document.documentElement.setAttribute('lang', CURRENT_LANG);
+        }
+
         /* ---------------------------------------------------------------
            D.0 BACKEND-API CLIENT
            Spricht das FastAPI-Backend an. Wenn das Frontend aus dem Container
@@ -118,6 +534,9 @@
                 deleteBackup:  (id, name) => req('DELETE', `/api/servers/${id}/backups/${encodeURIComponent(name)}`),
                 restoreBackup: (id, name) => req('POST', `/api/servers/${id}/backups/${encodeURIComponent(name)}/restore`),
                 backupDownloadUrl: (id, name) => `${base}/api/servers/${id}/backups/${encodeURIComponent(name)}`,
+                // v1.2.0: App-Konfiguration (erlaubte Origins fuer externen Zugriff)
+                getAppConfig: () => req('GET', '/api/app/config'),
+                setAppConfig: (cfg) => req('PUT', '/api/app/config', cfg),
             };
         })();
 
@@ -179,6 +598,8 @@
                 this._appStarted = true;
                 this._hideLogin();
                 this._applySavedTheme();
+                this._applyLanguageUI();
+                applyTranslations();
 
                 // Abmelden-Button nur zeigen, wenn ein Token verlangt wird
                 const logoutBtn = document.getElementById('btn-logout');
@@ -289,7 +710,7 @@
                     dtos = await API.listServers();
                 } catch (err) {
                     console.error('Server-Liste konnte nicht geladen werden:', err);
-                    this.showToast('Backend nicht erreichbar: ' + err.message, 'error');
+                    this.showToast(t('toast.backend_unreachable', { e: err.message }), 'error');
                     return;
                 }
 
@@ -331,6 +752,16 @@
                     playersCurrent: dto.players_current,
                     playersMax: dto.players_max,
                     port: dto.port,
+                    // v1.2.0: erweiterte Performance-Metriken
+                    cpu_cores: dto.cpu_cores || [],
+                    cpu_count: dto.cpu_count || 0,
+                    per_core_available: !!dto.per_core_available,
+                    net_rx: dto.net_rx || 0,
+                    net_tx: dto.net_tx || 0,
+                    blk_read: dto.blk_read || 0,
+                    blk_write: dto.blk_write || 0,
+                    pids: dto.pids || 0,
+                    uptime_seconds: dto.uptime_seconds || 0,
                     installedExtensions: prev ? prev.installedExtensions : [],
                     backups: prev ? prev.backups : [],
                     logs: prev ? prev.logs : [],
@@ -349,7 +780,7 @@
                 const targetBtn = document.getElementById(`theme-btn-${themeName}`);
                 if (targetBtn) targetBtn.classList.add('active');
 
-                this.showToast(`Theme gewechselt zu: ${themeName.replace('-', ' ').toUpperCase()}`, 'success');
+                this.showToast(t('toast.theme_changed', { name: themeName.replace('-', ' ').toUpperCase() }), 'success');
             }
 
             _applySavedTheme() {
@@ -359,6 +790,37 @@
                 document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
                 const targetBtn = document.getElementById(`theme-btn-${theme}`);
                 if (targetBtn) targetBtn.classList.add('active');
+            }
+
+            /* --- v1.2.0: SPRACHE --- */
+            _applyLanguageUI() {
+                ['lang-select', 'set-app-language'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = CURRENT_LANG;
+                });
+            }
+
+            setLanguage(lang) {
+                lang = (lang === 'de') ? 'de' : 'en';
+                CURRENT_LANG = lang;
+                localStorage.setItem(LANG_KEY, lang);
+                this._applyLanguageUI();
+                applyTranslations();
+                // Dynamisch gerenderte Bereiche neu aufbauen, damit auch sie uebersetzt sind.
+                try {
+                    this.renderServerGrid();
+                    this.renderGlobalStats();
+                    if (this.activeServerId) {
+                        const s = this.getServer(this.activeServerId);
+                        if (s) {
+                            this.renderPlayers(s);
+                            this.renderBackupsTable(s);
+                            this.renderInstalledExtensionsList(s);
+                            this._renderTunnelInfo(s);
+                            if (this.activeTab === 'performance') this.renderPerformance();
+                        }
+                    }
+                } catch (_) { /* noop */ }
             }
 
             /* --- VIEW NAVIGATION --- */
@@ -443,6 +905,14 @@
                 if (tabId === 'files') {
                     this.loadFilesIndex();
                 }
+                if (tabId === 'performance') {
+                    this.renderPerformance();
+                }
+                if (tabId === 'settings') {
+                    if (this.activeServerId) this.loadSettings(this.activeServerId);
+                    this.loadAccessConfig();
+                    this._applyLanguageUI();
+                }
             }
 
             /* --- SERVER MANAGEMENT & LISTING --- */
@@ -512,7 +982,7 @@
                             <div class="server-card-meters">
                                 <div class="meter-row">
                                     <span class="meter-label">
-                                        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Spieler
+                                        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> ${t('card.players')}
                                     </span>
                                     <span>${playersVal}</span>
                                 </div>
@@ -533,17 +1003,17 @@
                             </div>
 
                             <div class="server-card-actions">
-                                <button class="btn btn-primary" style="flex-grow:1;" onclick="app.manageServerDirectly(event, '${server.id}')">Verwalten</button>
+                                <button class="btn btn-primary" style="flex-grow:1;" onclick="app.manageServerDirectly(event, '${server.id}')">${t('card.manage')}</button>
                                 ${isRunning ? `
-                                    <button class="btn btn-danger btn-circle" title="Server Stoppen" onclick="app.quickTogglePower(event, '${server.id}', 'stop')">
+                                    <button class="btn btn-danger btn-circle" title="${t('card.stop')}" onclick="app.quickTogglePower(event, '${server.id}', 'stop')">
                                         <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M5 3.5h6A1.5 1.5 0 0 1 12.5 5v6a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5z"/></svg>
                                     </button>
                                 ` : `
-                                    <button class="btn btn-success btn-circle" title="Server Starten" ${isStarting ? 'disabled' : ''} onclick="app.quickTogglePower(event, '${server.id}', 'start')">
+                                    <button class="btn btn-success btn-circle" title="${t('card.start')}" ${isStarting ? 'disabled' : ''} onclick="app.quickTogglePower(event, '${server.id}', 'start')">
                                         <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/></svg>
                                     </button>
                                 `}
-                                <button class="btn btn-danger btn-circle" title="Server löschen" onclick="app.deleteServer(event, '${server.id}', '${this._escape ? this._escape(server.name) : server.name}')">
+                                <button class="btn btn-danger btn-circle" title="${t('card.delete')}" onclick="app.deleteServer(event, '${server.id}', '${this._escape ? this._escape(server.name) : server.name}')">
                                     <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
                                 </button>
                             </div>
@@ -583,11 +1053,7 @@
             // Aufruf von der Karte (Overview)
             async deleteServer(event, serverId, displayName) {
                 if (event) event.stopPropagation();
-                const ok = confirm(
-                    `Server "${displayName || serverId}" wirklich endgueltig loeschen?\n\n` +
-                    `Der Container UND das zugehoerige Welt-Volume werden entfernt. ` +
-                    `Diese Aktion kann nicht rueckgaengig gemacht werden.`
-                );
+                const ok = confirm(t('confirm.delete_server', { name: displayName || serverId }));
                 if (!ok) return;
                 await this._performDelete(serverId, displayName);
             }
@@ -600,10 +1066,10 @@
             }
 
             async _performDelete(serverId, displayName) {
-                this.showToast(`Loesche "${displayName || serverId}" ...`, 'warn');
+                this.showToast(t('toast.deleting', { name: displayName || serverId }), 'warn');
                 try {
                     await API.deleteServer(serverId);
-                    this.showToast(`Server "${displayName || serverId}" wurde entfernt.`, 'success');
+                    this.showToast(t('toast.deleted', { name: displayName || serverId }), 'success');
                     if (this.activeServerId === serverId) {
                         this.activeServerId = null;
                         document.getElementById('view-dashboard').classList.remove('active');
@@ -614,7 +1080,7 @@
                     this.renderGlobalStats();
                 } catch (err) {
                     console.error(err);
-                    this.showToast('Loeschen fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast(t('toast.delete_fail', { e: err.message }), 'error');
                 }
             }
 
@@ -640,7 +1106,7 @@
 
                 const submitBtn = event.submitter || event.target.querySelector('button[type="submit"]');
                 if (submitBtn) submitBtn.disabled = true;
-                this.showToast(`Lege Server "${name}" an...`, 'warn');
+                this.showToast(t('toast.creating', { name }), 'warn');
 
                 try {
                     await API.createServer({ name, software, version, ram });
@@ -648,10 +1114,10 @@
                     await this.refreshServers();
                     this.renderServerGrid();
                     this.renderGlobalStats();
-                    this.showToast(`Server "${name}" wurde angelegt.`, 'success');
+                    this.showToast(t('toast.created', { name }), 'success');
                 } catch (err) {
                     console.error(err);
-                    this.showToast('Fehler beim Anlegen: ' + err.message, 'error');
+                    this.showToast(t('toast.create_fail', { e: err.message }), 'error');
                 } finally {
                     if (submitBtn) submitBtn.disabled = false;
                 }
@@ -681,16 +1147,16 @@
                 else server.status = 'starting';
                 this.syncAllUIs();
 
-                this.showToast(`Aktion "${action}" wird ausgefuehrt...`, 'warn');
+                this.showToast(t('toast.action_running', { action }), 'warn');
                 try {
                     await fn(serverId);
                     await this.refreshServer(serverId);
                     this.syncAllUIs();
                     this.refreshLogs(serverId);
-                    this.showToast(`"${server.name}" -> ${action} ausgefuehrt.`, 'success');
+                    this.showToast(t('toast.action_done', { name: server.name, action }), 'success');
                 } catch (err) {
                     console.error(err);
-                    this.showToast('Fehler: ' + err.message, 'error');
+                    this.showToast(t('toast.error_generic', { e: err.message }), 'error');
                     await this.refreshServer(serverId);
                     this.syncAllUIs();
                 }
@@ -757,7 +1223,7 @@
                         
                         clearInterval(startupTimer);
                         this.syncAllUIs();
-                        this.showToast(`Server "${server.name}" ist jetzt ONLINE!`, 'success');
+                        this.showToast(t('toast.server_online', { name: server.name }), 'success');
                     }
                     
                     this.syncAllUIs();
@@ -796,7 +1262,7 @@
                         
                         clearInterval(shutdownTimer);
                         this.syncAllUIs();
-                        this.showToast(`Server "${server.name}" wurde gestoppt.`, 'warn');
+                        this.showToast(t('toast.server_stopped', { name: server.name }), 'warn');
                     }
                     
                     this.syncAllUIs();
@@ -804,7 +1270,7 @@
             }
 
             executeRestartSequence(server) {
-                this.showToast(`Server "${server.name}" wird neugestartet...`, 'warn');
+                this.showToast(t('toast.server_restarting', { name: server.name }), 'warn');
                 this.executeShutdownSequence(server);
                 
                 // Queue startup after shutdown completes
@@ -892,22 +1358,120 @@
                 // 2 h * 60/4 = 1800 Punkte hard cap
                 if (bucket.points.length > 1800) bucket.points.shift();
 
-                if (this.activeServerId === server.id && this._statusSub === 'perf') {
-                    this.renderPerfChart();
+                if (this.activeServerId === server.id && this.activeTab === 'performance') {
+                    this.renderPerformance();
                 }
             }
 
-            switchStatusSub(sub) {
-                this._statusSub = sub;
-                document.querySelectorAll('.status-sub-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
-                document.querySelectorAll('.status-sub-pane').forEach(p => p.classList.remove('active'));
-                const target = document.getElementById(`status-sub-${sub}`);
-                if (target) target.classList.add('active');
-                if (sub === 'perf') this.renderPerfChart();
+            /* --- v1.2.0: Performance-Tab (Normal / Detailed / Diagramme) --- */
+            setPerfMode(mode) {
+                this._perfMode = (mode === 'detailed') ? 'detailed' : 'normal';
+                localStorage.setItem('craftcontrol_perf_mode', this._perfMode);
+                this.renderPerformance();
+            }
+
+            togglePerfCharts(on) {
+                this._perfCharts = !!on;
+                localStorage.setItem('craftcontrol_perf_charts', on ? '1' : '0');
+                this.renderPerformance();
             }
 
             changePerfRange() {
                 this.renderPerfChart();
+            }
+
+            _fmtBytes(n) {
+                n = Number(n) || 0;
+                const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+                let i = 0;
+                while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+                return `${n.toFixed(i === 0 ? 0 : 1)} ${u[i]}`;
+            }
+
+            _fmtUptime(sec) {
+                sec = Number(sec) || 0;
+                const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+                if (d > 0) return `${d}d ${h}h ${m}m`;
+                if (h > 0) return `${h}h ${m}m`;
+                return `${m}m`;
+            }
+
+            _metricTile(labelKey, value) {
+                return `<div class="metric-tile"><div class="m-label">${escapeHtml(t(labelKey))}</div><div class="m-value">${escapeHtml(value)}</div></div>`;
+            }
+
+            renderPerformance() {
+                // Modi-Zustand init
+                if (this._perfMode === undefined) this._perfMode = localStorage.getItem('craftcontrol_perf_mode') || 'normal';
+                if (this._perfCharts === undefined) this._perfCharts = localStorage.getItem('craftcontrol_perf_charts') === '1';
+
+                // Toggle-Buttons / Checkbox spiegeln
+                const nb = document.getElementById('perf-mode-normal');
+                const db = document.getElementById('perf-mode-detailed');
+                if (nb) nb.classList.toggle('active', this._perfMode === 'normal');
+                if (db) db.classList.toggle('active', this._perfMode === 'detailed');
+                const ct = document.getElementById('perf-charts-toggle');
+                if (ct) ct.checked = this._perfCharts;
+
+                const detailed = document.getElementById('perf-detailed');
+                const chartsWrap = document.getElementById('perf-charts-wrap');
+                const normal = document.getElementById('perf-normal');
+                if (detailed) detailed.style.display = (this._perfMode === 'detailed') ? 'block' : 'none';
+                if (normal) normal.style.display = (this._perfMode === 'normal') ? 'grid' : 'none';
+                if (chartsWrap) chartsWrap.style.display = this._perfCharts ? 'block' : 'none';
+
+                const server = this.getServer(this.activeServerId);
+                if (!server) return;
+
+                const cpu = (Number(server.cpuUsed) || 0).toFixed(1);
+                const ramUsed = (Number(server.ramUsed) || 0).toFixed(1);
+                const ramMax = server.ramMax || 0;
+
+                // Normal: kompakte Live-Kacheln
+                if (normal) {
+                    normal.innerHTML =
+                        this._metricTile('gauge.cpu', `${cpu}%`) +
+                        this._metricTile('gauge.ram', `${ramUsed} / ${ramMax} GB`) +
+                        this._metricTile('gauge.players', `${server.playersCurrent || 0} / ${server.playersMax || 20}`) +
+                        this._metricTile('perf.uptime', this._fmtUptime(server.uptime_seconds));
+                }
+
+                // Detailed: Pro-Core-Balken + Metriken
+                if (detailed && this._perfMode === 'detailed') {
+                    const grid = document.getElementById('perf-cores-grid');
+                    const na = document.getElementById('perf-cores-na');
+                    const cores = Array.isArray(server.cpu_cores) ? server.cpu_cores : [];
+                    if (cores.length && server.per_core_available) {
+                        if (na) na.style.display = 'none';
+                        if (grid) grid.innerHTML = cores.map((v, i) => {
+                            const h = Math.max(0, Math.min(100, Number(v) || 0));
+                            return `<div class="core-cell"><div class="core-label">Core ${i}</div>` +
+                                   `<div class="core-track"><div class="core-fill" style="height:${h}%"></div></div>` +
+                                   `<div class="core-val">${h.toFixed(0)}%</div></div>`;
+                        }).join('');
+                    } else {
+                        if (grid) grid.innerHTML = '';
+                        if (na) na.style.display = 'block';
+                    }
+                    const metrics = document.getElementById('perf-metrics');
+                    if (metrics) {
+                        metrics.innerHTML =
+                            this._metricTile('gauge.cpu', `${cpu}%`) +
+                            this._metricTile('gauge.ram', `${ramUsed} / ${ramMax} GB`) +
+                            this._metricTile('perf.net', `↓ ${this._fmtBytes(server.net_rx)} ${t('perf.in')} · ↑ ${this._fmtBytes(server.net_tx)} ${t('perf.out')}`) +
+                            this._metricTile('perf.disk', `${this._fmtBytes(server.blk_read)} ${t('perf.read')} · ${this._fmtBytes(server.blk_write)} ${t('perf.write')}`) +
+                            this._metricTile('perf.pids', String(server.pids || 0)) +
+                            this._metricTile('perf.uptime', this._fmtUptime(server.uptime_seconds)) +
+                            this._metricTile('perf.cores', String(server.cpu_count || cores.length || 0));
+                    }
+                }
+
+                // Charts (History) – wiederverwendet renderPerfChart
+                if (this._perfCharts) this.renderPerfChart();
+
+                // Empty-Hinweis nur zeigen, wenn weder Normal-Werte noch Charts etwas haben
+                const empty = document.getElementById('perf-empty-hint');
+                if (empty) empty.style.display = 'none';
             }
 
             renderPerfChart() {
@@ -987,10 +1551,7 @@
                     copyBtn.onclick = (ev) => {
                         ev.stopPropagation();
                         if (!server.port) return;
-                        navigator.clipboard.writeText(fullAddr).then(
-                            () => this.showToast(`"${fullAddr}" kopiert.`, 'success'),
-                            () => this.showToast('Kopieren fehlgeschlagen', 'error')
-                        );
+                        this.copyText(fullAddr);
                     };
                 }
 
@@ -1011,35 +1572,34 @@
                 const messageEl = document.getElementById('tunnel-message');
                 if (!status) return;
 
-                const t = server.tunnel || { status: 'not_started' };
-                const s = (t.status || 'not_started').toLowerCase();
-                const hasDomain = !!t.domain;
+                const tn = server.tunnel || { status: 'not_started' };
+                const s = (tn.status || 'not_started').toLowerCase();
+                const hasDomain = !!tn.domain;
 
                 status.innerText = s.replace('_', ' ');
                 if (hasDomain) {
-                    domainEl.innerText = t.domain;
+                    domainEl.innerText = tn.domain;
                     copyBtn.style.display = 'inline-flex';
                     copyBtn.onclick = (ev) => {
                         ev.stopPropagation();
-                        navigator.clipboard.writeText(t.domain).then(
-                            () => this.showToast('Domain kopiert.', 'success'),
-                            () => this.showToast('Kopieren fehlgeschlagen', 'error')
-                        );
+                        this.copyText(tn.domain);
                     };
                 } else {
                     copyBtn.style.display = 'none';
                     if (s === 'active') {
-                        domainEl.innerText = 'Tunnel aktiv. Domain wird gleich angezeigt …';
+                        domainEl.innerText = t('tunnel.s.active');
                     } else if (s === 'agent_started') {
-                        domainEl.innerText = 'Agent läuft – Domain wird erkannt …';
+                        domainEl.innerText = t('tunnel.s.agent');
                     } else if (s === 'auth_required') {
-                        domainEl.innerText = 'Token / Auth nötig.';
+                        domainEl.innerText = t('tunnel.s.auth');
+                    } else if (s === 'needs_secret') {
+                        domainEl.innerText = t('tunnel.s.needs_secret');
                     } else if (s === 'not_started') {
-                        domainEl.innerText = 'Noch kein Tunnel aktiv.';
+                        domainEl.innerText = t('conn.no_tunnel');
                     } else if (s === 'error') {
-                        domainEl.innerText = 'Tunnel-Fehler.';
+                        domainEl.innerText = t('tunnel.s.error');
                     } else {
-                        domainEl.innerText = `Tunnel Status: ${s}`;
+                        domainEl.innerText = t('tunnel.s.status', { s });
                     }
                 }
 
@@ -1050,17 +1610,18 @@
                         'not_started': -1,
                         'image_pull':   0,
                         'agent_started':1,
+                        'needs_secret': 1,
                         'auth_required':2,
                         'active':       3,
                         'error':       -2,
                     }[s] ?? -1;
-                    wizard.style.display = (s === 'not_started' && !t.container) ? 'none' : 'flex';
+                    wizard.style.display = (s === 'not_started' && !tn.container) ? 'none' : 'flex';
                     wizard.querySelectorAll('li').forEach((li) => {
                         const step = li.dataset.step;
                         const idx = order.indexOf(step);
                         li.classList.remove('done', 'active', 'warn', 'error');
-                        if (s === 'error') {
-                            if (idx === 0) li.classList.add('error');
+                        if (s === 'error' || s === 'needs_secret') {
+                            if (idx <= 1) li.classList.add(idx === 1 ? 'warn' : 'done');
                         } else if (idx <= reachedIndex - 1) {
                             li.classList.add('done');
                         } else if (idx === reachedIndex) {
@@ -1071,10 +1632,10 @@
 
                 // Claim-Link
                 if (claimRow && claimLink) {
-                    if (t.claim_url) {
+                    if (tn.claim_url) {
                         claimRow.style.display = 'block';
-                        claimLink.href = t.claim_url;
-                        claimLink.innerText = t.claim_url;
+                        claimLink.href = tn.claim_url;
+                        claimLink.innerText = tn.claim_url;
                     } else {
                         claimRow.style.display = 'none';
                     }
@@ -1082,33 +1643,29 @@
 
                 // Log-Auszug
                 if (logsDetails && logsPre) {
-                    if (t.logs_tail) {
+                    if (tn.logs_tail) {
                         logsDetails.style.display = 'block';
-                        logsPre.textContent = t.logs_tail;
+                        logsPre.textContent = tn.logs_tail;
                     } else {
                         logsDetails.style.display = 'none';
                     }
                 }
 
-                // Fehlermeldung / Hinweis
+                // Fehlermeldung / Hinweis (kommt vom Backend, je nach Sprache gemischt)
                 if (messageEl) {
-                    if (t.message && (s === 'error' || s === 'auth_required' || s === 'agent_started')) {
+                    if (tn.message && (s === 'error' || s === 'auth_required' || s === 'agent_started' || s === 'needs_secret')) {
                         messageEl.style.display = 'block';
-                        messageEl.innerText = t.message;
+                        messageEl.innerText = tn.message;
                     } else {
                         messageEl.style.display = 'none';
                     }
                 }
 
                 // Buttons
-                const sidecarLive = !!t.container && (s === 'agent_started' || s === 'auth_required' || s === 'active');
+                const sidecarLive = !!tn.container && (s === 'agent_started' || s === 'auth_required' || s === 'active' || s === 'needs_secret');
                 startBtn.style.display = sidecarLive ? 'none' : 'inline-flex';
                 stopBtn.style.display  = sidecarLive ? 'inline-flex' : 'none';
-                if (startBtn._loading) {
-                    startBtn.disabled = true;
-                } else {
-                    startBtn.disabled = false;
-                }
+                startBtn.disabled = !!startBtn._loading;
             }
 
             async refreshTunnel(serverId) {
@@ -1125,46 +1682,197 @@
                 if (this.activeServerId === id) this._renderTunnelInfo(server);
             }
 
+            /* v1.2.0: animiertes Modal */
+            openModal(titleKey, bodyHtmlKey) {
+                const overlay = document.getElementById('cc-modal');
+                const titleEl = document.getElementById('cc-modal-title');
+                const bodyEl = document.getElementById('cc-modal-body');
+                if (!overlay) return;
+                if (titleEl) titleEl.textContent = t(titleKey);
+                if (bodyEl) bodyEl.innerHTML = t(bodyHtmlKey);
+                overlay.classList.add('open');
+                this._modalEsc = (e) => { if (e.key === 'Escape') this.closeModal(); };
+                document.addEventListener('keydown', this._modalEsc);
+            }
+            closeModal() {
+                const overlay = document.getElementById('cc-modal');
+                if (overlay) overlay.classList.remove('open');
+                if (this._modalEsc) { document.removeEventListener('keydown', this._modalEsc); this._modalEsc = null; }
+            }
+            openTunnelInfo() { this.openModal('tunnel.info_title', 'tunnel.info_html'); }
+            openCrackedInfo() { this.openModal('set.cracked_info', 'set.cracked'); }
+
+            /* v1.2.0: generisches Kopieren (Clipboard mit execCommand-Fallback fuer HTTP) */
+            async copyText(text) {
+                text = (text == null) ? '' : String(text);
+                if (!text) { this.showToast(t('toast.nothing_copy'), 'warn'); return; }
+                try {
+                    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+                        await navigator.clipboard.writeText(text);
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = text; ta.setAttribute('readonly', '');
+                        ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.left = '-9999px';
+                        document.body.appendChild(ta); ta.select();
+                        const ok = document.execCommand && document.execCommand('copy');
+                        document.body.removeChild(ta);
+                        if (!ok) throw new Error('execCommand');
+                    }
+                    this.showToast(t('toast.copied'), 'success');
+                } catch (_) {
+                    this.showToast(t('toast.copy_fail'), 'error');
+                }
+            }
+            copyTunnelLogs() {
+                const pre = document.getElementById('tunnel-logs-pre');
+                const sel = window.getSelection ? window.getSelection().toString() : '';
+                this.copyText(sel && pre && pre.contains(window.getSelection().anchorNode) ? sel : (pre ? pre.textContent : ''));
+            }
+
             async startTunnel() {
                 if (!this.activeServerId) return;
                 const startBtn = document.getElementById('btn-tunnel-start');
-                if (startBtn) { startBtn._loading = true; startBtn.disabled = true; startBtn.innerText = 'Starte ...'; }
-                this.showToast('Starte playit-Tunnel ...', 'warn');
+                const secretInput = document.getElementById('tunnel-secret-input');
+                if (startBtn) { startBtn._loading = true; startBtn.disabled = true; }
+                this.showToast(t('toast.tunnel_starting'), 'warn');
                 try {
-                    const secret = (window.prompt(
-                        'Optional: playit.gg Secret-Key einfügen (oder leer lassen und Agent danach unter https://playit.gg/claim verknüpfen):',
-                        ''
-                    ) || '').trim();
+                    const secret = (secretInput && secretInput.value || '').trim();
                     const data = await API.tunnelStart(this.activeServerId, secret || null);
                     const server = this.getServer(this.activeServerId);
                     if (server) server.tunnel = data;
                     this._renderTunnelInfo(server);
+                    if (secretInput) secretInput.value = '';
 
                     if (data && data.ok === false) {
-                        this.showToast('Tunnel: ' + (data.message || data.status || 'Fehler'), 'error');
+                        this.showToast('Tunnel: ' + (data.message || data.status || 'Error'), 'error');
+                    } else if (data && data.status === 'needs_secret') {
+                        this.showToast(t('toast.tunnel_needs_secret'), 'warn');
                     } else if (data && data.status === 'auth_required') {
-                        this.showToast('Tunnel braucht Auth – Claim-Link unten öffnen.', 'warn');
+                        this.showToast(t('toast.tunnel_auth'), 'warn');
                     } else {
-                        this.showToast('Tunnel gestartet. Domain wird gleich angezeigt.', 'success');
+                        this.showToast(t('toast.tunnel_started'), 'success');
                     }
                 } catch (err) {
-                    this.showToast('Tunnel-Start fehlgeschlagen: ' + (err && err.message ? err.message : err), 'error');
+                    this.showToast('Tunnel: ' + (err && err.message ? err.message : err), 'error');
                 } finally {
-                    if (startBtn) { startBtn._loading = false; startBtn.disabled = false; startBtn.innerText = 'Tunnel starten'; }
+                    if (startBtn) { startBtn._loading = false; startBtn.disabled = false; }
                 }
             }
 
             async stopTunnel() {
                 if (!this.activeServerId) return;
-                if (!confirm('Tunnel wirklich stoppen? (Minecraft-Server bleibt unangetastet)')) return;
+                if (!confirm(t('confirm.tunnel_stop'))) return;
                 try {
                     await API.tunnelStop(this.activeServerId);
                     const server = this.getServer(this.activeServerId);
                     if (server) server.tunnel = { status: 'not_started' };
                     this._renderTunnelInfo(server);
-                    this.showToast('Tunnel gestoppt.', 'warn');
+                    this.showToast(t('toast.tunnel_stopped'), 'warn');
                 } catch (err) {
-                    this.showToast('Tunnel-Stop fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast('Tunnel: ' + err.message, 'error');
+                }
+            }
+
+            /* --- v1.2.0: Server-Einstellungen (server.properties) --- */
+            _settingsFields() {
+                return {
+                    'max-players':         { id: 'set-max-players', type: 'int' },
+                    'gamemode':            { id: 'set-gamemode', type: 'str' },
+                    'difficulty':          { id: 'set-difficulty', type: 'str' },
+                    'white-list':          { id: 'set-white-list', type: 'bool' },
+                    'online-mode':         { id: 'set-cracked', type: 'boolinv' }, // Gecrackt = online-mode false
+                    'pvp':                 { id: 'set-pvp', type: 'bool' },
+                    'enable-command-block':{ id: 'set-enable-command-block', type: 'bool' },
+                    'allow-flight':        { id: 'set-allow-flight', type: 'bool' },
+                    'spawn-monsters':      { id: 'set-spawn-monsters', type: 'bool' },
+                    'allow-nether':        { id: 'set-allow-nether', type: 'bool' },
+                    'force-gamemode':      { id: 'set-force-gamemode', type: 'bool' },
+                    'spawn-protection':    { id: 'set-spawn-protection', type: 'int' },
+                    'motd':                { id: 'set-motd', type: 'str' },
+                    'resource-pack':       { id: 'set-resource-pack', type: 'str' },
+                };
+            }
+
+            async loadSettings(serverId) {
+                const id = serverId || this.activeServerId;
+                if (!id) return;
+                try {
+                    const data = await API.readFile(id, 'server.properties');
+                    const props = {};
+                    (data.content || '').split('\n').forEach(line => {
+                        const m = line.match(/^\s*([^#=\s]+)\s*=\s*(.*)$/);
+                        if (m) props[m[1].trim()] = m[2].trim();
+                    });
+                    this._settingsRaw = data.content || '';
+                    const fields = this._settingsFields();
+                    for (const key in fields) {
+                        const f = fields[key]; const el = document.getElementById(f.id);
+                        if (!el) continue;
+                        const val = props[key];
+                        if (f.type === 'bool') el.checked = (val === 'true');
+                        else if (f.type === 'boolinv') el.checked = (val === 'false');
+                        else if (val !== undefined) el.value = val;
+                    }
+                } catch (err) {
+                    this.showToast(t('toast.settings_load_fail'), 'warn');
+                }
+            }
+
+            async saveSettings() {
+                const id = this.activeServerId;
+                if (!id) return;
+                const fields = this._settingsFields();
+                const updates = {};
+                for (const key in fields) {
+                    const f = fields[key]; const el = document.getElementById(f.id);
+                    if (!el) continue;
+                    if (f.type === 'bool') updates[key] = el.checked ? 'true' : 'false';
+                    else if (f.type === 'boolinv') updates[key] = el.checked ? 'false' : 'true';
+                    else if (f.type === 'int') updates[key] = String(parseInt(el.value, 10) || 0);
+                    else updates[key] = el.value;
+                }
+                // Bestehende Datei zeilenweise mergen (unbekannte Zeilen erhalten).
+                const lines = (this._settingsRaw || '').split('\n');
+                const seen = {};
+                const out = lines.map(line => {
+                    const m = line.match(/^\s*([^#=\s]+)\s*=(.*)$/);
+                    if (m && updates[m[1].trim()] !== undefined) {
+                        const k = m[1].trim(); seen[k] = true;
+                        return `${k}=${updates[k]}`;
+                    }
+                    return line;
+                });
+                for (const k in updates) if (!seen[k]) out.push(`${k}=${updates[k]}`);
+                const content = out.join('\n');
+                try {
+                    await API.writeFile(id, 'server.properties', content);
+                    this._settingsRaw = content;
+                    this.showToast(t('toast.settings_saved'), 'success');
+                } catch (err) {
+                    this.showToast('Error: ' + err.message, 'error');
+                }
+            }
+
+            /* --- v1.2.0: Externer Zugriff (Origins) --- */
+            async loadAccessConfig() {
+                try {
+                    const cfg = await API.getAppConfig();
+                    const all = document.getElementById('set-allow-all-origins');
+                    const ta = document.getElementById('set-cors-origins');
+                    if (all) all.checked = !!(cfg && cfg.allow_all_origins);
+                    if (ta) ta.value = (cfg && Array.isArray(cfg.cors_origins)) ? cfg.cors_origins.join(', ') : '';
+                } catch (_) { /* noop */ }
+            }
+
+            async saveAccessConfig() {
+                const all = document.getElementById('set-allow-all-origins');
+                const ta = document.getElementById('set-cors-origins');
+                const origins = (ta && ta.value || '').split(',').map(s => s.trim()).filter(Boolean);
+                try {
+                    await API.setAppConfig({ allow_all_origins: !!(all && all.checked), cors_origins: origins });
+                    this.showToast(t('toast.access_saved'), 'success');
+                } catch (err) {
+                    this.showToast('Error: ' + err.message, 'error');
                 }
             }
 
@@ -1194,7 +1902,7 @@
                 if (badge) badge.innerText = `${players.length} / ${server.playersMax || 20}`;
 
                 if (!players.length) {
-                    list.innerHTML = '<div class="player-empty">Keine Spieler online.</div>';
+                    list.innerHTML = `<div class="player-empty">${escapeHtml(t('players.empty'))}</div>`;
                     return;
                 }
 
@@ -1254,10 +1962,10 @@
                     if (action === 'deop') await API.playerDeop(id, name);
                     if (action === 'kick') await API.playerKick(id, name, 'Vom Admin gekickt');
                     if (action === 'ban')  await API.playerBan(id, name, 'Vom Admin gebannt');
-                    this.showToast(`${action.toUpperCase()} an "${name}" ausgeführt.`, 'success');
+                    this.showToast(t('toast.player_done', { action: action.toUpperCase(), name }), 'success');
                     this.loadPlayers(id);
                 } catch (err) {
-                    this.showToast(`${action} fehlgeschlagen: ` + err.message, 'error');
+                    this.showToast(t('toast.player_fail', { action, e: err.message }), 'error');
                 }
             }
 
@@ -1268,9 +1976,9 @@
                     await API.setOptimizer(this.activeServerId, !!enabled);
                     const server = this.getServer(this.activeServerId);
                     if (server) server.optimizer = !!enabled;
-                    this.showToast(`RAM-Optimierer: ${enabled ? 'aktiv' : 'deaktiviert'}.`, 'success');
+                    this.showToast(t('toast.optimizer_set', { state: enabled ? t('toast.opt_on') : t('toast.opt_off') }), 'success');
                 } catch (err) {
-                    this.showToast('Optimierer-Update fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast(t('toast.optimizer_fail', { e: err.message }), 'error');
                 }
             }
 
@@ -1280,7 +1988,7 @@
                 if (!id) return;
                 const list = document.getElementById('file-list-container');
                 if (!list) return;
-                list.innerHTML = '<div style="color:var(--text-muted); padding: 0.75rem; font-size: 0.85rem;">Lade Dateien...</div>';
+                list.innerHTML = `<div style="color:var(--text-muted); padding: 0.75rem; font-size: 0.85rem;">${escapeHtml(t('files.loading'))}</div>`;
 
                 let data;
                 try {
@@ -1344,7 +2052,7 @@
                     // v1.0.7: optionale Datei existiert noch nicht -> Banner statt Toast.
                     if (data && data.exists === false && data.optional && hint) {
                         hint.style.display = 'block';
-                        hint.innerText = data.hint || 'Datei existiert noch nicht. Beim Speichern wird sie erstellt.';
+                        hint.innerText = t('files.not_exists');
                     }
                 } catch (err) {
                     // Wenn der Server doch hart 404 wirft (z.B. Pflicht-Datei),
@@ -1355,12 +2063,12 @@
                         saveBtn.disabled = false;
                         if (hint) {
                             hint.style.display = 'block';
-                            hint.innerText = 'Datei existiert noch nicht. Beim Speichern wird sie erstellt.';
+                            hint.innerText = t('files.not_exists');
                         }
                     } else {
                         ta.value = '';
                         pathEl.innerText = 'Fehler';
-                        this.showToast('Datei konnte nicht geladen werden: ' + err.message, 'error');
+                        this.showToast(t('toast.file_load_fail', { e: err.message }), 'error');
                     }
                 }
             }
@@ -1373,11 +2081,11 @@
                 saveBtn.disabled = true;
                 try {
                     await API.writeFile(this.activeServerId, this._activeFile, ta.value);
-                    this.showToast(`"${this._activeFile}" gespeichert. Neustart empfohlen.`, 'success');
+                    this.showToast(t('toast.file_saved', { name: this._activeFile }), 'success');
                     if (hint) hint.style.display = 'none';
                     this.loadFilesIndex();   // 'optional'/'leer'-Badge ggf. entfernen
                 } catch (err) {
-                    this.showToast('Speichern fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast(t('toast.file_save_fail', { e: err.message }), 'error');
                 } finally {
                     saveBtn.disabled = false;
                 }
@@ -1521,7 +2229,7 @@
 
                 input.value = '';
                 if (server.status !== 'running') {
-                    this.showToast('Server laeuft nicht.', 'warn');
+                    this.showToast(t('toast.server_not_running'), 'warn');
                     return;
                 }
 
@@ -1538,7 +2246,7 @@
                     }
                     setTimeout(() => this.refreshLogs(server.id), 600);
                 } catch (err) {
-                    this.showToast('Befehl fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast(t('toast.cmd_fail', { e: err.message }), 'error');
                 }
             }
 
@@ -1562,7 +2270,7 @@
                 } else if (command.startsWith('/op ')) {
                     const player = commandString.substring(4).trim();
                     this.addLog(server, 'INFO', `Made ${player} a server operator`);
-                    this.showToast(`Spieler "${player}" wurde OP-Rechte zugewiesen!`, 'success');
+                    this.showToast(t('toast.player_done', { action: 'OP', name: player }), 'success');
                 } else if (command.startsWith('/say ')) {
                     const msg = commandString.substring(5).trim();
                     this.addLog(server, 'INFO', `[Server] Broadcast: ${msg}`);
@@ -1583,7 +2291,7 @@
             clearConsoleLogs() {
                 const server = this.getServer(this.activeServerId);
                 if (server) {
-                    server.logs = [`[${new Date().toLocaleTimeString()} SYSTEM]: Konsole geleert.`];
+                    server.logs = [`[${new Date().toLocaleTimeString()} SYSTEM]: ${t('log.console_cleared')}`];
                     this.renderConsoleLogs(server);
                 }
             }
@@ -1616,7 +2324,7 @@
                 }
 
                 if (!text) {
-                    this.showToast('Kein Terminal-Inhalt zum Kopieren.', 'warn');
+                    this.showToast(t('toast.no_term_copy'), 'warn');
                     return;
                 }
 
@@ -1637,9 +2345,9 @@
                         document.body.removeChild(ta);
                         if (!ok) throw new Error('execCommand copy nicht erlaubt');
                     }
-                    this.showToast('Terminal-Text kopiert', 'success');
+                    this.showToast(t('toast.term_copied'), 'success');
                 } catch (err) {
-                    this.showToast('Kopieren fehlgeschlagen: ' + (err && err.message ? err.message : err), 'error');
+                    this.showToast(t('toast.copy_fail'), 'error');
                 }
             }
 
@@ -1647,7 +2355,7 @@
             downloadTerminalLog() {
                 const text = this.getTerminalText();
                 if (!text) {
-                    this.showToast('Kein Terminal-Inhalt zum Speichern.', 'warn');
+                    this.showToast(t('toast.no_term_save'), 'warn');
                     return;
                 }
 
@@ -1672,9 +2380,9 @@
                     a.click();
                     document.body.removeChild(a);
                     URL.revokeObjectURL(url);
-                    this.showToast(`Log gespeichert: ${filename}`, 'success');
+                    this.showToast(t('toast.log_saved', { name: filename }), 'success');
                 } catch (err) {
-                    this.showToast('Download fehlgeschlagen: ' + (err && err.message ? err.message : err), 'error');
+                    this.showToast(t('toast.backup_download_fail', { e: (err && err.message ? err.message : err) }), 'error');
                 }
             }
 
@@ -1700,7 +2408,7 @@
 
             selectSoftware(softwareId) {
                 this.renderSoftwareCards(softwareId);
-                this.showToast(`Engine "${softwareId}" ausgewählt. Drücke "Speichern" zum Übernehmen.`, 'warn');
+                this.showToast(t('toast.engine_selected', { name: softwareId }), 'warn');
             }
 
             saveSoftwareConfig() {
@@ -1720,7 +2428,7 @@
                 this.addLog(server, 'SYSTEM', `Softwarekonfiguration aktualisiert auf: ${selectedSoftware} ${selectedVersion} mit ${selectedRam}GB RAM.`);
                 
                 this.syncAllUIs();
-                this.showToast('Konfiguration gespeichert! Starte den Server neu zum Übernehmen.', 'success');
+                this.showToast(t('toast.config_saved'), 'success');
 
                 // If running, warn user or trigger automatic simulation reboot!
                 if (server.status === 'running') {
@@ -1746,13 +2454,13 @@
                     return;
                 }
 
-                container.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding: 1.5rem;">Suche auf modrinth.com ...</div>';
+                container.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding: 1.5rem;">${escapeHtml(t('plug.searching'))}</div>`;
 
                 let data;
                 try {
                     data = await API.searchPlugins(server.id, searchQuery, filterCategory, 25);
                 } catch (err) {
-                    container.innerHTML = `<div style="color:var(--status-offline); text-align:center; padding: 1.5rem;">Modrinth-Suche fehlgeschlagen: ${this._escape(err.message)}</div>`;
+                    container.innerHTML = `<div style="color:var(--status-offline); text-align:center; padding: 1.5rem;">${escapeHtml(t('plug.search_fail', { e: err.message }))}</div>`;
                     return;
                 }
 
@@ -1762,7 +2470,7 @@
 
                 if (results.length === 0) {
                     container.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding: 2rem;">
-                        Keine Treffer fuer "${this._escape(searchQuery || '')}" (${this._escape(data.kind || '')} fuer ${this._escape(data.version || 'beliebig')}).
+                        ${escapeHtml(t('plug.no_results', { q: searchQuery || '', kind: data.kind || '', version: data.version || '—' }))}
                     </div>`;
                     return;
                 }
@@ -1776,16 +2484,16 @@
                         .map(l => `<span class="plugin-loader-pill">${this._escape(l)}</span>`)
                         .join('');
                     const targetLabel = plugin.target_dir
-                        ? `Ziel: <code>${this._escape(plugin.target_dir)}</code>`
-                        : (cls === 'hybrid' ? 'Ziel: bei Klick wählbar' : 'Ziel: unbekannt');
+                        ? `${escapeHtml(t('plug.target'))}: <code>${this._escape(plugin.target_dir)}</code>`
+                        : `${escapeHtml(t('plug.target'))}: ${escapeHtml(cls === 'hybrid' ? t('plug.target_click') : t('plug.target_unknown'))}`;
                     const clientWarn = plugin.server_side === 'unsupported'
-                        ? '<div class="plugin-clientside-warn">⚠ Reines Client-Mod – auf dem Server nicht aktiv.</div>'
+                        ? `<div class="plugin-clientside-warn">${escapeHtml(t('plug.clientside_warn'))}</div>`
                         : '';
 
                     const installable = cls !== 'unknown';
                     const buttonLabel = !installable
-                        ? 'Nicht installierbar'
-                        : (isInstalledHint ? 'Erneut laden' : 'Installieren');
+                        ? t('plug.not_installable')
+                        : (isInstalledHint ? t('plug.reload') : t('plug.install'));
 
                     const item = document.createElement('div');
                     item.className = 'plugin-item';
@@ -1805,7 +2513,7 @@
                                 ${clientWarn}
                                 <div class="plugin-meta-row" style="margin-top:6px;">
                                     <span style="font-size:0.75rem; color: var(--text-muted);">
-                                        ${plugin.downloads ? plugin.downloads.toLocaleString('de-DE') + ' Downloads' : ''}
+                                        ${plugin.downloads ? plugin.downloads.toLocaleString(CURRENT_LANG === 'de' ? 'de-DE' : 'en-US') + ' ' + t('plug.downloads') : ''}
                                     </span>
                                     <a href="${this._escape(plugin.url)}" target="_blank" rel="noopener"
                                        style="font-size:0.75rem; color: var(--accent-color); text-decoration:none;">
@@ -1847,36 +2555,33 @@
 
                 let target = null;  // 'plugins' | 'mods' (Override fuer Hybrid)
                 if ((classification || '').toLowerCase() === 'hybrid') {
-                    const ans = window.prompt(
-                        'Hybrid-Erweiterung. Als "plugins" oder "mods" installieren?',
-                        'plugins'
-                    );
+                    const ans = window.prompt(t('plug.hybrid_prompt'), 'plugins');
                     if (ans === null) return;
                     target = (ans || '').trim().toLowerCase();
                     if (!['plugins', 'mods'].includes(target)) {
-                        this.showToast('Ungültige Auswahl. Bitte plugins oder mods.', 'warn');
+                        this.showToast(t('toast.invalid_target'), 'warn');
                         return;
                     }
                 }
 
                 if (btn) {
                     btn.disabled = true;
-                    btn.innerText = 'Lade...';
+                    btn.innerText = t('common.loading');
                 }
-                this.showToast(`Installiere ${displayName || projectId} ...`, 'warn');
+                this.showToast(t('toast.installing', { name: displayName || projectId }), 'warn');
 
                 try {
                     const res = await API.installPlugin(server.id, projectId, null, target);
                     this.addLog(server, 'INFO', `[CraftControl] Installiert: ${res.filename} (${res.version_number || 'latest'}) -> ${res.directory}`);
-                    this.showToast(`${res.filename} installiert (${res.directory}). Neustart empfohlen.`, 'success');
+                    this.showToast(t('toast.installed', { name: res.filename, dir: res.directory }), 'success');
                     await this.loadInstalledExtensions(server);
                 } catch (err) {
                     console.error(err);
-                    this.showToast('Installation fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast(t('toast.install_fail', { e: err.message }), 'error');
                 } finally {
                     if (btn) {
                         btn.disabled = false;
-                        btn.innerText = 'Erneut laden';
+                        btn.innerText = t('plug.install');
                     }
                 }
             }
@@ -1885,15 +2590,15 @@
                 const server = this.getServer(this.activeServerId);
                 if (!server || !filename) return;
 
-                if (!confirm(`"${filename}" wirklich entfernen?`)) return;
+                if (!confirm(t('confirm.backup_delete', { name: filename }))) return;
 
                 try {
                     await API.deleteInstalledPlugin(server.id, filename);
                     this.addLog(server, 'INFO', `[CraftControl] Erweiterung entfernt: ${filename}`);
-                    this.showToast(`${filename} wurde entfernt.`, 'warn');
+                    this.showToast(t('toast.removed', { name: filename }), 'warn');
                     await this.loadInstalledExtensions(server);
                 } catch (err) {
-                    this.showToast('Entfernen fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast(t('toast.remove_fail', { e: err.message }), 'error');
                 }
             }
 
@@ -1921,7 +2626,7 @@
 
                 const items = server.installedExtensions || [];
                 if (items.length === 0) {
-                    panel.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:1rem 0;">Keine Erweiterungen installiert.</div>';
+                    panel.innerHTML = `<div style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:1rem 0;">${escapeHtml(t('plug.none_installed'))}</div>`;
                     return;
                 }
 
@@ -1932,7 +2637,7 @@
                     item.className = 'installed-item';
                     item.innerHTML = `
                         <span title="${this._escape(filename)}">${this._escape(filename)}<span style="color:var(--text-muted); font-size:0.75rem;">${sizeKb}</span></span>
-                        <button class="btn btn-danger btn-circle" style="width:24px; height:24px; font-size: 0.75rem;" title="Deinstallieren" data-file="${this._escape(filename)}">
+                        <button class="btn btn-danger btn-circle" style="width:24px; height:24px; font-size: 0.75rem;" title="${escapeHtml(t('plug.uninstall'))}" data-file="${this._escape(filename)}">
                             &times;
                         </button>
                     `;
@@ -1991,7 +2696,7 @@
                 if (!server) return;
 
                 if (!file.name.toLowerCase().endsWith('.jar')) {
-                    this.showToast('Nur .jar-Dateien sind für Minecraft Server zulässig!', 'error');
+                    this.showToast(t('toast.jar_only'), 'error');
                     return;
                 }
 
@@ -2027,19 +2732,19 @@
                     if (xhr.status >= 200 && xhr.status < 300) {
                         let res = {};
                         try { res = JSON.parse(xhr.responseText); } catch (_) { /* noop */ }
-                        this.showToast(`"${filename}" hochgeladen (${res.directory || 'Ziel'}). Neustart empfohlen.`, 'success');
+                        this.showToast(t('toast.uploaded', { name: filename, dir: res.directory || '' }), 'success');
                         this.loadInstalledExtensions(server);
                     } else if (xhr.status === 401) {
                         this.requireLogin();
                     } else {
                         let msg = xhr.statusText;
                         try { msg = JSON.parse(xhr.responseText).detail || msg; } catch (_) { /* noop */ }
-                        this.showToast('Upload fehlgeschlagen: ' + msg, 'error');
+                        this.showToast(t('toast.upload_fail', { e: msg }), 'error');
                     }
                 };
                 xhr.onerror = () => {
                     progressBox.style.display = 'none';
-                    this.showToast('Upload fehlgeschlagen (Netzwerkfehler).', 'error');
+                    this.showToast(t('toast.upload_neterr'), 'error');
                 };
                 xhr.send(form);
             }
@@ -2069,7 +2774,7 @@
                     tbody.innerHTML = `
                         <tr>
                             <td colspan="4" style="text-align:center; color: var(--text-muted); font-size:0.9rem; padding: 2rem;">
-                                Keine Backups vorhanden. Klicke oben rechts auf "Backup Erstellen".
+                                ${escapeHtml(t('bk.empty'))}
                             </td>
                         </tr>
                     `;
@@ -2090,11 +2795,11 @@
                         <td style="color:var(--text-muted); font-size:0.9rem;">${this._escape(backup.size_human || '')}</td>
                         <td>
                             <div style="display:flex; gap: 8px;">
-                                <button class="btn btn-secondary" style="padding: 6px 12px; font-size:0.75rem;" title="Einspielen" data-backup-restore="${name}">Restore</button>
-                                <button class="btn btn-secondary btn-circle" style="width:30px; height:30px;" title="Herunterladen" data-backup-download="${name}">
+                                <button class="btn btn-secondary" style="padding: 6px 12px; font-size:0.75rem;" title="${escapeHtml(t('bk.restore'))}" data-backup-restore="${name}">${escapeHtml(t('bk.restore'))}</button>
+                                <button class="btn btn-secondary btn-circle" style="width:30px; height:30px;" title="${escapeHtml(t('bk.download'))}" data-backup-download="${name}">
                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                                 </button>
-                                <button class="btn btn-danger btn-circle" style="width:30px; height:30px;" title="Löschen" data-backup-delete="${name}">
+                                <button class="btn btn-danger btn-circle" style="width:30px; height:30px;" title="${escapeHtml(t('bk.delete'))}" data-backup-delete="${name}">
                                     &times;
                                 </button>
                             </div>
@@ -2120,15 +2825,15 @@
                 btn.disabled = true;
                 progressBox.style.display = 'flex';
                 progressFill.style.width = '85%';
-                percentLabel.innerText = 'läuft...';
-                this.showToast('Backup wird erstellt – das kann je nach Welt-Größe etwas dauern.', 'warn');
+                percentLabel.innerText = '...';
+                this.showToast(t('toast.backup_creating'), 'warn');
 
                 try {
                     await API.createBackup(server.id);
-                    this.showToast('Backup wurde erfolgreich erstellt!', 'success');
+                    this.showToast(t('toast.backup_created'), 'success');
                     await this.loadBackups(server.id);
                 } catch (err) {
-                    this.showToast('Backup fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast(t('toast.backup_create_fail', { e: err.message }), 'error');
                 } finally {
                     progressFill.style.width = '100%';
                     setTimeout(() => {
@@ -2143,16 +2848,16 @@
                 const server = this.getServer(this.activeServerId);
                 if (!server) return;
 
-                const confirmRestore = confirm(`Möchtest du das Backup "${backupName}" einspielen? Der aktuelle Serverzustand wird überschrieben. Der Server wird dafür gestoppt und danach wieder gestartet.`);
+                const confirmRestore = confirm(t('confirm.restore', { name: backupName }));
                 if (!confirmRestore) return;
 
-                this.showToast('Backup-Wiederherstellung läuft...', 'warn');
+                this.showToast(t('toast.backup_restoring'), 'warn');
                 try {
                     await API.restoreBackup(server.id, backupName);
-                    this.showToast('Backup wurde eingespielt.', 'success');
+                    this.showToast(t('toast.backup_restored'), 'success');
                     await this.refreshServer(server.id);
                 } catch (err) {
-                    this.showToast('Wiederherstellung fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast(t('toast.backup_restore_fail', { e: err.message }), 'error');
                 }
             }
 
@@ -2160,7 +2865,7 @@
                 // Echter Download. Token muss per Query nicht uebergeben werden,
                 // da der Browser den Authorization-Header bei <a> nicht setzen kann;
                 // wir holen die Datei daher per fetch (mit Header) und triggern blob.
-                this.showToast(`Download startet: ${backupName}`, 'success');
+                this.showToast(t('toast.backup_download', { name: backupName }), 'success');
                 const url = API.backupDownloadUrl(this.activeServerId, backupName);
                 fetch(url, { headers: API.authHeaders() })
                     .then(res => {
@@ -2176,19 +2881,19 @@
                         URL.revokeObjectURL(a.href);
                         document.body.removeChild(a);
                     })
-                    .catch(err => this.showToast('Download fehlgeschlagen: ' + err.message, 'error'));
+                    .catch(err => this.showToast(t('toast.backup_download_fail', { e: err.message }), 'error'));
             }
 
             async deleteBackup(backupName) {
                 const server = this.getServer(this.activeServerId);
                 if (!server) return;
-                if (!confirm(`Backup "${backupName}" wirklich löschen?`)) return;
+                if (!confirm(t('confirm.backup_delete', { name: backupName }))) return;
                 try {
                     await API.deleteBackup(server.id, backupName);
-                    this.showToast(`Backup "${backupName}" wurde gelöscht.`, 'warn');
+                    this.showToast(t('toast.backup_deleted', { name: backupName }), 'warn');
                     await this.loadBackups(server.id);
                 } catch (err) {
-                    this.showToast('Löschen fehlgeschlagen: ' + err.message, 'error');
+                    this.showToast(t('toast.backup_delete_fail', { e: err.message }), 'error');
                 }
             }
 

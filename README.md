@@ -52,6 +52,7 @@ Anschliessend ist das Panel unter <http://HOST:8080> erreichbar.
 | DELETE  | `/api/servers/{id}/backups/{name}` | Backup loeschen               |
 | POST    | `/api/servers/{id}/backups/{name}/restore` | Backup einspielen (Server-Stopp+Start) |
 | GET     | `/api/auth/check`                 | Prueft, ob/welcher Token noetig ist |
+| GET/PUT | `/api/app/config`                 | Erlaubte Cross-Origins (externer Zugriff) lesen/setzen |
 | GET     | `/api/servers/{id}/players`       | Online-Spieler (RCON `list`)   |
 | POST    | `/api/servers/{id}/players/op`    | OP vergeben                    |
 | POST    | `/api/servers/{id}/players/deop`  | OP entziehen                   |
@@ -80,6 +81,28 @@ Anschliessend ist das Panel unter <http://HOST:8080> erreichbar.
 | `CRAFTCONTROL_BACKUP_ROOT` | `/var/lib/craftcontrol/backups` | Ablageort fuer Backups + Optimizer-Status (persistentes Volume) |
 | `CRAFTCONTROL_MAX_UPLOAD_MB` | `100`                         | Maximale Groesse beim `.jar`-Upload          |
 | `CRAFTCONTROL_STATS_INTERVAL` | `5`                          | Intervall (Sek.) des Hintergrund-Stats-Sammlers |
+
+## Sprache, Einstellungen & Performance (v1.2.0)
+
+- **Sprache**: Standard ist **Englisch**, oben rechts auf **Deutsch** umschaltbar
+  (Auswahl wird im Browser gespeichert).
+- **Einstellungen-Tab** (pro Server): komfortable Schalter fuer die wichtigsten
+  `server.properties` (Spielmodus, Schwierigkeit, Whitelist, „Gecrackt"/Offline-
+  Modus, PvP, MOTD, Resource-Pack u.v.m.). Aenderungen erfordern einen Neustart.
+- **Performance-Tab**: Normal/Detailliert + optionale Diagramme; Detailliert zeigt
+  einen Balken pro CPU-Kern sowie Netz-/Disk-I/O, Prozesse und Laufzeit.
+
+## Externer Zugriff (Tailscale & Co.)
+
+Der Zugriff vom **selben Origin** – also direkt ueber die Panel-Adresse, z.B. den
+**Tailscale-Hostnamen** (`http://<host>.<tailnet>.ts.net:8080`) oder die
+Tailscale-IP – funktioniert **ohne zusaetzliche Konfiguration**, da Frontend und
+API vom selben Host ausgeliefert werden.
+
+Nur wenn das Frontend von einem **anderen** Host/Port als das Backend geladen
+wird (echtes Cross-Origin), traegt man die erlaubten Origins unter
+**Einstellungen → Externer Zugriff** ein (oder per ENV `CRAFTCONTROL_CORS_ORIGINS`).
+Tipp fuer den Betrieb von aussen: zusammen mit `CRAFTCONTROL_TOKEN` absichern.
 
 ## Wie erkennt das Panel "seine" Container?
 
@@ -113,7 +136,7 @@ LAN/VPN.
 
 ## Aenderungen
 
-Versionsuebersicht in [`CHANGELOG.md`](./CHANGELOG.md). Highlights v1.1.0:
-optionaler Login-Token, echte Backups (erstellen/herunterladen/loeschen/
-einspielen) und echter `.jar`-Upload, XSS-Haertung der Konsole, ausgelagerte
-`style.css`/`app.js`, nicht-blockierende Stats und reaktivierter Theme-Switcher.
+Versionsuebersicht in [`CHANGELOG.md`](./CHANGELOG.md). Highlights v1.2.0:
+Mehrsprachigkeit (EN/DE), Einstellungen- & Performance-Tab (mit Pro-Kern-CPU),
+playit-Secret-Key-Feld + animiertes Info-Popup, Terminal-Copy in beiden Terminals
+und konfigurierbarer externer Zugriff (Tailscale/Cross-Origin).

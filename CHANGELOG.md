@@ -4,6 +4,37 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [1.2.0] - 2026-06-01
+
+### Added
+- **Mehrsprachigkeit (i18n)**: Englisch ist jetzt Standard, Deutsch umschaltbar
+  ueber den Sprach-Schalter im Header (Auswahl in `localStorage`). Saemtliche
+  Oberflaechentexte inkl. Toasts, Tooltips, Dialoge und Modals sind uebersetzt.
+- **Einstellungen-Tab** (pro Server): Aternos-artige `server.properties`-Optionen
+  (max-players, gamemode, difficulty, whitelist, online-mode/„Gecrackt", pvp,
+  command-blocks, flight, monsters, nether, force-gamemode, spawn-protection,
+  MOTD, resource-pack) ueber die bestehende Datei-API. Unbekannte Zeilen bleiben
+  erhalten. Plus globale App-Einstellungen (Sprache, externer Zugriff).
+- **Performance-Tab** (eigener Tab statt Status-Untertab): umschaltbar
+  **Normal/Detailliert** und **Diagramme an/aus**. Detailliert zeigt einen Balken
+  **pro CPU-Kern** sowie Netzwerk-I/O, Disk-I/O, Prozesse und Laufzeit.
+- **Backend-Metriken**: per-core CPU, Netz-RX/TX, Disk-Read/Write, PID-Anzahl,
+  Uptime im Server-DTO (per-core nur bei cgroup v1 verfuegbar).
+- **playit.gg-UX**: Browser-`prompt()` ersetzt durch ein richtiges Secret-Key-Feld
+  plus animiertes **Info-Popup ((i)-Button)**, das Schritt fuer Schritt erklaert,
+  wie man kostenlos einen Secret-Key holt. Neuer Status `needs_secret` mit klarer
+  Meldung; erweiterte Claim-Link-Erkennung.
+- **Terminal-Copy**: Konsole **und** playit-Logs sind markierbar und per
+  Kopieren-Button kopierbar (robuster Clipboard-Fallback fuer HTTP-Zugriff).
+- **Externer Zugriff / Tailscale**: konfigurierbare erlaubte Origins
+  (App-Einstellungen) mit dynamischem CORS und persistenter `.app-config.json`.
+  Same-Origin-Zugriff (auch ueber Tailscale-Hostnamen) funktioniert ohne Konfig.
+
+### Changed
+- **playit-Sidecar**: Restart-Policy von `unless-stopped` auf `on-failure`
+  (max. 3 Versuche), damit ein fehlkonfigurierter Agent die Logs nicht zuspammt.
+- Theme-Switcher unveraendert, Sprache+Theme persistent.
+
 ## [1.1.1] - 2026-05-31
 
 ### Fixed

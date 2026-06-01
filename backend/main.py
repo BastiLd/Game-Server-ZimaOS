@@ -41,7 +41,6 @@ import httpx
 from docker.errors import APIError, NotFound
 from docker.models.containers import Container
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -91,7 +90,52 @@ CORS_ORIGINS = [o.strip() for o in os.getenv("CRAFTCONTROL_CORS_ORIGINS", "").sp
 BACKUP_ROOT = Path(os.getenv("CRAFTCONTROL_BACKUP_ROOT", "/var/lib/craftcontrol/backups"))
 STATE_DIR = Path(os.getenv("CRAFTCONTROL_STATE_DIR", str(BACKUP_ROOT)))
 OPTIMIZER_STATE_FILE = STATE_DIR / ".optimizer-state.json"
+APP_CONFIG_FILE = STATE_DIR / ".app-config.json"
 MAX_UPLOAD_MB = int(os.getenv("CRAFTCONTROL_MAX_UPLOAD_MB", "100"))
+
+# v1.2.0: Zur Laufzeit aenderbare App-Konfiguration (erlaubte CORS-Origins fuer
+# externen Zugriff, z.B. wenn das Frontend von einem anderen Host/Port als dem
+# Backend geladen wird). Same-Origin (auch ueber Tailscale-Hostnamen) braucht
+# das NICHT. Wird aus Datei geladen und mit den ENV-Origins gemerged.
+_app_config_lock = threading.Lock()
+_APP_CONFIG: Dict[str, Any] = {"cors_origins": list(CORS_ORIGINS), "allow_all_origins": False}
+
+
+def _load_app_config() -> None:
+    try:
+        if APP_CONFIG_FILE.is_file():
+            data = json.loads(APP_CONFIG_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                with _app_config_lock:
+                    file_origins = [str(o).strip() for o in (data.get("cors_origins") or []) if str(o).strip()]
+                    # ENV-Origins immer mit aufnehmen
+                    merged = list(dict.fromkeys(list(CORS_ORIGINS) + file_origins))
+                    _APP_CONFIG["cors_origins"] = merged
+                    _APP_CONFIG["allow_all_origins"] = bool(data.get("allow_all_origins", False))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("App-Config konnte nicht geladen werden: %s", exc)
+
+
+def _save_app_config() -> None:
+    try:
+        APP_CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with _app_config_lock:
+            snapshot = {
+                "cors_origins": list(_APP_CONFIG.get("cors_origins", [])),
+                "allow_all_origins": bool(_APP_CONFIG.get("allow_all_origins", False)),
+            }
+        APP_CONFIG_FILE.write_text(json.dumps(snapshot), encoding="utf-8")
+    except Exception as exc:  # noqa: BLE001
+        log.warning("App-Config konnte nicht gespeichert werden: %s", exc)
+
+
+def _origin_allowed(origin: str) -> bool:
+    if not origin:
+        return False
+    with _app_config_lock:
+        if _APP_CONFIG.get("allow_all_origins"):
+            return True
+        return origin in (_APP_CONFIG.get("cors_origins") or [])
 
 # Mapping von UI-Software-Namen zu itzg/minecraft-server TYPE-Werten
 # https://docker-minecraft-server.readthedocs.io/en/latest/types-and-platforms/
@@ -196,6 +240,11 @@ class TunnelStartRequest(BaseModel):
     secret: Optional[str] = None  # playit secret key (optional)
 
 
+class AppConfigRequest(BaseModel):
+    cors_origins: List[str] = Field(default_factory=list)
+    allow_all_origins: bool = False
+
+
 class ServerInfo(BaseModel):
     id: str
     container_id: str
@@ -273,32 +322,47 @@ def _measure_stats(c: Container) -> Dict[str, float]:
     (0-100 %), passend zum ZimaOS-Systemdashboard. Wenn ein Container alle
     Kerne voll auslastet, ergibt das hier 100 %, nicht 400 %.
     """
+    empty = {
+        "cpu": 0.0, "ram_mb": 0.0, "cpu_cores": [], "cpu_count": 0,
+        "per_core_available": False, "net_rx": 0, "net_tx": 0,
+        "blk_read": 0, "blk_write": 0, "pids": 0,
+    }
     if (c.status or "").lower() != "running":
-        return {"cpu": 0.0, "ram_mb": 0.0}
+        return dict(empty)
     try:
         stats = c.stats(stream=False)
     except APIError as exc:
         log.warning("Stats fuer %s nicht abrufbar: %s", c.name, exc)
-        return {"cpu": 0.0, "ram_mb": 0.0}
+        return dict(empty)
 
     # CPU (Linux-Stil) - normalisiert auf Host (0-100 %).
     cpu_pct = 0.0
+    cpu_cores: List[float] = []
+    online = os.cpu_count() or 1
     try:
         cpu = stats["cpu_stats"]
         pre = stats["precpu_stats"]
         cpu_delta = cpu["cpu_usage"]["total_usage"] - pre["cpu_usage"]["total_usage"]
         sys_delta = cpu.get("system_cpu_usage", 0) - pre.get("system_cpu_usage", 0)
+        percpu = cpu["cpu_usage"].get("percpu_usage") or []
+        pre_percpu = pre.get("cpu_usage", {}).get("percpu_usage") or []
         # Anzahl Kerne: erst aus stats, dann fallback auf os.cpu_count()
-        online = cpu.get("online_cpus") \
-                 or len(cpu["cpu_usage"].get("percpu_usage") or []) \
-                 or os.cpu_count() \
-                 or 1
+        online = cpu.get("online_cpus") or len(percpu) or os.cpu_count() or 1
         if cpu_delta > 0 and sys_delta > 0:
             # Klassische docker-CLI-Formel ergibt "% pro Kern, summiert".
             # Wir teilen wieder durch die Kernzahl, um den Anteil vom Host
             # abzubilden, und clampen sicherheitshalber zwischen 0 und 100.
             raw = (cpu_delta / sys_delta) * online * 100.0
             cpu_pct = max(0.0, min(100.0, raw / online))
+
+        # Per-Core (nur cgroup v1 liefert percpu_usage; cgroup v2 oft leer).
+        if percpu and len(percpu) == len(pre_percpu) and sys_delta > 0:
+            for i, cur in enumerate(percpu):
+                core_delta = cur - pre_percpu[i]
+                # Anteil dieses Kerns an der gesamten Host-Zeit, hochskaliert
+                # auf "Auslastung dieses einen Kerns" (0-100 %).
+                core_pct = max(0.0, min(100.0, (core_delta / sys_delta) * online * 100.0))
+                cpu_cores.append(round(core_pct, 1))
     except (KeyError, TypeError):
         cpu_pct = 0.0
 
@@ -313,16 +377,61 @@ def _measure_stats(c: Container) -> Dict[str, float]:
     except (KeyError, TypeError):
         ram_mb = 0.0
 
-    return {"cpu": round(cpu_pct, 1), "ram_mb": round(ram_mb, 1)}
+    # Netzwerk (Summe ueber alle Interfaces)
+    net_rx = net_tx = 0
+    try:
+        for iface in (stats.get("networks") or {}).values():
+            net_rx += int(iface.get("rx_bytes", 0))
+            net_tx += int(iface.get("tx_bytes", 0))
+    except (KeyError, TypeError, ValueError):
+        net_rx = net_tx = 0
+
+    # Disk-I/O (blkio: gelesene/geschriebene Bytes)
+    blk_read = blk_write = 0
+    try:
+        for entry in (stats.get("blkio_stats", {}).get("io_service_bytes_recursive") or []):
+            op = (entry.get("op") or "").lower()
+            val = int(entry.get("value", 0))
+            if op == "read":
+                blk_read += val
+            elif op == "write":
+                blk_write += val
+    except (KeyError, TypeError, ValueError):
+        blk_read = blk_write = 0
+
+    # PID-Anzahl
+    pids = 0
+    try:
+        pids = int((stats.get("pids_stats") or {}).get("current", 0))
+    except (KeyError, TypeError, ValueError):
+        pids = 0
+
+    return {
+        "cpu": round(cpu_pct, 1),
+        "ram_mb": round(ram_mb, 1),
+        "cpu_cores": cpu_cores,
+        "cpu_count": int(online),
+        "per_core_available": bool(cpu_cores),
+        "net_rx": net_rx,
+        "net_tx": net_tx,
+        "blk_read": blk_read,
+        "blk_write": blk_write,
+        "pids": pids,
+    }
 
 
-def _cached_stats(name: str) -> Dict[str, float]:
+def _cached_stats(name: str) -> Dict[str, Any]:
     """Liest den zuletzt gemessenen Stats-Snapshot aus dem Cache (nie blockierend)."""
     with _stats_lock:
         cached = _STATS_CACHE.get(name)
+    base = {
+        "cpu": 0.0, "ram_mb": 0.0, "cpu_cores": [], "cpu_count": 0,
+        "per_core_available": False, "net_rx": 0, "net_tx": 0,
+        "blk_read": 0, "blk_write": 0, "pids": 0,
+    }
     if cached:
-        return {"cpu": cached.get("cpu", 0.0), "ram_mb": cached.get("ram_mb", 0.0)}
-    return {"cpu": 0.0, "ram_mb": 0.0}
+        base.update({k: cached.get(k, base[k]) for k in base})
+    return base
 
 
 def _stats_refresher_loop() -> None:
@@ -374,7 +483,7 @@ def _container_to_dto(c: Container, with_stats: bool = True) -> Dict[str, Any]:
     optimizer_on = _optimizer_enabled_for(c)
 
     status = _status_from_container(c)
-    stats = _cached_stats(c.name) if with_stats else {"cpu": 0.0, "ram_mb": 0.0}
+    stats = _cached_stats(c.name) if with_stats else _cached_stats("__none__")
     ram_used_gb = round(stats["ram_mb"] / 1024, 2)
 
     # Spieler-Cache (befuellt durch /players-Endpoint und Idle-Watchdog)
@@ -382,6 +491,19 @@ def _container_to_dto(c: Container, with_stats: bool = True) -> Dict[str, Any]:
         cached_players = dict(_PLAYERS_CACHE.get(c.name) or {})
     players_current = cached_players.get("count", 0)
     players_max = cached_players.get("max", 20)
+
+    # Uptime aus StartedAt (nur sinnvoll wenn laeuft)
+    uptime_seconds = 0
+    if status == "running":
+        try:
+            started = c.attrs.get("State", {}).get("StartedAt")
+            if started:
+                # Docker liefert RFC3339 mit bis zu 9 Nachkommastellen -> kuerzen
+                cleaned = re.sub(r"\.(\d{6})\d*", r".\1", started).replace("Z", "+00:00")
+                dt = datetime.fromisoformat(cleaned)
+                uptime_seconds = max(0, int(datetime.now(dt.tzinfo).timestamp() - dt.timestamp()))
+        except Exception:  # noqa: BLE001
+            uptime_seconds = 0
 
     return {
         "id": c.name,                  # stabiler Identifier nach aussen
@@ -399,6 +521,16 @@ def _container_to_dto(c: Container, with_stats: bool = True) -> Dict[str, Any]:
         "players_max": players_max,
         "port": _host_port(c),
         "optimizer": optimizer_on,
+        # v1.2.0: erweiterte Metriken fuer den Performance-Tab
+        "cpu_cores": stats.get("cpu_cores", []),
+        "cpu_count": stats.get("cpu_count", 0),
+        "per_core_available": stats.get("per_core_available", False),
+        "net_rx": stats.get("net_rx", 0),
+        "net_tx": stats.get("net_tx", 0),
+        "blk_read": stats.get("blk_read", 0),
+        "blk_write": stats.get("blk_write", 0),
+        "pids": stats.get("pids", 0),
+        "uptime_seconds": uptime_seconds,
     }
 
 
@@ -417,27 +549,40 @@ def _get_container(server_id: str) -> Container:
 # ---------------------------------------------------------------------------
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
-    # Persistierten Optimizer-Status laden
+    # Persistierten Optimizer-Status + App-Config laden
     _load_optimizer_state()
+    _load_app_config()
     # Hintergrund-Threads starten (Idle-Watchdog + Stats-Refresher)
     threading.Thread(target=_idle_watchdog_loop, name="idle-watchdog", daemon=True).start()
     threading.Thread(target=_stats_refresher_loop, name="stats-refresher", daemon=True).start()
     log.info("CraftControl gestartet (Auth: %s, CORS-Origins: %s)",
-             "an" if AUTH_TOKEN else "aus", CORS_ORIGINS or "keine")
+             "an" if AUTH_TOKEN else "aus", _APP_CONFIG.get("cors_origins") or "keine")
     yield
 
 
-app = FastAPI(title="CraftControl Backend", version="1.1.1", lifespan=_lifespan)
+app = FastAPI(title="CraftControl Backend", version="1.2.0", lifespan=_lifespan)
 
-# CORS: standardmaessig kein Cross-Origin (Frontend ist Same-Origin).
-if CORS_ORIGINS:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=CORS_ORIGINS,
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["Authorization", "Content-Type", "Accept"],
-    )
+
+# v1.2.0: Dynamisches CORS. Liest die erlaubten Origins zur Laufzeit aus der
+# App-Config (per UI aenderbar). Same-Origin-Zugriff (auch ueber Tailscale)
+# funktioniert ohne diese Header; nur echte Cross-Origin-Aufrufe brauchen sie.
+@app.middleware("http")
+async def _dynamic_cors_middleware(request: Request, call_next):
+    origin = request.headers.get("origin")
+    allowed = _origin_allowed(origin) if origin else False
+
+    if request.method == "OPTIONS" and origin:
+        # Preflight kurzschliessen
+        resp = JSONResponse(status_code=200, content={"ok": True})
+    else:
+        resp = await call_next(request)
+
+    if allowed:
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Vary"] = "Origin"
+        resp.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Accept"
+    return resp
 
 
 # ---------------------------------------------------------------------------
@@ -464,7 +609,10 @@ def _token_valid(token: str) -> bool:
 
 @app.middleware("http")
 async def _auth_middleware(request: Request, call_next):
-    if AUTH_TOKEN and request.url.path.startswith("/api/") and request.url.path not in _AUTH_EXEMPT_PATHS:
+    # OPTIONS (CORS-Preflight) nie blockieren - traegt keinen Auth-Header.
+    if (AUTH_TOKEN and request.method != "OPTIONS"
+            and request.url.path.startswith("/api/")
+            and request.url.path not in _AUTH_EXEMPT_PATHS):
         if not _token_valid(_token_from_request(request)):
             return JSONResponse(status_code=401, content={"detail": "Nicht autorisiert"})
     return await call_next(request)
@@ -477,6 +625,29 @@ def auth_check(request: Request) -> Dict[str, Any]:
         "auth_required": bool(AUTH_TOKEN),
         "ok": _token_valid(_token_from_request(request)),
     }
+
+
+# -------- API: App-Konfiguration (erlaubte Origins fuer externen Zugriff) ----
+@app.get("/api/app/config")
+def get_app_config() -> Dict[str, Any]:
+    with _app_config_lock:
+        return {
+            "cors_origins": list(_APP_CONFIG.get("cors_origins", [])),
+            "allow_all_origins": bool(_APP_CONFIG.get("allow_all_origins", False)),
+            "env_origins": list(CORS_ORIGINS),
+        }
+
+
+@app.put("/api/app/config")
+def set_app_config(payload: AppConfigRequest) -> Dict[str, Any]:
+    origins = [o.strip() for o in (payload.cors_origins or []) if o.strip()]
+    # ENV-Origins immer beibehalten
+    merged = list(dict.fromkeys(list(CORS_ORIGINS) + origins))
+    with _app_config_lock:
+        _APP_CONFIG["cors_origins"] = merged
+        _APP_CONFIG["allow_all_origins"] = bool(payload.allow_all_origins)
+    _save_app_config()
+    return {"status": "ok", "cors_origins": merged, "allow_all_origins": bool(payload.allow_all_origins)}
 
 
 # -------- API: Servers ------------------------------------------------------
@@ -1682,9 +1853,11 @@ TUNNEL_NETWORK_MODE = os.getenv("CRAFTCONTROL_PLAYIT_NETWORK", "host")  # 'host'
 
 # Erkennungsmuster fuer playit-Logs.
 _PLAYIT_DOMAIN_RE = re.compile(r"([a-zA-Z0-9-]+\.(?:joinmc\.link|playit\.gg|gl\.at\.ply\.gg|at\.playit\.gg))(?::\d+)?")
-_PLAYIT_CLAIM_RE = re.compile(r"https?://playit\.gg/(?:claim|mc/connect|connect|setup)/[A-Za-z0-9_-]+", re.IGNORECASE)
+_PLAYIT_CLAIM_RE = re.compile(r"https?://playit\.gg/(?:claim|mc/connect|connect|setup|mc|agents/new|guest)[/?][A-Za-z0-9_\-=&%.]+", re.IGNORECASE)
 _PLAYIT_AUTH_HINT_RE = re.compile(r"(claim[- ]url|please claim|setup the agent|please visit|account|register|tunnel agent)", re.IGNORECASE)
-_PLAYIT_ACTIVE_RE = re.compile(r"(tunnel established|connected to playit|agent online|listening on)", re.IGNORECASE)
+_PLAYIT_ACTIVE_RE = re.compile(r"(tunnel established|connected to playit|agent online|listening on|tunnel running|control address)", re.IGNORECASE)
+# v1.2.0: Image verlangt einen Secret-Key und gibt keinen Claim-Code aus.
+_PLAYIT_NEEDS_SECRET_RE = re.compile(r"(secret[_ ]key.*(missing|not set|required)|secret key \(first argument\) is missing|no secret)", re.IGNORECASE)
 
 
 def _tunnel_name(server_id: str) -> str:
@@ -1741,19 +1914,34 @@ def _tunnel_status_dto(parent: Container, tunnel: Optional[Container], extra: Op
 
     domain_match = _PLAYIT_DOMAIN_RE.search(logs)
     claim_match = _PLAYIT_CLAIM_RE.search(logs)
+    needs_secret = bool(_PLAYIT_NEEDS_SECRET_RE.search(logs)) and not claim_match and not domain_match
     if domain_match:
         base["domain"] = domain_match.group(0)
     if claim_match:
         base["claim_url"] = claim_match.group(0)
+    base["needs_secret"] = needs_secret
 
-    if state in ("created", "restarting"):
+    if base["claim_url"]:
+        # Claim-Link wurde erkannt -> hat Vorrang, egal welcher Container-State.
+        base["status"] = "auth_required"
+        base["message"] = (
+            "Claim-Link gefunden. Öffne ihn und verknüpfe den Agent mit deinem "
+            "playit.gg-Account."
+        )
+    elif needs_secret:
+        base["status"] = "needs_secret"
+        base["message"] = (
+            "Dieser playit-Agent braucht einen Secret-Key. Hol ihn dir kostenlos "
+            "bei playit.gg (siehe (i)-Info) und füge ihn beim Start ein."
+        )
+    elif state in ("created", "restarting"):
         base["status"] = "agent_started"
         base["message"] = "Agent startet ..."
     elif state == "running":
         if base["domain"] and _PLAYIT_ACTIVE_RE.search(logs):
             base["status"] = "active"
             base["message"] = f"Tunnel aktiv ueber {base['domain']}."
-        elif base["claim_url"] or _PLAYIT_AUTH_HINT_RE.search(logs):
+        elif _PLAYIT_AUTH_HINT_RE.search(logs):
             base["status"] = "auth_required"
             base["message"] = (
                 "Token/Auth nötig. Öffne den Claim-Link und verknüpfe den Agent "
@@ -1842,7 +2030,9 @@ def tunnel_start(server_id: str, payload: TunnelStartRequest) -> Dict[str, Any]:
             },
             network_mode=network_mode,
             volumes={volume_name: {"bind": "/etc/playit", "mode": "rw"}},
-            restart_policy={"Name": "unless-stopped"},
+            # v1.2.0: kein Endlos-Restart mehr. Ein fehlkonfigurierter Agent
+            # (z.B. ohne Secret-Key) wuerde sonst die Logs zuspammen.
+            restart_policy={"Name": "on-failure", "MaximumRetryCount": 3},
         )
     except APIError as exc:
         return {
