@@ -68,7 +68,7 @@ TUNNEL_KIND_LABEL = "craftcontrol.tunnel_kind"       # 'playit'
 
 CPU_OVERLOAD_THRESHOLD = float(os.getenv("CRAFTCONTROL_CPU_OVERLOAD", "90"))
 IDLE_OPTIMIZER_MINUTES = int(os.getenv("CRAFTCONTROL_IDLE_MINUTES", "30"))
-PLAYIT_IMAGE = os.getenv("CRAFTCONTROL_PLAYIT_IMAGE", "playitcloud/playit:latest")
+PLAYIT_IMAGE = os.getenv("CRAFTCONTROL_PLAYIT_IMAGE", "ghcr.io/playit-cloud/playit-agent:latest")
 
 MC_IMAGE = os.getenv("CRAFTCONTROL_IMAGE", "itzg/minecraft-server:latest")
 DATA_ROOT = os.getenv("CRAFTCONTROL_DATA_ROOT", "/data/craftcontrol")
@@ -1845,7 +1845,10 @@ def _idle_watchdog_loop() -> None:
 
 # ---------------------------------------------------------------------------
 # v1.0.4/v1.0.7: playit.gg Tunnel (Sidecar-Container)
-# Image: playitcloud/playit:latest  (offizielles Docker-Image laut Docker Hub)
+# Image: ghcr.io/playit-cloud/playit-agent:latest  (offizielles, gepflegtes Image)
+# Hinweis: das alte Docker-Hub-Image playitcloud/playit:latest haengt auf
+# v0.15.19 (~2 Jahre alt) fest und wird von playit serverseitig mit
+# Auth(InvalidAgentKey) abgelehnt -> daher das ghcr-Image.
 # Pro Minecraft-Server ein Sidecar mit eigenem Config-Volume, damit der Agent
 # seine Auth-Daten ueber Neustarts behaelt.
 # ---------------------------------------------------------------------------

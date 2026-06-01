@@ -16,6 +16,10 @@ services:
       - "25565-25600:25565-25600/tcp"   # Minecraft-Server-Ports (durch Backend zugewiesen)
     environment:
       CRAFTCONTROL_IMAGE: itzg/minecraft-server:latest
+      # playit.gg Tunnel-Agent. Offizielles, gepflegtes Image. Das alte
+      # Docker-Hub-Image (playitcloud/playit:latest) haengt auf v0.15.19 fest
+      # und wird serverseitig mit Auth(InvalidAgentKey) abgelehnt.
+      CRAFTCONTROL_PLAYIT_IMAGE: ghcr.io/playit-cloud/playit-agent:latest
       CRAFTCONTROL_PORT_START: "25565"
       CRAFTCONTROL_PORT_END: "25600"
       # Persistente Panel-Daten (Backups + Optimizer-Status) liegen hier:

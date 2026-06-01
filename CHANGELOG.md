@@ -4,6 +4,18 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [1.2.1] - 2026-06-01
+
+### Fixed
+- **playit.gg Tunnel `Auth(InvalidAgentKey)`**: Das bisher genutzte Docker-Hub-Image
+  `playitcloud/playit:latest` haengt auf v0.15.19 (~2 Jahre alt) fest. Dessen alte
+  Agent-Generation wird von playit serverseitig mit `Auth(InvalidAgentKey)`
+  abgelehnt – unabhaengig davon, ob der Secret-Key korrekt ist. Umgestellt auf das
+  offizielle, gepflegte Image `ghcr.io/playit-cloud/playit-agent:latest`
+  (gleiche Generation wie der native Agent v1.0.5). Image ist weiterhin per
+  `CRAFTCONTROL_PLAYIT_IMAGE` ueberschreibbar; `docker-compose.yml` setzt es
+  explizit, damit der Fix auch ohne Rebuild greift.
+
 ## [1.2.0] - 2026-06-01
 
 ### Added
