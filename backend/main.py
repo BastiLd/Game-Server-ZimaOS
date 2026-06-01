@@ -1857,8 +1857,14 @@ TUNNEL_NETWORK_MODE = os.getenv("CRAFTCONTROL_PLAYIT_NETWORK", "host")  # 'host'
 # Erkennungsmuster fuer playit-Logs.
 _PLAYIT_DOMAIN_RE = re.compile(r"([a-zA-Z0-9-]+\.(?:joinmc\.link|playit\.gg|gl\.at\.ply\.gg|at\.playit\.gg))(?::\d+)?")
 _PLAYIT_CLAIM_RE = re.compile(r"https?://playit\.gg/(?:claim|mc/connect|connect|setup|mc|agents/new|guest)[/?][A-Za-z0-9_\-=&%.]+", re.IGNORECASE)
-_PLAYIT_AUTH_HINT_RE = re.compile(r"(claim[- ]url|please claim|setup the agent|please visit|account|register|tunnel agent)", re.IGNORECASE)
-_PLAYIT_ACTIVE_RE = re.compile(r"(tunnel established|connected to playit|agent online|listening on|tunnel running|control address)", re.IGNORECASE)
+# v1.2.2: 'account' und 'register' entfernt - die matchten die Erfolgs-Logzeile
+# 'AgentRegistered { ... account_id: ... }' und meldeten faelschlich "Auth required".
+# Nur noch echte Claim-Aufforderungen zaehlen als Auth-Hinweis (Claim-URLs selbst
+# fangen wir ueber _PLAYIT_CLAIM_RE separat ab).
+_PLAYIT_AUTH_HINT_RE = re.compile(r"(claim[- ]?url|please claim|claim your agent|setup the agent)", re.IGNORECASE)
+# 'agent registered' / 'udp session details' sind die Healthy-Marker des aktuellen
+# Agents (v1.x): zusammen mit einer erkannten Domain => Tunnel aktiv.
+_PLAYIT_ACTIVE_RE = re.compile(r"(tunnel established|connected to playit|agent online|listening on|tunnel running|control address|agent registered|udp session details)", re.IGNORECASE)
 # v1.2.0: Image verlangt einen Secret-Key und gibt keinen Claim-Code aus.
 _PLAYIT_NEEDS_SECRET_RE = re.compile(r"(secret[_ ]key.*(missing|not set|required)|secret key \(first argument\) is missing|no secret)", re.IGNORECASE)
 

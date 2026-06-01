@@ -4,6 +4,17 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [1.2.2] - 2026-06-01
+
+### Fixed
+- **Tunnel-Status faelschlich „Auth required"**: Die Log-Heuristik matchte mit
+  `account` und `register` versehentlich die Erfolgs-Logzeile
+  `AgentRegistered { ... account_id: ... }` des aktuellen Agents (v1.x) und
+  meldete dadurch „Token/Auth noetig", obwohl der Agent erfolgreich verbunden war.
+  Auth-Hinweis-Regex auf echte Claim-Aufforderungen eingegrenzt; `agent registered`
+  und `udp session details` als Healthy-/Aktiv-Marker ergaenzt. Ein verbundener
+  Agent ohne Tunnel zeigt jetzt korrekt „Agent laeuft – Domain wird erkannt".
+
 ## [1.2.1] - 2026-06-01
 
 ### Fixed
