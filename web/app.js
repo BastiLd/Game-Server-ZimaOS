@@ -82,15 +82,18 @@
                 'tunnel.info_btn': 'How does playit.gg work?',
                 'tw.image': 'Image pulled', 'tw.agent': 'Agent started',
                 'tw.auth': 'Token / auth needed', 'tw.active': 'Tunnel active',
-                'tunnel.claim': 'Claim link: ', 'tunnel.show_logs': 'Show playit logs',
+                'tunnel.claim': 'Link to connect: ', 'tunnel.show_logs': 'Show playit logs',
                 'tunnel.copy_logs': 'Copy', 'tunnel.start': 'Start tunnel', 'tunnel.stop': 'Stop tunnel',
                 'tunnel.secret_label': 'playit.gg Secret-Key (optional)',
-                'tunnel.secret_ph': 'Paste Secret-Key (or leave empty)',
+                'tunnel.secret_ph': 'Leave empty = connect automatically (or paste Secret-Key)',
                 'tunnel.where': 'Where do I get this?',
                 'tunnel.s.active': 'Tunnel active. Domain appears shortly …',
                 'tunnel.s.agent': 'Agent running – detecting domain …',
                 'tunnel.s.auth': 'Token / auth needed.',
                 'tunnel.s.needs_secret': 'Secret-Key needed – see (i).',
+                'tunnel.s.invalid': 'playit rejected the key – stop tunnel, then start again.',
+                'tunnel.s.link': 'Open the link below and approve the agent.',
+                'toast.tunnel_link': 'Open the link and approve the agent on playit.gg – the panel does the rest.',
                 'tunnel.s.error': 'Tunnel error.',
                 'tunnel.s.status': 'Tunnel status: {s}',
                 'toast.tunnel_starting': 'Starting playit tunnel ...',
@@ -244,8 +247,9 @@
                     '<p>playit.gg gives your server a public address for free – no port forwarding needed.</p>' +
                     '<ol style="margin:0.6rem 0 0.6rem 1.1rem; line-height:1.6;">' +
                     '<li>Create a <b>free account</b> at <a href="https://playit.gg" target="_blank" rel="noopener">playit.gg</a>.</li>' +
-                    '<li>Open <a href="https://playit.gg/account/agents" target="_blank" rel="noopener">Account → Agents</a> and create an agent. Copy its <b>Secret&nbsp;Key</b>.</li>' +
-                    '<li>Paste the Secret-Key into the field here and click <b>Start tunnel</b>.</li>' +
+                    '<li>Leave the field empty and click <b>Start tunnel</b>. A link appears (and opens).</li>' +
+                    '<li>Open the link, log in at playit.gg and click <b>Approve</b>. The panel fetches the key, starts the agent and creates the Minecraft tunnel automatically.</li>' +
+                    '<li>Do <b>not</b> paste the 32-character “Setup Code” from the playit wizard – that is not a Secret-Key.</li>' +
                     '<li>Wait a few seconds – the public <b>domain</b> appears here and players can join via it.</li>' +
                     '<li>If a <b>claim link</b> shows up instead, open it and link the agent to your account.</li>' +
                     '</ol>' +
@@ -279,15 +283,18 @@
                 'tunnel.info_btn': 'Wie funktioniert playit.gg?',
                 'tw.image': 'Image gezogen', 'tw.agent': 'Agent gestartet',
                 'tw.auth': 'Token / Auth nötig', 'tw.active': 'Tunnel aktiv',
-                'tunnel.claim': 'Claim-Link: ', 'tunnel.show_logs': 'playit-Logs anzeigen',
+                'tunnel.claim': 'Verknüpfungs-Link: ', 'tunnel.show_logs': 'playit-Logs anzeigen',
                 'tunnel.copy_logs': 'Kopieren', 'tunnel.start': 'Tunnel starten', 'tunnel.stop': 'Tunnel stoppen',
                 'tunnel.secret_label': 'playit.gg Secret-Key (optional)',
-                'tunnel.secret_ph': 'Secret-Key einfügen (oder leer lassen)',
+                'tunnel.secret_ph': 'Leer lassen = automatisch verknüpfen (oder Secret-Key)',
                 'tunnel.where': 'Wo bekomme ich den?',
                 'tunnel.s.active': 'Tunnel aktiv. Domain wird gleich angezeigt …',
                 'tunnel.s.agent': 'Agent läuft – Domain wird erkannt …',
                 'tunnel.s.auth': 'Token / Auth nötig.',
                 'tunnel.s.needs_secret': 'Secret-Key nötig – siehe (i).',
+                'tunnel.s.invalid': 'playit lehnt den Key ab – Tunnel stoppen, dann neu starten.',
+                'tunnel.s.link': 'Link unten öffnen und den Agent bestätigen.',
+                'toast.tunnel_link': 'Link öffnen und auf playit.gg bestätigen – das Panel macht den Rest.',
                 'tunnel.s.error': 'Tunnel-Fehler.',
                 'tunnel.s.status': 'Tunnel-Status: {s}',
                 'toast.tunnel_starting': 'Starte playit-Tunnel ...',
@@ -429,8 +436,9 @@
                     '<p>playit.gg gibt deinem Server kostenlos eine öffentliche Adresse – ohne Portfreigabe.</p>' +
                     '<ol style="margin:0.6rem 0 0.6rem 1.1rem; line-height:1.6;">' +
                     '<li>Erstelle ein <b>kostenloses Konto</b> bei <a href="https://playit.gg" target="_blank" rel="noopener">playit.gg</a>.</li>' +
-                    '<li>Öffne <a href="https://playit.gg/account/agents" target="_blank" rel="noopener">Account → Agents</a> und erstelle einen Agent. Kopiere dessen <b>Secret&nbsp;Key</b>.</li>' +
-                    '<li>Füge den Secret-Key hier ins Feld ein und klicke auf <b>Tunnel starten</b>.</li>' +
+                    '<li>Feld leer lassen und auf <b>Tunnel starten</b> klicken. Ein Link erscheint (und öffnet sich).</li>' +
+                    '<li>Link öffnen, bei playit.gg anmelden und auf <b>Approve/Bestätigen</b> klicken. Das Panel holt den Key, startet den Agent und legt den Minecraft-Tunnel automatisch an.</li>' +
+                    '<li>Den 32-stelligen „Setup Code“ aus dem playit-Wizard <b>nicht</b> einfügen – das ist kein Secret-Key.</li>' +
                     '<li>Warte ein paar Sekunden – die öffentliche <b>Domain</b> erscheint hier und Spieler können über sie beitreten.</li>' +
                     '<li>Falls stattdessen ein <b>Claim-Link</b> erscheint, öffne ihn und verknüpfe den Agent mit deinem Konto.</li>' +
                     '</ol>' +
@@ -1591,9 +1599,13 @@
                     } else if (s === 'agent_started') {
                         domainEl.innerText = t('tunnel.s.agent');
                     } else if (s === 'auth_required') {
-                        domainEl.innerText = t('tunnel.s.auth');
+                        domainEl.innerText = tn.claim_url ? t('tunnel.s.link') : t('tunnel.s.auth');
                     } else if (s === 'needs_secret') {
                         domainEl.innerText = t('tunnel.s.needs_secret');
+                    } else if (s === 'invalid_secret') {
+                        domainEl.innerText = t('tunnel.s.invalid');
+                    } else if (s === 'auth_required' && tn.claim_url) {
+                        domainEl.innerText = t('tunnel.s.link');
                     } else if (s === 'not_started') {
                         domainEl.innerText = t('conn.no_tunnel');
                     } else if (s === 'error') {
@@ -1611,16 +1623,17 @@
                         'image_pull':   0,
                         'agent_started':1,
                         'needs_secret': 1,
+                        'invalid_secret': 1,
                         'auth_required':2,
                         'active':       3,
                         'error':       -2,
                     }[s] ?? -1;
-                    wizard.style.display = (s === 'not_started' && !tn.container) ? 'none' : 'flex';
+                    wizard.style.display = ((s === 'not_started' || s === 'error') && !tn.container) ? 'none' : 'flex';
                     wizard.querySelectorAll('li').forEach((li) => {
                         const step = li.dataset.step;
                         const idx = order.indexOf(step);
                         li.classList.remove('done', 'active', 'warn', 'error');
-                        if (s === 'error' || s === 'needs_secret') {
+                        if (s === 'error' || s === 'needs_secret' || s === 'invalid_secret') {
                             if (idx <= 1) li.classList.add(idx === 1 ? 'warn' : 'done');
                         } else if (idx <= reachedIndex - 1) {
                             li.classList.add('done');
@@ -1653,7 +1666,7 @@
 
                 // Fehlermeldung / Hinweis (kommt vom Backend, je nach Sprache gemischt)
                 if (messageEl) {
-                    if (tn.message && (s === 'error' || s === 'auth_required' || s === 'agent_started' || s === 'needs_secret')) {
+                    if (tn.message && (s === 'error' || s === 'auth_required' || s === 'agent_started' || s === 'needs_secret' || s === 'invalid_secret')) {
                         messageEl.style.display = 'block';
                         messageEl.innerText = tn.message;
                     } else {
@@ -1662,9 +1675,10 @@
                 }
 
                 // Buttons
-                const sidecarLive = !!tn.container && (s === 'agent_started' || s === 'auth_required' || s === 'active' || s === 'needs_secret');
-                startBtn.style.display = sidecarLive ? 'none' : 'inline-flex';
-                stopBtn.style.display  = sidecarLive ? 'inline-flex' : 'none';
+                const sidecarLive = !!tn.container && (s === 'agent_started' || s === 'auth_required' || s === 'active' || s === 'needs_secret' || s === 'invalid_secret');
+                const claimPending = !tn.container && s === 'auth_required';
+                startBtn.style.display = (sidecarLive || claimPending) ? 'none' : 'inline-flex';
+                stopBtn.style.display  = (sidecarLive || claimPending) ? 'inline-flex' : 'none';
                 startBtn.disabled = !!startBtn._loading;
             }
 
@@ -1747,6 +1761,10 @@
                         this.showToast('Tunnel: ' + (data.message || data.status || 'Error'), 'error');
                     } else if (data && data.status === 'needs_secret') {
                         this.showToast(t('toast.tunnel_needs_secret'), 'warn');
+                    } else if (data && data.status === 'auth_required' && data.claim_url && !data.container) {
+                        this.showToast(t('toast.tunnel_link'), 'warn');
+                        try { window.open(data.claim_url, '_blank', 'noopener'); } catch (_) {}
+                        this._fastPollTunnel(this.activeServerId);
                     } else if (data && data.status === 'auth_required') {
                         this.showToast(t('toast.tunnel_auth'), 'warn');
                     } else {
@@ -1759,9 +1777,28 @@
                 }
             }
 
+            /* v1.2.3: waehrend der Verknuepfung alle 3 s pruefen (max. 15 min). */
+            _fastPollTunnel(serverId) {
+                if (this._tunnelPoll) clearInterval(this._tunnelPoll);
+                const until = Date.now() + 15 * 60 * 1000;
+                this._tunnelPoll = setInterval(async () => {
+                    if (Date.now() > until || this.activeServerId !== serverId) {
+                        clearInterval(this._tunnelPoll); this._tunnelPoll = null; return;
+                    }
+                    await this.refreshTunnel(serverId);
+                    const srv = this.getServer(serverId);
+                    const st = srv && srv.tunnel ? srv.tunnel.status : null;
+                    if (st === 'active' || st === 'error' || st === 'invalid_secret' || st === 'not_started') {
+                        clearInterval(this._tunnelPoll); this._tunnelPoll = null;
+                        if (st === 'active') this.showToast(t('tunnel.s.status', { s: srv.tunnel.domain || 'active' }), 'success');
+                    }
+                }, 3000);
+            }
+
             async stopTunnel() {
                 if (!this.activeServerId) return;
                 if (!confirm(t('confirm.tunnel_stop'))) return;
+                if (this._tunnelPoll) { clearInterval(this._tunnelPoll); this._tunnelPoll = null; }
                 try {
                     await API.tunnelStop(this.activeServerId);
                     const server = this.getServer(this.activeServerId);

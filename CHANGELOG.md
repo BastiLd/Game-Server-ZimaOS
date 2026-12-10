@@ -36,6 +36,26 @@ nach [SemVer](https://semver.org/lang/de/).
 - Bei Hybrid-Servern wird der Zielordner im Dialog gewaehlt statt ueber ein
   Browser-Eingabefenster.
 
+## [1.2.3] - 2026-12-10
+
+### Fixed
+- **playit-Tunnel blieb ewig bei „Agent läuft – Domain wird erkannt"**: Der
+  aktuelle Agent (playitd 2.x) startet nur mit einem gültigen Secret-Key. Der
+  32-stellige „Setup Code" aus dem playit-Wizard (Third Party App) ist keiner,
+  der Agent hing dann in einer Schleife mit `Auth(InvalidAgentKey)`, das Panel
+  erkannte das nicht.
+
+### Added
+- **Automatische Verknüpfung**: Feld leer lassen → „Tunnel starten" zeigt (und
+  öffnet) einen Link `playit.gg/claim/<code>`. Nach dem Bestätigen holt das Panel
+  den Secret-Key über die offizielle playit-API, speichert ihn, startet den Agent
+  und legt automatisch einen Minecraft-Java-Tunnel an. Die Adresse kommt direkt
+  aus der playit-API statt aus den Logs.
+- Status `invalid_secret` mit klarer Meldung; „Tunnel stoppen" vergisst einen
+  abgelehnten Key, damit der nächste Start neu verknüpft.
+- Setup-Codes werden beim Einfügen erkannt und mit Erklärung abgelehnt.
+- `POST /api/servers/{id}/tunnel/reset` setzt die Verknüpfung zurück.
+
 ## [1.2.2] - 2026-06-01
 
 ### Fixed
