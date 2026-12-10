@@ -219,6 +219,13 @@
                 'set.desc': 'Aternos-style options written to server.properties. A server restart is required to apply them.',
                 'set.restart_hint': 'Changes require a server restart.',
                 'set.save': 'Save settings',
+                'set.save_restart': 'Save & restart',
+                'set.viewdist': 'Render distance (view distance)',
+                'set.viewdist_desc': 'How far players can see the world. Default 10. Higher values cost noticeably more RAM and CPU.',
+                'set.simdist': 'Simulation distance',
+                'set.simdist_desc': 'How far mobs, crops and redstone stay active. Default 10. May be lower than the render distance.',
+                'set.chunks': '{n} chunks',
+                'toast.settings_saved_restart': 'Settings saved. Restarting server...',
                 'set.maxplayers': 'Max players', 'set.gamemode': 'Game mode', 'set.difficulty': 'Difficulty',
                 'set.whitelist': 'Whitelist', 'set.cracked': 'Cracked (offline mode)', 'set.pvp': 'PvP',
                 'set.cmdblock': 'Command blocks', 'set.flight': 'Allow flight', 'set.monsters': 'Monsters',
@@ -412,6 +419,13 @@
                 'set.desc': 'Aternos-artige Optionen, die in server.properties geschrieben werden. Zum Übernehmen ist ein Server-Neustart nötig.',
                 'set.restart_hint': 'Änderungen erfordern einen Server-Neustart.',
                 'set.save': 'Einstellungen speichern',
+                'set.save_restart': 'Speichern & neu starten',
+                'set.viewdist': 'Render-Distanz (Sichtweite)',
+                'set.viewdist_desc': 'Wie weit Spieler die Welt sehen. Standard 10. Höhere Werte kosten deutlich mehr RAM und CPU.',
+                'set.simdist': 'Simulations-Distanz',
+                'set.simdist_desc': 'Bis wohin Mobs, Pflanzen und Redstone aktiv sind. Standard 10. Darf kleiner als die Render-Distanz sein.',
+                'set.chunks': '{n} Chunks',
+                'toast.settings_saved_restart': 'Einstellungen gespeichert. Server startet neu...',
                 'set.maxplayers': 'Maximale Spieler', 'set.gamemode': 'Spielmodus', 'set.difficulty': 'Schwierigkeit',
                 'set.whitelist': 'Whitelist', 'set.cracked': 'Gecrackt (Offline-Modus)', 'set.pvp': 'PvP',
                 'set.cmdblock': 'Befehlsblöcke', 'set.flight': 'Fliegen erlauben', 'set.monsters': 'Monster',
@@ -814,6 +828,8 @@
                 localStorage.setItem(LANG_KEY, lang);
                 this._applyLanguageUI();
                 applyTranslations();
+                this.updateDistanceLabel('set-view-distance');
+                this.updateDistanceLabel('set-simulation-distance');
                 // Dynamisch gerenderte Bereiche neu aufbauen, damit auch sie uebersetzt sind.
                 try {
                     this.renderServerGrid();
@@ -1827,7 +1843,16 @@
                     'spawn-protection':    { id: 'set-spawn-protection', type: 'int' },
                     'motd':                { id: 'set-motd', type: 'str' },
                     'resource-pack':       { id: 'set-resource-pack', type: 'str' },
+                    // v1.2.4: Render-/Simulationsdistanz (Chunks, 3-32, Standard 10)
+                    'view-distance':       { id: 'set-view-distance', type: 'int', min: 3, max: 32, def: 10 },
+                    'simulation-distance': { id: 'set-simulation-distance', type: 'int', min: 3, max: 32, def: 10 },
                 };
+            }
+
+            updateDistanceLabel(inputId) {
+                const el = document.getElementById(inputId);
+                const lbl = document.getElementById(`${inputId}-label`);
+                if (el && lbl) lbl.innerText = t('set.chunks', { n: el.value });
             }
 
             async loadSettings(serverId) {
@@ -1849,13 +1874,16 @@
                         if (f.type === 'bool') el.checked = (val === 'true');
                         else if (f.type === 'boolinv') el.checked = (val === 'false');
                         else if (val !== undefined) el.value = val;
+                        else if (f.def !== undefined) el.value = f.def;
                     }
+                    this.updateDistanceLabel('set-view-distance');
+                    this.updateDistanceLabel('set-simulation-distance');
                 } catch (err) {
                     this.showToast(t('toast.settings_load_fail'), 'warn');
                 }
             }
 
-            async saveSettings() {
+            async saveSettings(restart = false) {
                 const id = this.activeServerId;
                 if (!id) return;
                 const fields = this._settingsFields();
@@ -1865,7 +1893,13 @@
                     if (!el) continue;
                     if (f.type === 'bool') updates[key] = el.checked ? 'true' : 'false';
                     else if (f.type === 'boolinv') updates[key] = el.checked ? 'false' : 'true';
-                    else if (f.type === 'int') updates[key] = String(parseInt(el.value, 10) || 0);
+                    else if (f.type === 'int') {
+                        let n = parseInt(el.value, 10);
+                        if (isNaN(n)) n = (f.def !== undefined) ? f.def : 0;
+                        if (f.min !== undefined) n = Math.max(f.min, n);
+                        if (f.max !== undefined) n = Math.min(f.max, n);
+                        updates[key] = String(n);
+                    }
                     else updates[key] = el.value;
                 }
                 // Bestehende Datei zeilenweise mergen (unbekannte Zeilen erhalten).
@@ -1884,7 +1918,13 @@
                 try {
                     await API.writeFile(id, 'server.properties', content);
                     this._settingsRaw = content;
-                    this.showToast(t('toast.settings_saved'), 'success');
+                    const server = this.getServer(id);
+                    if (restart && server && server.status === 'running') {
+                        this.showToast(t('toast.settings_saved_restart'), 'success');
+                        await this._powerAction(id, 'restart');
+                    } else {
+                        this.showToast(t('toast.settings_saved'), 'success');
+                    }
                 } catch (err) {
                     this.showToast('Error: ' + err.message, 'error');
                 }

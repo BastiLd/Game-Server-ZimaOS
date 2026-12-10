@@ -2076,6 +2076,9 @@
         }
         .setting-card.full { flex-direction:column; align-items:stretch; }
         .setting-card.full input, .setting-card.full textarea { width:100%; margin-top:6px; }
+        .setting-card.full .range-container { margin-top:6px; }
+        .setting-card.full .range-container input[type="range"] { width:auto; margin-top:0; }
+        .setting-card .setting-help { font-size:0.78rem; color: var(--text-muted); margin-top:6px; }
 
         /* Performance Detailed */
         .perf-modes { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; }

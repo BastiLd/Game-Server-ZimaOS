@@ -4,6 +4,16 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [1.2.4] - 2026-12-10
+
+### Added
+- **Render-Distanz und Simulations-Distanz einstellbar**: Im Tab
+  „Einstellungen" gibt es zwei Schieberegler (3 bis 32 Chunks, Standard 10),
+  die `view-distance` und `simulation-distance` in `server.properties`
+  schreiben. Werte werden auf den gültigen Bereich begrenzt.
+- Button **„Speichern & neu starten"**: speichert die Einstellungen und startet
+  einen laufenden Server direkt neu, damit die Änderung sofort greift.
+
 ## [1.2.3] - 2026-12-10
 
 ### Fixed
