@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+*.generated.ts
+*.tsbuildinfo
+# Gradle (plugin/)
+.gradle/
+build/
+*.class
+.idea/
+.vscode/
+.DS_Store

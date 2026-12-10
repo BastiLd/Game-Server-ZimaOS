@@ -1,0 +1,55 @@
+/* Stage 0: minimal reset and a first set of theme variables. The full token
+   system arrives with the design system in stage 1. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+:root {
+  --c-desktop: #008080;
+  --c-face: #c0c0c0;
+  --c-text: #000000;
+  --c-title-active: #000080;
+  --c-title-text: #ffffff;
+  --font-ui: 'Pixelify Sans', sans-serif;
+  --font-doc: 'Special Elite', 'Courier Prime', monospace;
+  --font-mono: 'VT323', monospace;
+  --font-note: 'Reenie Beanie', cursive;
+  --fs-ui: 13px;
+}
+
+[data-theme='watercolor'] {
+  --c-desktop: #7fd6d0;
+  --c-face: #f6f0e4;
+  --c-text: #2b2540;
+  --c-title-active: #9d8cf0;
+  --c-title-text: #2b2540;
+  --font-ui: 'Patrick Hand', cursive;
+  --fs-ui: 16px;
+}
+
+[data-theme='pixel'] {
+  --c-desktop: #0000aa;
+  --c-face: #aaaaaa;
+  --c-text: #000000;
+  --c-title-active: #0000aa;
+  --c-title-text: #ffffff;
+  --font-ui: 'Silkscreen', monospace;
+  --font-doc: 'VT323', monospace;
+  --font-note: 'VT323', monospace;
+  --fs-ui: 14px;
+}
+
+body {
+  background: var(--c-desktop);
+  color: var(--c-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+}

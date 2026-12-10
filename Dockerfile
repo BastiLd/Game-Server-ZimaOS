@@ -1,9 +1,22 @@
 # CraftControl Panel - FastAPI + statisches Frontend in einem Image
+
+# Stufe 1: VAULT-OS-Prototyp als statische Dateien bauen. Laeuft auf der
+# Build-Plattform (kein QEMU noetig), das Ergebnis ist architekturneutral.
+FROM --platform=$BUILDPLATFORM node:22-slim AS vault
+ENV NEXT_TELEMETRY_DISABLED=1 VAULT_BASE_PATH=/vault
+WORKDIR /src/web
+COPY vault-os/web/package.json vault-os/web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY vault-os/web ./
+RUN npm run build
+
+# Stufe 2: das Panel selbst
 FROM python:3.12-slim AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    CRAFTCONTROL_WEB_DIR=/app/web
+    CRAFTCONTROL_WEB_DIR=/app/web \
+    CRAFTCONTROL_VAULT_DIR=/app/vault
 
 WORKDIR /app
 
@@ -19,6 +32,7 @@ RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 # Quellcode + Frontend
 COPY backend /app/backend
 COPY web /app/web
+COPY --from=vault /src/web/out /app/vault
 
 EXPOSE 8000
 
