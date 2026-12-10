@@ -4,6 +4,25 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [1.2.5] - 2026-12-10
+
+### Fixed
+- **Server startete nach „Einstellungen speichern" in einer Schleife neu**
+  (`AccessDeniedException: /data/server.properties`): Das Panel hat Dateien
+  als `root` in den Container gelegt, der Minecraft-Server läuft aber als
+  UID 1000 und konnte `server.properties` danach nicht mehr schreiben. Dateien
+  (Einstellungen, Datei-Editor, Plugins) gehören jetzt dem Server-User
+  (`UID`/`GID` aus dem Container, Standard 1000). Einmal neu speichern repariert
+  einen betroffenen Server.
+- Speichern klappt jetzt auch, wenn der Server gestoppt ist oder hängt.
+
+### Added
+- **„Was brauche ich dafür?"** im Einstellungen-Tab: zeigt geschätzten RAM-
+  und CPU-Bedarf für Render-/Simulationsdistanz und Spielerzahl. Der Regler
+  lässt sich nur so weit hochziehen, wie der zugewiesene RAM reicht (10 %
+  Puffer). Zu hohe gespeicherte Werte werden angezeigt und beim Speichern
+  gesenkt. Simulations-Distanz ist auf die Render-Distanz begrenzt.
+
 ## [1.2.4] - 2026-12-10
 
 ### Added

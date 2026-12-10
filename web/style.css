@@ -2109,3 +2109,18 @@
         }
         .metric-tile .m-label { font-size:0.7rem; color:var(--text-muted,#9aa); text-transform:uppercase; letter-spacing:0.05em; }
         .metric-tile .m-value { font-size:1.05rem; font-weight:700; margin-top:4px; font-family:var(--font-mono); }
+
+        /* v1.2.4: Ressourcen-Rechner */
+        .setting-card.res-calc { grid-column: 1 / -1; gap: 0.6rem; }
+        .res-calc-head { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+        .res-players { display:flex; align-items:center; gap:8px; font-size:0.85rem; color: var(--text-muted); }
+        .setting-card.full .res-players input { width:70px; margin-top:0; }
+        .res-bar { height:10px; border-radius:6px; background: var(--bg-secondary, rgba(0,0,0,0.25)); overflow:hidden; }
+        .res-bar-fill { height:100%; width:0; background: var(--accent-color); transition: width .2s, background .2s; }
+        .res-bar-fill.warn { background:#e0a100; }
+        .res-bar-fill.over { background:#e5484d; }
+        .res-rows { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:0.5rem; }
+        .res-rows > div { display:flex; flex-direction:column; gap:2px; }
+        .res-k { font-size:0.78rem; color: var(--text-muted); }
+        .res-v { font-size:0.95rem; font-weight:600; }
+        .res-warn { font-size:0.82rem; color:#e0a100; margin:0; }

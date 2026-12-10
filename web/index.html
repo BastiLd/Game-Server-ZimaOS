@@ -689,6 +689,22 @@
                                     <div class="range-container"><input type="range" class="range-slider" min="3" max="32" value="10" id="set-simulation-distance" oninput="app.updateDistanceLabel('set-simulation-distance')"><span class="range-value" id="set-simulation-distance-label">10 Chunks</span></div>
                                     <small class="setting-help" data-i18n="set.simdist_desc">Bis wohin Mobs, Pflanzen und Redstone aktiv sind. Standard 10. Darf kleiner als die Render-Distanz sein.</small>
                                 </div>
+                                <!-- v1.2.4: Ressourcen-Rechner (RAM/CPU fuer die gewaehlten Distanzen) -->
+                                <div class="setting-card full res-calc" id="res-calc">
+                                    <div class="res-calc-head">
+                                        <span class="setting-label"><span data-i18n="res.title">Was brauche ich dafür?</span></span>
+                                        <label class="res-players"><span data-i18n="res.players">Spieler gleichzeitig</span>
+                                            <input type="number" min="1" max="100" value="3" id="res-players" oninput="app.updateResourceEstimate()"></label>
+                                    </div>
+                                    <div class="res-bar"><div class="res-bar-fill" id="res-bar-fill"></div></div>
+                                    <div class="res-rows">
+                                        <div><span class="res-k" data-i18n="res.ram">RAM</span><span class="res-v" id="res-ram">-</span></div>
+                                        <div><span class="res-k" data-i18n="res.cpu">CPU</span><span class="res-v" id="res-cpu">-</span></div>
+                                        <div><span class="res-k" data-i18n="res.limit">Maximum mit deinem RAM</span><span class="res-v" id="res-limit">-</span></div>
+                                    </div>
+                                    <p class="res-warn" id="res-warn" style="display:none;"></p>
+                                    <small class="setting-help" data-i18n="res.note">Schätzung. Mods brauchen zusätzlich RAM. Mehr RAM gibst du dem Server im Tab Software / Version.</small>
+                                </div>
                                 <div class="setting-card full"><span class="setting-label" data-i18n="set.motd">MOTD (Server-Beschreibung)</span><input type="text" id="set-motd" maxlength="200"></div>
                                 <div class="setting-card full"><span class="setting-label" data-i18n="set.resourcepack">Ressourcenpaket-URL</span><input type="text" id="set-resource-pack" placeholder="https://..."></div>
                             </div>
