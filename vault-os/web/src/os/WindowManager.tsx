@@ -1,6 +1,14 @@
 'use client';
 
-import { memo, Suspense, useCallback, useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  memo,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { getApp, type AppId } from '@/apps/registry';
 import { Icon, Window, type ResizeDir } from '@/ui';
@@ -8,7 +16,8 @@ import { AppFrame, FrameContext, type FrameContextValue } from './AppFrame';
 import s from './os.module.css';
 import { useOsStore, useWindow, type Rect } from './store';
 
-const reducedMotion = (): boolean => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = (): boolean =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Lets a window fly to its taskbar button (or back) in 150 ms (PLAN 9.7). */
 function fly(el: HTMLElement, id: string, reverse: boolean): Animation | null {
@@ -25,7 +34,15 @@ function fly(el: HTMLElement, id: string, reverse: boolean): Animation | null {
   return el.animate(reverse ? frames.reverse() : frames, { duration: 150, easing });
 }
 
-const AppBody = memo(function AppBody({ appId, windowId, params }: { appId: AppId; windowId: string; params: Readonly<Record<string, string>> }) {
+const AppBody = memo(function AppBody({
+  appId,
+  windowId,
+  params,
+}: {
+  appId: AppId;
+  windowId: string;
+  params: Readonly<Record<string, string>>;
+}) {
   const App = getApp(appId).component;
   return <App appId={appId} windowId={windowId} params={params} />;
 });
@@ -73,7 +90,10 @@ function ManagedWindow({ id }: { id: string }) {
       const start = { px: event.clientX, py: event.clientY, x: current.x, y: current.y };
       const target = event.currentTarget;
       target.setPointerCapture(event.pointerId);
-      const move = (e: PointerEvent) => useOsStore.getState().setRect(id, { x: start.x + e.clientX - start.px, y: start.y + e.clientY - start.py });
+      const move = (e: PointerEvent) =>
+        useOsStore
+          .getState()
+          .setRect(id, { x: start.x + e.clientX - start.px, y: start.y + e.clientY - start.py });
       const up = () => {
         target.removeEventListener('pointermove', move);
         target.removeEventListener('pointerup', up);
@@ -94,7 +114,14 @@ function ManagedWindow({ id }: { id: string }) {
       const current = os.windows.find((item) => item.id === id);
       if (!current) return;
       const min = getApp(current.appId).minSize;
-      const start = { px: event.clientX, py: event.clientY, x: current.x, y: current.y, w: current.w, h: current.h };
+      const start = {
+        px: event.clientX,
+        py: event.clientY,
+        x: current.x,
+        y: current.y,
+        w: current.w,
+        h: current.h,
+      };
       const target = event.currentTarget;
       target.setPointerCapture(event.pointerId);
       const move = (e: PointerEvent) => {
@@ -147,7 +174,9 @@ function ManagedWindow({ id }: { id: string }) {
   }, [appId, id, active, maximized, onTitlePointerDown, onResizeStart]);
 
   if (!win || !frame) return null;
-  const rect = maximized ? { left: 0, top: 0, width: area.w, height: area.h } : { left: win.x, top: win.y, width: win.w, height: win.h };
+  const rect = maximized
+    ? { left: 0, top: 0, width: area.w, height: area.h }
+    : { left: win.x, top: win.y, width: win.w, height: win.h };
 
   return (
     <div

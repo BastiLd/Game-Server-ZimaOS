@@ -17,8 +17,10 @@ export const mockElapsed = (): number => (startedAt === null ? 0 : performance.n
 export const mockNow = (): Date => new Date(BASE + mockElapsed());
 
 const pad = (n: number): string => String(n).padStart(2, '0');
-export const formatTime = (d: Date, withSeconds = false): string => `${pad(d.getHours())}:${pad(d.getMinutes())}${withSeconds ? `:${pad(d.getSeconds())}` : ''}`;
-export const formatDate = (d: Date): string => `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+export const formatTime = (d: Date, withSeconds = false): string =>
+  `${pad(d.getHours())}:${pad(d.getMinutes())}${withSeconds ? `:${pad(d.getSeconds())}` : ''}`;
+export const formatDate = (d: Date): string =>
+  `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
 export const formatLongDate = (d: Date): string => `${de.os.weekdays[d.getDay()] ?? ''}, ${formatDate(d)}`;
 
 /** Re-renders the caller every `intervalMs` with the current mock time. */

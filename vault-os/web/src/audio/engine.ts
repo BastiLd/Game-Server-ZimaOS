@@ -76,7 +76,13 @@ function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
 }
 
 /** Builds the scheduling helpers for one voice. Returns the kit and a getter for the voice length. */
-function createKit(ctx: BaseAudioContext, out: AudioNode, t0: number, rate: number, duration: number | undefined) {
+function createKit(
+  ctx: BaseAudioContext,
+  out: AudioNode,
+  t0: number,
+  rate: number,
+  duration: number | undefined,
+) {
   let end = 0;
   const env = (gain: GainNode, start: number, d: number, g: number, a: number) => {
     const attack = Math.min(a, d * 0.5);

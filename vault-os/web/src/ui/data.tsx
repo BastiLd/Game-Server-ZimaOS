@@ -35,7 +35,20 @@ export interface ListViewProps<T> {
   initialSort?: { key: string; dir: 'asc' | 'desc' };
 }
 
-export function ListView<T>({ columns, rows, rowKey, selectedKey, onSelect, onActivate, isMuted, emptyText, className, style, initialSort, ...rest }: ListViewProps<T>) {
+export function ListView<T>({
+  columns,
+  rows,
+  rowKey,
+  selectedKey,
+  onSelect,
+  onActivate,
+  isMuted,
+  emptyText,
+  className,
+  style,
+  initialSort,
+  ...rest
+}: ListViewProps<T>) {
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(initialSort ?? null);
   const sorted = useMemo(() => {
     if (!sort) return rows;
@@ -58,7 +71,8 @@ export function ListView<T>({ columns, rows, rowKey, selectedKey, onSelect, onAc
       const next = sorted[index + delta];
       if (next) {
         onSelect?.(next);
-        const sibling = delta > 0 ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling;
+        const sibling =
+          delta > 0 ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling;
         if (sibling instanceof HTMLElement) sibling.focus();
       }
     } else if (e.key === 'Enter') {
@@ -76,14 +90,22 @@ export function ListView<T>({ columns, rows, rowKey, selectedKey, onSelect, onAc
               {columns.map((c) => {
                 const active = sort?.key === c.key;
                 return (
-                  <th key={c.key} style={{ width: c.width }} aria-sort={active ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                  <th
+                    key={c.key}
+                    style={{ width: c.width }}
+                    aria-sort={active ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                  >
                     <button
                       type="button"
                       className={cx(s.thBtn, c.align === 'right' && s.alignRight)}
                       disabled={!c.sortValue}
                       onClick={() => {
                         play('click');
-                        setSort((prev) => (prev?.key === c.key ? { key: c.key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key: c.key, dir: 'asc' }));
+                        setSort((prev) =>
+                          prev?.key === c.key
+                            ? { key: c.key, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
+                            : { key: c.key, dir: 'asc' },
+                        );
                       }}
                     >
                       <span>{c.title}</span>
@@ -101,8 +123,19 @@ export function ListView<T>({ columns, rows, rowKey, selectedKey, onSelect, onAc
               return (
                 <tr
                   key={key}
-                  className={cx(s.row, (onSelect || onActivate) && s.rowClickable, selected && s.rowSelected, isMuted?.(row) && s.rowMuted)}
-                  tabIndex={onSelect || onActivate ? (selected || (selectedKey == null && i === 0) ? 0 : -1) : undefined}
+                  className={cx(
+                    s.row,
+                    (onSelect || onActivate) && s.rowClickable,
+                    selected && s.rowSelected,
+                    isMuted?.(row) && s.rowMuted,
+                  )}
+                  tabIndex={
+                    onSelect || onActivate
+                      ? selected || (selectedKey == null && i === 0)
+                        ? 0
+                        : -1
+                      : undefined
+                  }
                   aria-selected={onSelect ? selected : undefined}
                   onClick={() => onSelect?.(row)}
                   onDoubleClick={() => onActivate?.(row)}
@@ -125,7 +158,15 @@ export function ListView<T>({ columns, rows, rowKey, selectedKey, onSelect, onAc
 }
 
 // ---- plain table ------------------------------------------------------------------------
-export function Table({ head, rows, className }: { head?: ReactNode[]; rows: ReactNode[][]; className?: string }) {
+export function Table({
+  head,
+  rows,
+  className,
+}: {
+  head?: ReactNode[];
+  rows: ReactNode[][];
+  className?: string;
+}) {
   return (
     <table className={cx(s.plainTable, className)}>
       {head ? (
@@ -171,7 +212,16 @@ export interface TreeViewProps {
   'aria-label': string;
 }
 
-export function TreeView({ nodes, selectedId, onSelect, onActivate, defaultExpanded = [], className, style, ...rest }: TreeViewProps) {
+export function TreeView({
+  nodes,
+  selectedId,
+  onSelect,
+  onActivate,
+  defaultExpanded = [],
+  className,
+  style,
+  ...rest
+}: TreeViewProps) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(defaultExpanded));
   const toggle = (id: string) => {
     play('click');
@@ -186,7 +236,12 @@ export function TreeView({ nodes, selectedId, onSelect, onActivate, defaultExpan
     const hasChildren = Boolean(node.children?.length);
     const expanded = open.has(node.id);
     return (
-      <li key={node.id} role="treeitem" aria-expanded={hasChildren ? expanded : undefined} aria-selected={node.id === selectedId}>
+      <li
+        key={node.id}
+        role="treeitem"
+        aria-expanded={hasChildren ? expanded : undefined}
+        aria-selected={node.id === selectedId}
+      >
         <div
           className={cx(s.treeRow, node.id === selectedId && s.treeSelected)}
           tabIndex={0}
@@ -237,7 +292,21 @@ export interface IconGridItem {
   label: string;
 }
 
-export function IconGrid({ items, selectedIds = [], onSelect, onOpen, iconSize = 32, className }: { items: IconGridItem[]; selectedIds?: string[]; onSelect?: (id: string) => void; onOpen?: (id: string) => void; iconSize?: number; className?: string }) {
+export function IconGrid({
+  items,
+  selectedIds = [],
+  onSelect,
+  onOpen,
+  iconSize = 32,
+  className,
+}: {
+  items: IconGridItem[];
+  selectedIds?: string[];
+  onSelect?: (id: string) => void;
+  onOpen?: (id: string) => void;
+  iconSize?: number;
+  className?: string;
+}) {
   return (
     <div className={cx(s.iconGrid, className)}>
       {items.map((item) => (

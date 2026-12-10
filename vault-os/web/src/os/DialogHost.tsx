@@ -1,25 +1,53 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { play } from '@/audio/engine';
 import { de } from '@/i18n/de';
 import { Button, cx, Dialog, Icon, ProgressBar, Window } from '@/ui';
-import { cancelDialog, useDialogStore, type AuthSpec, type DialogSpec, type MessageSpec, type PinSpec, type ProgressSpec } from './dialogs';
+import {
+  cancelDialog,
+  useDialogStore,
+  type AuthSpec,
+  type DialogSpec,
+  type MessageSpec,
+  type PinSpec,
+  type ProgressSpec,
+} from './dialogs';
 import s from './os.module.css';
 
-const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 type TitleDown = (event: ReactPointerEvent<HTMLDivElement>) => void;
 
 /** One modal layer: blocks the interface below, keeps the focus inside and lets the dialog be dragged. */
-function ModalLayer({ top, index, specId, children }: { top: boolean; index: number; specId: number; children: (onTitlePointerDown: TitleDown) => ReactNode }) {
+function ModalLayer({
+  top,
+  index,
+  specId,
+  children,
+}: {
+  top: boolean;
+  index: number;
+  specId: number;
+  children: (onTitlePointerDown: TitleDown) => ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const node = ref.current;
-    if (node && !node.contains(document.activeElement)) node.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
+    if (node && !node.contains(document.activeElement))
+      node.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
     return () => previous?.focus({ preventScroll: true });
   }, []);
 
@@ -43,7 +71,9 @@ function ModalLayer({ top, index, specId, children }: { top: boolean; index: num
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Tab') return;
-    const items = Array.from(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter((el) => el.offsetParent !== null);
+    const items = Array.from(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter(
+      (el) => el.offsetParent !== null,
+    );
     if (items.length === 0) {
       event.preventDefault();
       return;
@@ -86,7 +116,14 @@ function ModalLayer({ top, index, specId, children }: { top: boolean; index: num
   );
 
   return (
-    <div ref={ref} className={s.modalLayer} style={{ zIndex: 6000 + index }} inert={!top} onKeyDown={onKeyDown} data-modal="true">
+    <div
+      ref={ref}
+      className={s.modalLayer}
+      style={{ zIndex: 6000 + index }}
+      inert={!top}
+      onKeyDown={onKeyDown}
+      data-modal="true"
+    >
       <div className={s.modalBox} style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}>
         {children(onTitlePointerDown)}
       </div>
@@ -130,7 +167,15 @@ function ProgressDialog({ spec, onTitlePointerDown }: { spec: ProgressSpec; onTi
     return () => window.clearInterval(id);
   }, [spec]);
   return (
-    <Window title={spec.title} dialog modal role="alertdialog" scroll={false} onTitlePointerDown={onTitlePointerDown} style={{ width: 360 }}>
+    <Window
+      title={spec.title}
+      dialog
+      modal
+      role="alertdialog"
+      scroll={false}
+      onTitlePointerDown={onTitlePointerDown}
+      style={{ width: 360 }}
+    >
       <div className={s.progressBody} data-progress="true">
         <p className={s.progressLabel}>
           <Icon name="hourglass" size={16} className={s.hourglass} /> {spec.label}
@@ -213,7 +258,16 @@ function PinDialog({ spec, onTitlePointerDown }: { spec: PinSpec; onTitlePointer
 
   return (
     <div ref={box} tabIndex={-1} className={s.pinHost} onKeyDown={onKeyDown} data-pin="true">
-      <Window title={t.title} dialog modal role="alertdialog" scroll={false} onClose={() => finish(false)} onTitlePointerDown={onTitlePointerDown} style={{ width: 400 }}>
+      <Window
+        title={t.title}
+        dialog
+        modal
+        role="alertdialog"
+        scroll={false}
+        onClose={() => finish(false)}
+        onTitlePointerDown={onTitlePointerDown}
+        style={{ width: 400 }}
+      >
         {flash > 0 ? <div key={flash} className={s.pinFlash} aria-hidden="true" /> : null}
         <div className={s.pinHead}>
           <Icon name="warning" size={32} />
@@ -221,17 +275,33 @@ function PinDialog({ spec, onTitlePointerDown }: { spec: PinSpec; onTitlePointer
         </div>
         <div className={s.pinDigits} role="group" aria-label={t.title}>
           {[0, 1, 2, 3].map((i) => (
-            <span key={i} className={cx(s.pinDigit, i < digits.length && s.pinDigitSet)} role="img" aria-label={t.digit(i + 1)}>
+            <span
+              key={i}
+              className={cx(s.pinDigit, i < digits.length && s.pinDigitSet)}
+              role="img"
+              aria-label={t.digit(i + 1)}
+            >
               {i < digits.length ? '●' : ''}
             </span>
           ))}
         </div>
-        <p className={cx(s.pinStatus, (fails > 0 || locked) && s.pinStatusError)} role="status" aria-live="assertive">
+        <p
+          className={cx(s.pinStatus, (fails > 0 || locked) && s.pinStatusError)}
+          role="status"
+          aria-live="assertive"
+        >
           {locked ? t.locked(lockedFor) : fails > 0 ? t.wrong(fails) : t.hint}
         </p>
         <div className={s.pinPad}>
           {PIN_KEYS.map((key) => (
-            <Button key={key} size="small" className={s.pinKey} disabled={locked} aria-label={key === 'clear' ? t.clear : key === 'back' ? t.backspace : t.key(key)} onClick={() => press(key)}>
+            <Button
+              key={key}
+              size="small"
+              className={s.pinKey}
+              disabled={locked}
+              aria-label={key === 'clear' ? t.clear : key === 'back' ? t.backspace : t.key(key)}
+              onClick={() => press(key)}
+            >
               {key === 'clear' ? 'C' : key === 'back' ? '←' : key}
             </Button>
           ))}
@@ -295,15 +365,36 @@ function AuthDialog({ spec, onTitlePointerDown }: { spec: AuthSpec; onTitlePoint
 
   return (
     <div data-auth={status}>
-      <Window title={t.title} dialog modal role="alertdialog" scroll={false} onClose={cancel} onTitlePointerDown={onTitlePointerDown} style={{ width: 420 }}>
+      <Window
+        title={t.title}
+        dialog
+        modal
+        role="alertdialog"
+        scroll={false}
+        onClose={cancel}
+        onTitlePointerDown={onTitlePointerDown}
+        style={{ width: 420 }}
+      >
         <div className={s.authBody}>
           <p>{t.prompt}</p>
           <p className={s.authCode}>{t.command(code)}</p>
-          <ProgressBar variant="smooth" value={status === 'waiting' ? Math.max(0, 100 - (elapsed / validMs) * 100) : status === 'confirmed' ? 100 : 0} label={t.remaining(left)} width="100%" />
+          <ProgressBar
+            variant="smooth"
+            value={
+              status === 'waiting'
+                ? Math.max(0, 100 - (elapsed / validMs) * 100)
+                : status === 'confirmed'
+                  ? 100
+                  : 0
+            }
+            label={t.remaining(left)}
+            width="100%"
+          />
           <p className={s.authStatus} role="status" aria-live="polite">
             {status === 'waiting' ? (
               <>
-                <Icon name="hourglass" size={16} className={s.hourglass} /> {t.waiting} <span className={s.authLeft}>{t.remaining(left)}</span>
+                <Icon name="hourglass" size={16} className={s.hourglass} /> {t.waiting}{' '}
+                <span className={s.authLeft}>{t.remaining(left)}</span>
               </>
             ) : null}
             {status === 'confirmed' ? (

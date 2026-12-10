@@ -36,7 +36,14 @@ function SmallScreenNotice() {
   const t = de.os.dialogs;
   return (
     <div className={s.modalLayer} style={{ zIndex: 7000 }} data-small-screen="true">
-      <Dialog kind="warning" title={t.smallTitle} message={t.smallMessage} detail={t.smallDetail(w, h)} onClose={() => setDismissed(size)} buttons={[{ id: 'go', label: t.smallContinue, isDefault: true, onClick: () => setDismissed(size) }]} />
+      <Dialog
+        kind="warning"
+        title={t.smallTitle}
+        message={t.smallMessage}
+        detail={t.smallDetail(w, h)}
+        onClose={() => setDismissed(size)}
+        buttons={[{ id: 'go', label: t.smallContinue, isDefault: true, onClick: () => setDismissed(size) }]}
+      />
     </div>
   );
 }
@@ -59,9 +66,15 @@ function useStartParams(): void {
     if (params.get('auth') === 'timeout') useDialogStore.getState().setAuthNeverConfirms(true);
     // ?state= forces the data state of every window; development only (PLAN 9.24).
     const state = params.get('state');
-    if (IS_DEV && (state === 'loading' || state === 'empty' || state === 'error')) os.setForcedState(state as ForcedState);
+    if (IS_DEV && (state === 'loading' || state === 'empty' || state === 'error'))
+      os.setForcedState(state as ForcedState);
     if (IS_DEV) {
-      (window as unknown as { __vault?: unknown }).__vault = { os: useOsStore, dialogStore: useDialogStore, dialogs, launch };
+      (window as unknown as { __vault?: unknown }).__vault = {
+        os: useOsStore,
+        dialogStore: useDialogStore,
+        dialogs,
+        launch,
+      };
     }
   }, []);
 }
@@ -113,7 +126,9 @@ export function OsRoot() {
   return (
     <main className={s.root} data-phase={phase}>
       {phase === 'power' ? <PowerScreen text={de.os.boot.pressKey} onStart={toBoot} /> : null}
-      {phase === 'off' ? <PowerScreen text={de.os.dialogs.offHint} hint={de.os.dialogs.off} onStart={toBoot} /> : null}
+      {phase === 'off' ? (
+        <PowerScreen text={de.os.dialogs.offHint} hint={de.os.dialogs.off} onStart={toBoot} />
+      ) : null}
       {phase === 'boot' ? <Boot onDone={toLogin} /> : null}
       {phase === 'login' ? <Login onSuccess={toDesktop} onCancel={toPower} /> : null}
       {phase === 'desktop' ? (

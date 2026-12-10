@@ -29,11 +29,31 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   sound?: SoundId | null;
 }
 
-export function Button({ isDefault, pressed, size = 'normal', danger, sound = 'click', className, children, onClick, type = 'button', ...rest }: ButtonProps) {
+export function Button({
+  isDefault,
+  pressed,
+  size = 'normal',
+  danger,
+  sound = 'click',
+  className,
+  children,
+  onClick,
+  type = 'button',
+  ...rest
+}: ButtonProps) {
   return (
     <button
       type={type}
-      className={cx(s.skin, s.button, isDefault && s.btnDefault, pressed && s.pressed, size === 'small' && s.btnSmall, size === 'icon' && s.btnIcon, danger && s.btnDanger, className)}
+      className={cx(
+        s.skin,
+        s.button,
+        isDefault && s.btnDefault,
+        pressed && s.pressed,
+        size === 'small' && s.btnSmall,
+        size === 'icon' && s.btnIcon,
+        danger && s.btnDanger,
+        className,
+      )}
       aria-pressed={pressed === undefined ? undefined : pressed}
       onClick={(e) => {
         if (sound) play(sound);
@@ -106,9 +126,33 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   typeSound?: boolean;
 }
 
-export function TextField({ label, inline, block, invalid, mono, width, onChange, typeSound = true, disabled, className, type = 'text', ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  inline,
+  block,
+  invalid,
+  mono,
+  width,
+  onChange,
+  typeSound = true,
+  disabled,
+  className,
+  type = 'text',
+  ...rest
+}: TextFieldProps) {
   const field = (
-    <span className={cx(s.skin, s.fieldWrap, block && s.fieldWrapBlock, disabled && s.fieldDisabled, invalid && s.fieldInvalid, mono && s.fieldMono, !label && className)} style={width ? { width } : undefined}>
+    <span
+      className={cx(
+        s.skin,
+        s.fieldWrap,
+        block && s.fieldWrapBlock,
+        disabled && s.fieldDisabled,
+        invalid && s.fieldInvalid,
+        mono && s.fieldMono,
+        !label && className,
+      )}
+      style={width ? { width } : undefined}
+    >
       <input
         className={s.field}
         type={type}
@@ -143,7 +187,17 @@ export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
 
 export function TextArea({ label, mono, onChange, disabled, className, rows = 3, ...rest }: TextAreaProps) {
   const field = (
-    <span className={cx(s.skin, s.fieldWrap, s.fieldWrapBlock, s.textArea, disabled && s.fieldDisabled, mono && s.fieldMono, !label && className)}>
+    <span
+      className={cx(
+        s.skin,
+        s.fieldWrap,
+        s.fieldWrapBlock,
+        s.textArea,
+        disabled && s.fieldDisabled,
+        mono && s.fieldMono,
+        !label && className,
+      )}
+    >
       <textarea
         className={s.field}
         rows={rows}
@@ -179,7 +233,18 @@ export interface NumberStepperProps {
   'aria-label'?: string;
 }
 
-export function NumberStepper({ value, onChange, min = -Infinity, max = Infinity, step = 1, label, disabled, width = 84, suffix, ...rest }: NumberStepperProps) {
+export function NumberStepper({
+  value,
+  onChange,
+  min = -Infinity,
+  max = Infinity,
+  step = 1,
+  label,
+  disabled,
+  width = 84,
+  suffix,
+  ...rest
+}: NumberStepperProps) {
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
   const bump = (dir: 1 | -1) => {
     play('click');
@@ -203,10 +268,24 @@ export function NumberStepper({ value, onChange, min = -Infinity, max = Infinity
         }}
       />
       <span className={s.stepBtns}>
-        <button type="button" className={cx(s.skin, s.stepBtn)} tabIndex={-1} disabled={disabled} aria-label="+" onClick={() => bump(1)}>
+        <button
+          type="button"
+          className={cx(s.skin, s.stepBtn)}
+          tabIndex={-1}
+          disabled={disabled}
+          aria-label="+"
+          onClick={() => bump(1)}
+        >
           <GlyphUp />
         </button>
-        <button type="button" className={cx(s.skin, s.stepBtn)} tabIndex={-1} disabled={disabled} aria-label="−" onClick={() => bump(-1)}>
+        <button
+          type="button"
+          className={cx(s.skin, s.stepBtn)}
+          tabIndex={-1}
+          disabled={disabled}
+          aria-label="−"
+          onClick={() => bump(-1)}
+        >
           <GlyphDown />
         </button>
       </span>
@@ -245,7 +324,11 @@ export function TimeField({ value, onChange, label, disabled, ...rest }: TimeFie
     onChange((copy[0] ?? 0) * 3600 + (copy[1] ?? 0) * 60 + (copy[2] ?? 0));
   };
   const field = (
-    <span className={cx(s.skin, s.fieldWrap, s.timeWrap, disabled && s.fieldDisabled)} role="group" aria-label={rest['aria-label']}>
+    <span
+      className={cx(s.skin, s.fieldWrap, s.timeWrap, disabled && s.fieldDisabled)}
+      role="group"
+      aria-label={rest['aria-label']}
+    >
       {parts.map((part, i) => (
         <span key={names[i]}>
           {i > 0 ? ':' : null}
@@ -311,7 +394,15 @@ export interface SelectProps<T extends string> {
   'aria-label'?: string;
 }
 
-export function Select<T extends string>({ value, options, onChange, label, disabled, width, ...rest }: SelectProps<T>) {
+export function Select<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  disabled,
+  width,
+  ...rest
+}: SelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
   const rootRef = useRef<HTMLSpanElement>(null);
@@ -328,7 +419,12 @@ export function Select<T extends string>({ value, options, onChange, label, disa
   }, [open]);
 
   const openList = () => {
-    setCursor(Math.max(0, options.findIndex((o) => o.value === value)));
+    setCursor(
+      Math.max(
+        0,
+        options.findIndex((o) => o.value === value),
+      ),
+    );
     setOpen(true);
   };
   const choose = (index: number) => {
@@ -426,7 +522,17 @@ export interface SliderProps {
   'aria-label': string;
 }
 
-export function Slider({ value, onChange, min = 0, max = 100, step = 1, vertical, disabled, width, ...rest }: SliderProps) {
+export function Slider({
+  value,
+  onChange,
+  min = 0,
+  max = 100,
+  step = 1,
+  vertical,
+  disabled,
+  width,
+  ...rest
+}: SliderProps) {
   return (
     <input
       type="range"
@@ -466,7 +572,10 @@ export function ProgressBar({ value, variant = 'blocks', label, width }: Progres
     >
       <div className={s.progressClip}>
         {known ? (
-          <div className={cx(s.progressFill, variant === 'blocks' && s.progressBlocks)} style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+          <div
+            className={cx(s.progressFill, variant === 'blocks' && s.progressBlocks)}
+            style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+          />
         ) : (
           <div className={s.progressMarquee} />
         )}

@@ -33,7 +33,12 @@ const WEB_ROOT = path.resolve(HERE, '..');
 const OUT_DIR = path.resolve(WEB_ROOT, '..', 'docs', 'screenshots');
 const ALL_THEMES = ['realistic', 'watercolor', 'pixel'];
 // Software GL so WebGL scenes render without a GPU (PLAN 12.10).
-const GL_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'];
+const GL_ARGS = [
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+  '--no-sandbox',
+];
 const SYSTEM_BROWSERS = [
   process.env.CHROME_PATH,
   '/usr/bin/google-chrome',
@@ -43,7 +48,14 @@ const SYSTEM_BROWSERS = [
 ].filter(Boolean);
 
 function parseArgs(argv) {
-  const args = { route: '/', name: 'shot', themes: ALL_THEMES, base: 'http://localhost:3000', wait: 400, viewport: '1440x900' };
+  const args = {
+    route: '/',
+    name: 'shot',
+    themes: ALL_THEMES,
+    base: 'http://localhost:3000',
+    wait: 400,
+    viewport: '1440x900',
+  };
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i];
     if (!key.startsWith('--')) continue;
@@ -55,7 +67,11 @@ function parseArgs(argv) {
       i += 1;
     }
   }
-  if (typeof args.themes === 'string') args.themes = args.themes.split(',').map((t) => t.trim()).filter(Boolean);
+  if (typeof args.themes === 'string')
+    args.themes = args.themes
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
   args.wait = Number(args.wait);
   return args;
 }
@@ -110,7 +126,9 @@ async function main() {
   const server = await ensureServer(args.base);
   const browser = await launch();
   const findings = [];
-  const userScript = args.script ? (await import(pathToFileURL(path.resolve(process.cwd(), args.script)).href)).default : null;
+  const userScript = args.script
+    ? (await import(pathToFileURL(path.resolve(process.cwd(), args.script)).href)).default
+    : null;
 
   try {
     for (const theme of args.themes) {
@@ -133,7 +151,8 @@ async function main() {
       const page = await context.newPage();
       page.on('console', (msg) => {
         const type = msg.type();
-        if (type === 'error' || (type === 'warning' && !args.allowWarnings)) findings.push(`[${theme}] console.${type}: ${msg.text()}`);
+        if (type === 'error' || (type === 'warning' && !args.allowWarnings))
+          findings.push(`[${theme}] console.${type}: ${msg.text()}`);
       });
       page.on('pageerror', (err) => findings.push(`[${theme}] page error: ${err.message}`));
       page.on('request', (req) => {

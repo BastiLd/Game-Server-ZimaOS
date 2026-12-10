@@ -48,7 +48,19 @@ export interface AppFrameProps {
 }
 
 /** The frame every program renders: the window chrome plus the loading, empty and error states. */
-export function AppFrame({ title, menuBar, toolbar, status, scroll = true, state = 'ready', emptyText, emptyIcon = 'folder', errorText, onRetry, children }: AppFrameProps) {
+export function AppFrame({
+  title,
+  menuBar,
+  toolbar,
+  status,
+  scroll = true,
+  state = 'ready',
+  emptyText,
+  emptyIcon = 'folder',
+  errorText,
+  onRetry,
+  children,
+}: AppFrameProps) {
   const frame = useFrame();
   const forced = useOsStore((os) => os.forcedState);
   const current: FrameState = forced ?? state;

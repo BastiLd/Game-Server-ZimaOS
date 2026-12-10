@@ -39,10 +39,12 @@ export async function measureContrast(page) {
       const el = walker.currentNode.parentElement;
       if (!text || !el || el.closest('script,style,noscript,[aria-hidden="true"]')) continue;
       // Disabled controls are exempt from the contrast rule (WCAG 1.4.3).
-      if (el.closest(':disabled,[aria-disabled="true"]') || el.closest('label')?.querySelector(':disabled')) continue;
+      if (el.closest(':disabled,[aria-disabled="true"]') || el.closest('label')?.querySelector(':disabled'))
+        continue;
       if (el.closest('tr')?.className.includes('rowMuted')) continue;
       // Title bars of inactive windows are inactive interface components (same exemption).
-      if (el.closest('section')?.className.includes('inactive') && el.className.includes('titleText')) continue;
+      if (el.closest('section')?.className.includes('inactive') && el.className.includes('titleText'))
+        continue;
       const style = getComputedStyle(el);
       if (style.visibility === 'hidden' || style.display === 'none') continue;
       const fg = parse(style.color);
@@ -52,7 +54,10 @@ export async function measureContrast(page) {
       const l2 = lum(bg);
       const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
       checked += 1;
-      if (ratio < 4.5) bad.push(`"${text.slice(0, 32)}" ${style.color} on rgb(${bg.r}, ${bg.g}, ${bg.b}) = ${ratio.toFixed(2)}:1`);
+      if (ratio < 4.5)
+        bad.push(
+          `"${text.slice(0, 32)}" ${style.color} on rgb(${bg.r}, ${bg.g}, ${bg.b}) = ${ratio.toFixed(2)}:1`,
+        );
     }
     return { bad, checked };
   });

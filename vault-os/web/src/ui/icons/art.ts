@@ -17,7 +17,12 @@ export interface IconArt {
   pixel: [string, string];
 }
 
-const art = (rows: string, pixel: [string, string], real?: [string, string], water?: [string, string]): IconArt => ({
+const art = (
+  rows: string,
+  pixel: [string, string],
+  real?: [string, string],
+  water?: [string, string],
+): IconArt => ({
   rows,
   pixel,
   real,

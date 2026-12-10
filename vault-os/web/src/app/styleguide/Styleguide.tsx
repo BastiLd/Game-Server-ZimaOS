@@ -75,13 +75,25 @@ interface Witness {
 const WITNESSES: Witness[] = [
   { name: 'SpielerY', status: 'Blick Nordwest', distance: 4.2, sight: 'frei' },
   { name: 'SpielerZ', status: 'SNEAKING', distance: 21.3, sight: 'Wand dazwischen' },
-  { name: 'SpielerA', status: 'außerhalb der Hörweite', distance: 74.0, sight: 'Wand dazwischen', muted: true },
+  {
+    name: 'SpielerA',
+    status: 'außerhalb der Hörweite',
+    distance: 74.0,
+    sight: 'Wand dazwischen',
+    muted: true,
+  },
   { name: 'ADMIN_01', status: 'VANISHED', distance: 90.0, sight: 'Wand dazwischen', muted: true },
 ];
 const WITNESS_COLUMNS: Array<Column<Witness>> = [
   { key: 'name', title: t.colPlayer, sortValue: (r) => r.name, render: (r) => r.name },
   { key: 'status', title: t.colStatus, sortValue: (r) => r.status, render: (r) => r.status },
-  { key: 'distance', title: t.colDistance, align: 'right', sortValue: (r) => r.distance, render: (r) => `${r.distance.toLocaleString('de-DE', { minimumFractionDigits: 1 })} Blöcke` },
+  {
+    key: 'distance',
+    title: t.colDistance,
+    align: 'right',
+    sortValue: (r) => r.distance,
+    render: (r) => `${r.distance.toLocaleString('de-DE', { minimumFractionDigits: 1 })} Blöcke`,
+  },
   { key: 'sight', title: t.colSight, sortValue: (r) => r.sight, render: (r) => r.sight },
 ];
 
@@ -169,8 +181,16 @@ function SoundsSection() {
       <p style={{ marginBottom: 10 }}>{t.soundsHint}</p>
       <div className={st.row}>
         <span>{de.sounds.volume}</span>
-        <Slider aria-label={de.sounds.volume} value={Math.round(volume * 100)} onChange={(v) => useAudioStore.getState().setVolume(v / 100)} />
-        <Checkbox label={de.sounds.mute} checked={muted} onChange={(v) => useAudioStore.getState().setMuted(v)} />
+        <Slider
+          aria-label={de.sounds.volume}
+          value={Math.round(volume * 100)}
+          onChange={(v) => useAudioStore.getState().setVolume(v / 100)}
+        />
+        <Checkbox
+          label={de.sounds.mute}
+          checked={muted}
+          onChange={(v) => useAudioStore.getState().setMuted(v)}
+        />
         <Button
           data-measure="true"
           sound={null}
@@ -227,15 +247,27 @@ function Sampler({ compact }: { compact?: boolean }) {
           <span>{t.fontUi}</span>
           <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--fs-ui)' }}>{t.fontSample}</span>
           <span>{t.fontTitle}</span>
-          <span style={{ fontFamily: 'var(--font-title)', fontSize: 'var(--fs-title)', fontWeight: 'var(--fw-title)' as CSSProperties['fontWeight'] }}>{`${OS_NAME} // ${SERVER_NAME}`}</span>
+          <span
+            style={{
+              fontFamily: 'var(--font-title)',
+              fontSize: 'var(--fs-title)',
+              fontWeight: 'var(--fw-title)' as CSSProperties['fontWeight'],
+            }}
+          >{`${OS_NAME} // ${SERVER_NAME}`}</span>
           <span>{t.fontButton}</span>
-          <span style={{ fontFamily: 'var(--font-button)', fontSize: 'var(--fs-button)' }}>{de.common.ok} · {de.common.cancel} · {de.common.apply}</span>
+          <span style={{ fontFamily: 'var(--font-button)', fontSize: 'var(--fs-button)' }}>
+            {de.common.ok} · {de.common.cancel} · {de.common.apply}
+          </span>
           <span>{t.fontDoc}</span>
           <span style={{ fontFamily: 'var(--font-doc)', fontSize: 'var(--fs-doc)' }}>{t.fontSample}</span>
           <span>{t.fontMono}</span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-mono)' }}>[00:33:39] &lt;SpielerY&gt; gib her</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-mono)' }}>
+            [00:33:39] &lt;SpielerY&gt; gib her
+          </span>
           <span>{t.fontNote}</span>
-          <span style={{ fontFamily: 'var(--font-note)', fontSize: 'calc(var(--fs-ui) + 8px)' }}>{BODYCAM_BRAND} – Rückweg versperrt!</span>
+          <span style={{ fontFamily: 'var(--font-note)', fontSize: 'calc(var(--fs-ui) + 8px)' }}>
+            {BODYCAM_BRAND} – Rückweg versperrt!
+          </span>
         </div>
       </Section>
 
@@ -261,13 +293,31 @@ function Sampler({ compact }: { compact?: boolean }) {
       <Section title={t.inputs}>
         <div className={st.row} style={{ alignItems: 'flex-start' }}>
           <div className={st.col}>
-            <Checkbox label={t.checkA} checked={checks.a} onChange={(v) => setChecks((c) => ({ ...c, a: v }))} />
-            <Checkbox label={t.checkB} checked={checks.b} onChange={(v) => setChecks((c) => ({ ...c, b: v }))} />
+            <Checkbox
+              label={t.checkA}
+              checked={checks.a}
+              onChange={(v) => setChecks((c) => ({ ...c, a: v }))}
+            />
+            <Checkbox
+              label={t.checkB}
+              checked={checks.b}
+              onChange={(v) => setChecks((c) => ({ ...c, b: v }))}
+            />
             <Checkbox label={t.checkC} checked disabled />
           </div>
           <div className={st.col} role="radiogroup" aria-label={t.groupTitle}>
-            <Radio label={t.radioA} name={`mode-${compact ? 'c' : 'f'}`} checked={radio === 'freeze'} onChange={() => setRadio('freeze')} />
-            <Radio label={t.radioB} name={`mode-${compact ? 'c' : 'f'}`} checked={radio === 'room'} onChange={() => setRadio('room')} />
+            <Radio
+              label={t.radioA}
+              name={`mode-${compact ? 'c' : 'f'}`}
+              checked={radio === 'freeze'}
+              onChange={() => setRadio('freeze')}
+            />
+            <Radio
+              label={t.radioB}
+              name={`mode-${compact ? 'c' : 'f'}`}
+              checked={radio === 'room'}
+              onChange={() => setRadio('room')}
+            />
             <Radio label={t.radioC} name={`mode-${compact ? 'c' : 'f'}`} disabled />
           </div>
         </div>
@@ -277,7 +327,15 @@ function Sampler({ compact }: { compact?: boolean }) {
         </div>
         <div className={st.row}>
           <TextField aria-label={t.disabledField} value={t.disabledField} disabled width={150} readOnly />
-          <NumberStepper label={t.radius} value={radius} onChange={setRadius} min={16} max={256} step={16} width={90} />
+          <NumberStepper
+            label={t.radius}
+            value={radius}
+            onChange={setRadius}
+            min={16}
+            max={256}
+            step={16}
+            width={90}
+          />
           <TimeField label={t.time} value={time} onChange={setTime} />
         </div>
         <div className={st.row}>
@@ -322,7 +380,16 @@ function Sampler({ compact }: { compact?: boolean }) {
       </Section>
 
       <Section title={t.list}>
-        <ListView aria-label={t.list} columns={WITNESS_COLUMNS} rows={WITNESSES} rowKey={(r) => r.name} selectedKey={selected} onSelect={(r) => setSelected(r.name)} isMuted={(r) => Boolean(r.muted)} style={{ height: 150 }} />
+        <ListView
+          aria-label={t.list}
+          columns={WITNESS_COLUMNS}
+          rows={WITNESSES}
+          rowKey={(r) => r.name}
+          selectedKey={selected}
+          onSelect={(r) => setSelected(r.name)}
+          isMuted={(r) => Boolean(r.muted)}
+          style={{ height: 150 }}
+        />
       </Section>
 
       <Section title={t.tree}>
@@ -412,7 +479,11 @@ function Sampler({ compact }: { compact?: boolean }) {
         </div>
         <div className={st.row}>
           {balloon ? (
-            <Balloon title={t.balloonTitle} icon={<Icon name="alarms" size={16} />} onClose={() => setBalloon(false)}>
+            <Balloon
+              title={t.balloonTitle}
+              icon={<Icon name="alarms" size={16} />}
+              onClose={() => setBalloon(false)}
+            >
               {t.balloonText}
             </Balloon>
           ) : (
@@ -452,7 +523,15 @@ function Sampler({ compact }: { compact?: boolean }) {
               {t.winBody}
             </Panel>
           </Window>
-          <Window title={t.winInactive} icon={<Icon name="chat" size={16} />} active={false} onClose={() => undefined} onMinimize={() => undefined} onMaximize={() => undefined} style={{ width: compact ? 300 : 340, height: 150 }}>
+          <Window
+            title={t.winInactive}
+            icon={<Icon name="chat" size={16} />}
+            active={false}
+            onClose={() => undefined}
+            onMinimize={() => undefined}
+            onMaximize={() => undefined}
+            style={{ width: compact ? 300 : 340, height: 150 }}
+          >
             <Panel variant="field" style={{ height: '100%' }}>
               {t.winBodyInactive}
             </Panel>
@@ -464,7 +543,13 @@ function Sampler({ compact }: { compact?: boolean }) {
         <div className={st.dialogs}>
           <Dialog kind="info" title={t.dlgInfoTitle} message={t.dlgInfo} onClose={() => undefined} />
           <Dialog kind="warning" title={t.dlgWarnTitle} message={t.dlgWarn} onClose={() => undefined} />
-          <Dialog kind="error" title={t.dlgErrorTitle} message={t.dlgError} detail={t.dlgErrorDetail} onClose={() => undefined} />
+          <Dialog
+            kind="error"
+            title={t.dlgErrorTitle}
+            message={t.dlgError}
+            detail={t.dlgErrorDetail}
+            onClose={() => undefined}
+          />
           <Dialog
             kind="question"
             title={t.dlgQuestionTitle}
@@ -514,7 +599,9 @@ function Sampler({ compact }: { compact?: boolean }) {
 export function Styleguide() {
   const params = useSearchParams();
   const initialView = params.get('view');
-  const [view, setView] = useState<'all' | 'compare' | 'icons'>(initialView === 'compare' || initialView === 'icons' ? initialView : 'all');
+  const [view, setView] = useState<'all' | 'compare' | 'icons'>(
+    initialView === 'compare' || initialView === 'icons' ? initialView : 'all',
+  );
   const screenFx = useThemeStore((s) => s.screenFx);
 
   useEffect(() => {
@@ -540,7 +627,11 @@ export function Styleguide() {
             {t.viewIcons}
           </Button>
         </span>
-        <Checkbox label={de.themes.screenFx} checked={screenFx} onChange={(v) => useThemeStore.getState().setScreenFx(v)} />
+        <Checkbox
+          label={de.themes.screenFx}
+          checked={screenFx}
+          onChange={(v) => useThemeStore.getState().setScreenFx(v)}
+        />
         <p className={st.intro}>{t.intro}</p>
       </Panel>
 

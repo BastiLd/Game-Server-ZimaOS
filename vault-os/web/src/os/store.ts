@@ -109,7 +109,8 @@ export const useOsStore = create<OsState>((set, get) => ({
   setStartOpen: (open) => set({ startOpen: open }),
   setForcedState: (forcedState) => set({ forcedState }),
   setDisconnected: (disconnected) => set({ disconnected }),
-  grantPinScope: (scope) => set((s) => (s.pinScopes.includes(scope) ? s : { pinScopes: [...s.pinScopes, scope] })),
+  grantPinScope: (scope) =>
+    set((s) => (s.pinScopes.includes(scope) ? s : { pinScopes: [...s.pinScopes, scope] })),
   setIconPos: (iconPos) => set({ iconPos }),
 
   openWindow: (appId, params = {}) => {
@@ -117,7 +118,16 @@ export const useOsStore = create<OsState>((set, get) => ({
     if (existing) {
       // A second attempt focuses the existing window (PLAN 9.24) and hands over new parameters.
       set((s) => ({
-        windows: s.windows.map((win) => (win.id === existing.id ? { ...win, minimized: false, z: s.topZ + 1, params: Object.keys(params).length ? params : win.params } : win)),
+        windows: s.windows.map((win) =>
+          win.id === existing.id
+            ? {
+                ...win,
+                minimized: false,
+                z: s.topZ + 1,
+                params: Object.keys(params).length ? params : win.params,
+              }
+            : win,
+        ),
         activeId: existing.id,
         topZ: s.topZ + 1,
         startOpen: false,
@@ -133,7 +143,18 @@ export const useOsStore = create<OsState>((set, get) => ({
     const free = { x: Math.max(0, area.w - w), y: Math.max(0, area.h - h) };
     const x = Math.min(free.x, Math.round(Math.min(free.x / 2, 40) + step * 26));
     const y = Math.min(free.y, Math.round(Math.min(free.y / 2, 24) + step * 26));
-    const win: WindowState = { id: appId, appId, x, y, w, h, z: topZ + 1, minimized: false, maximized: false, params };
+    const win: WindowState = {
+      id: appId,
+      appId,
+      x,
+      y,
+      w,
+      h,
+      z: topZ + 1,
+      minimized: false,
+      maximized: false,
+      params,
+    };
     set({ windows: [...windows, win], activeId: win.id, topZ: topZ + 1, startOpen: false });
     play('windowOpen');
     return win.id;
@@ -150,7 +171,11 @@ export const useOsStore = create<OsState>((set, get) => ({
     const s = get();
     const win = s.windows.find((item) => item.id === id);
     if (!win || (s.activeId === id && win.z === s.topZ)) return;
-    set({ windows: s.windows.map((item) => (item.id === id ? { ...item, z: s.topZ + 1 } : item)), activeId: id, topZ: s.topZ + 1 });
+    set({
+      windows: s.windows.map((item) => (item.id === id ? { ...item, z: s.topZ + 1 } : item)),
+      activeId: id,
+      topZ: s.topZ + 1,
+    });
   },
   minimizeWindow: (id) =>
     set((s) => {
@@ -163,10 +188,17 @@ export const useOsStore = create<OsState>((set, get) => ({
       activeId: id,
       topZ: s.topZ + 1,
     })),
-  toggleMaximize: (id) => set((s) => ({ windows: s.windows.map((win) => (win.id === id ? { ...win, maximized: !win.maximized } : win)) })),
+  toggleMaximize: (id) =>
+    set((s) => ({
+      windows: s.windows.map((win) => (win.id === id ? { ...win, maximized: !win.maximized } : win)),
+    })),
   setRect: (id, rect) =>
     set((s) => ({
-      windows: s.windows.map((win) => (win.id === id ? { ...win, ...clampRect({ ...win, ...rect }, s.area, getApp(win.appId).minSize) } : win)),
+      windows: s.windows.map((win) =>
+        win.id === id
+          ? { ...win, ...clampRect({ ...win, ...rect }, s.area, getApp(win.appId).minSize) }
+          : win,
+      ),
     })),
   cycleWindows: () => {
     const s = get();
@@ -184,7 +216,9 @@ export const useOsStore = create<OsState>((set, get) => ({
     else if (s.activeId === id) s.minimizeWindow(id);
     else s.focusWindow(id);
   },
-  endSession: (next) => set({ windows: [], activeId: null, startOpen: false, phase: next, pinScopes: [], disconnected: false }),
+  endSession: (next) =>
+    set({ windows: [], activeId: null, startOpen: false, phase: next, pinScopes: [], disconnected: false }),
 }));
 
-export const useWindow = (id: string): WindowState | undefined => useOsStore((s) => s.windows.find((win) => win.id === id));
+export const useWindow = (id: string): WindowState | undefined =>
+  useOsStore((s) => s.windows.find((win) => win.id === id));

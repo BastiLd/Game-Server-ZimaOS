@@ -6,14 +6,31 @@ import { useAudioStore } from '@/audio/engine';
 import { CASE_IDS, OS_NAME, THEMES } from '@/config/brand';
 import { de } from '@/i18n/de';
 import { useThemeStore } from '@/theme/store';
-import { Button, Checkbox, ContextMenu, cx, Icon, Led, Menu, Panel, Slider, Tooltip, type IconName, type MenuEntry } from '@/ui';
+import {
+  Button,
+  Checkbox,
+  ContextMenu,
+  cx,
+  Icon,
+  Led,
+  Menu,
+  Panel,
+  Slider,
+  Tooltip,
+  type IconName,
+  type MenuEntry,
+} from '@/ui';
 import { formatLongDate, formatTime, useMockNow } from './clock';
 import { ask, showProgress } from './dialogs';
 import { launch } from './launch';
 import s from './os.module.css';
 import { useOsStore } from './store';
 
-const THEME_ICON: Record<(typeof THEMES)[number], IconName> = { realistic: 'themeRealistic', watercolor: 'themeWatercolor', pixel: 'themePixel' };
+const THEME_ICON: Record<(typeof THEMES)[number], IconName> = {
+  realistic: 'themeRealistic',
+  watercolor: 'themeWatercolor',
+  pixel: 'themePixel',
+};
 const GROUP_LABEL: Record<AppGroup, string> = {
   investigation: de.os.startMenu.groupInvestigation,
   server: de.os.startMenu.groupServer,
@@ -23,7 +40,8 @@ const icon16 = (name: IconName) => <Icon name={name} size={16} />;
 
 async function logout(): Promise<void> {
   const t = de.os.dialogs;
-  if ((await ask(t.logoutQuestion, { title: t.logoutTitle })) === 'yes') useOsStore.getState().endSession('login');
+  if ((await ask(t.logoutQuestion, { title: t.logoutTitle })) === 'yes')
+    useOsStore.getState().endSession('login');
 }
 
 async function shutdown(): Promise<void> {
@@ -36,7 +54,12 @@ async function shutdown(): Promise<void> {
 /** Start menu with the vertical name bar and submenus that open to the right (PLAN 9.6). */
 function StartMenu({ onClose }: { onClose: () => void }) {
   const t = de.os.startMenu;
-  const doc = (id: string, label: string, caseId: string): MenuEntry => ({ id, label, icon: icon16('file'), onSelect: () => void launch('archive', { case: caseId }) });
+  const doc = (id: string, label: string, caseId: string): MenuEntry => ({
+    id,
+    label,
+    icon: icon16('file'),
+    onSelect: () => void launch('archive', { case: caseId }),
+  });
   const items: MenuEntry[] = [
     {
       id: 'programs',
@@ -46,14 +69,24 @@ function StartMenu({ onClose }: { onClose: () => void }) {
         id: group,
         label: GROUP_LABEL[group],
         icon: icon16('folder'),
-        children: appsOfGroup(group).map((app) => ({ id: app.id, label: app.title, icon: icon16(app.icon), onSelect: () => void launch(app.id) })),
+        children: appsOfGroup(group).map((app) => ({
+          id: app.id,
+          label: app.title,
+          icon: icon16(app.icon),
+          onSelect: () => void launch(app.id),
+        })),
       })),
     },
     {
       id: 'documents',
       label: t.documents,
       icon: icon16('file'),
-      children: [doc('doc-item', t.docItem, CASE_IDS.item), doc('doc-incident', t.docIncident, CASE_IDS.incident), doc('doc-lockdown', t.docLockdown, CASE_IDS.lockdown), doc('doc-person', t.docPerson, CASE_IDS.person)],
+      children: [
+        doc('doc-item', t.docItem, CASE_IDS.item),
+        doc('doc-incident', t.docIncident, CASE_IDS.incident),
+        doc('doc-lockdown', t.docLockdown, CASE_IDS.lockdown),
+        doc('doc-person', t.docPerson, CASE_IDS.person),
+      ],
     },
     { id: 'settings', label: t.settings, icon: icon16('settings'), onSelect: () => void launch('settings') },
     { id: 'search', label: t.search, icon: icon16('search'), onSelect: () => void launch('dna') },
@@ -97,15 +130,32 @@ function VolumeControl() {
   return (
     <span className={s.trayItem} ref={ref}>
       <Tooltip text={muted ? t.mute : t.volumeValue(percent)}>
-        <Button size="icon" className={s.trayBtn} pressed={open} aria-label={t.volume} aria-expanded={open} onClick={() => setOpen((value) => !value)} data-tray="volume">
+        <Button
+          size="icon"
+          className={s.trayBtn}
+          pressed={open}
+          aria-label={t.volume}
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          data-tray="volume"
+        >
           <Icon name={muted ? 'speakerMuted' : 'speaker'} size={16} />
         </Button>
       </Tooltip>
       {open ? (
         <Panel variant="raised" className={s.volPop} data-volume-pop="true">
           <span>{t.volumeValue(percent)}</span>
-          <Slider vertical value={percent} onChange={(value) => useAudioStore.getState().setVolume(value / 100)} aria-label={t.volume} />
-          <Checkbox label={t.mute} checked={muted} onChange={(checked) => useAudioStore.getState().setMuted(checked)} />
+          <Slider
+            vertical
+            value={percent}
+            onChange={(value) => useAudioStore.getState().setVolume(value / 100)}
+            aria-label={t.volume}
+          />
+          <Checkbox
+            label={t.mute}
+            checked={muted}
+            onChange={(checked) => useAudioStore.getState().setMuted(checked)}
+          />
         </Panel>
       ) : null}
     </span>
@@ -116,7 +166,13 @@ function Clock() {
   const now = useMockNow(1000);
   return (
     <Tooltip text={formatLongDate(now)} alignRight>
-      <time className={s.clock} dateTime={formatTime(now, true)} aria-label={de.os.taskbar.clock} tabIndex={0} data-tray="clock">
+      <time
+        className={s.clock}
+        dateTime={formatTime(now, true)}
+        aria-label={de.os.taskbar.clock}
+        tabIndex={0}
+        data-tray="clock"
+      >
         {formatTime(now)}
       </time>
     </Tooltip>
@@ -151,9 +207,24 @@ export function Taskbar() {
 
   return (
     <>
-      <Panel variant="raised" flush className={s.taskbar} role="toolbar" aria-label={t.label} onContextMenu={onContextMenu} data-taskbar="true">
+      <Panel
+        variant="raised"
+        flush
+        className={s.taskbar}
+        role="toolbar"
+        aria-label={t.label}
+        onContextMenu={onContextMenu}
+        data-taskbar="true"
+      >
         <div className={s.startWrap} ref={startRef}>
-          <Button className={s.startBtn} pressed={startOpen} aria-haspopup="menu" aria-expanded={startOpen} onClick={() => useOsStore.getState().setStartOpen(!startOpen)} data-start="true">
+          <Button
+            className={s.startBtn}
+            pressed={startOpen}
+            aria-haspopup="menu"
+            aria-expanded={startOpen}
+            onClick={() => useOsStore.getState().setStartOpen(!startOpen)}
+            data-start="true"
+          >
             <Icon name="start" size={16} />
             <strong>{t.start}</strong>
           </Button>
@@ -164,7 +235,14 @@ export function Taskbar() {
           {windows.map((win) => {
             const app = getApp(win.appId);
             return (
-              <Button key={win.id} className={s.taskBtn} pressed={activeId === win.id && !win.minimized} title={app.title} onClick={() => useOsStore.getState().taskClick(win.id)} data-task={win.id}>
+              <Button
+                key={win.id}
+                className={s.taskBtn}
+                pressed={activeId === win.id && !win.minimized}
+                title={app.title}
+                onClick={() => useOsStore.getState().taskClick(win.id)}
+                data-task={win.id}
+              >
                 <Icon name={app.icon} size={16} />
                 <span className={s.taskText}>{app.title}</span>
               </Button>
@@ -176,7 +254,14 @@ export function Taskbar() {
           <span className={s.themeSwitch} role="group" aria-label={t.themeSwitch}>
             {THEMES.map((name) => (
               <Tooltip key={name} text={de.themes[name]}>
-                <Button size="icon" className={s.trayBtn} pressed={theme === name} aria-label={de.themes[name]} onClick={() => useThemeStore.getState().setTheme(name)} data-theme-button={name}>
+                <Button
+                  size="icon"
+                  className={s.trayBtn}
+                  pressed={theme === name}
+                  aria-label={de.themes[name]}
+                  onClick={() => useThemeStore.getState().setTheme(name)}
+                  data-theme-button={name}
+                >
                   <Icon name={THEME_ICON[name]} size={16} />
                 </Button>
               </Tooltip>
@@ -184,7 +269,13 @@ export function Taskbar() {
           </span>
           <VolumeControl />
           <Tooltip text={t.alarms(alarmCount)}>
-            <Button size="icon" className={cx(s.trayBtn, s.bellBtn)} aria-label={t.alarms(alarmCount)} onClick={() => void launch('alarms')} data-tray="alarms">
+            <Button
+              size="icon"
+              className={cx(s.trayBtn, s.bellBtn)}
+              aria-label={t.alarms(alarmCount)}
+              onClick={() => void launch('alarms')}
+              data-tray="alarms"
+            >
               <Icon name="alarms" size={16} />
               <span className={s.bellCount}>{alarmCount}</span>
             </Button>
@@ -204,7 +295,14 @@ export function Taskbar() {
           y={menu.y}
           label={t.label}
           onClose={() => setMenu(null)}
-          items={[{ id: 'taskmgr', label: de.os.desktop.taskManager, icon: icon16('taskmgr'), onSelect: () => void launch('taskmgr') }]}
+          items={[
+            {
+              id: 'taskmgr',
+              label: de.os.desktop.taskManager,
+              icon: icon16('taskmgr'),
+              onSelect: () => void launch('taskmgr'),
+            },
+          ]}
         />
       ) : null}
     </>

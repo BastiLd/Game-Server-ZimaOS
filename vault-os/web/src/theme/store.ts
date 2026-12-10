@@ -53,7 +53,9 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
       fromQuery = null;
     }
     const attr = document.documentElement.getAttribute('data-theme');
-    const theme = isThemeName(fromQuery) ? fromQuery : (readStoredTheme() ?? (isThemeName(attr) ? attr : DEFAULT_THEME));
+    const theme = isThemeName(fromQuery)
+      ? fromQuery
+      : (readStoredTheme() ?? (isThemeName(attr) ? attr : DEFAULT_THEME));
     document.documentElement.setAttribute('data-theme', theme);
     if (theme !== get().theme) set({ theme });
   },

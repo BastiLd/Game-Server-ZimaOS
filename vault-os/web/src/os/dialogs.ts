@@ -49,7 +49,8 @@ export interface AuthSpec extends Base {
   resolve: (ok: boolean) => void;
 }
 export type DialogSpec = MessageSpec | ProgressSpec | PinSpec | AuthSpec;
-type NewSpec = Omit<MessageSpec, 'id'> | Omit<ProgressSpec, 'id'> | Omit<PinSpec, 'id'> | Omit<AuthSpec, 'id'>;
+type NewSpec =
+  Omit<MessageSpec, 'id'> | Omit<ProgressSpec, 'id'> | Omit<PinSpec, 'id'> | Omit<AuthSpec, 'id'>;
 
 interface DialogState {
   stack: DialogSpec[];
@@ -85,7 +86,12 @@ export function cancelDialog(id: number): void {
   else spec.resolve(false);
 }
 
-const SOUND: Record<DialogKind, 'info' | 'error'> = { info: 'info', question: 'info', warning: 'error', error: 'error' };
+const SOUND: Record<DialogKind, 'info' | 'error'> = {
+  info: 'info',
+  question: 'info',
+  warning: 'error',
+  error: 'error',
+};
 
 export interface MessageOptions {
   kind?: DialogKind;
@@ -118,29 +124,50 @@ export function showMessage(options: MessageOptions): Promise<string> {
   });
 }
 
-export const showInfo = (message: ReactNode, title?: string): Promise<string> => showMessage({ kind: 'info', message, title });
-export const showWarning = (message: ReactNode, title?: string): Promise<string> => showMessage({ kind: 'warning', message, title });
-export const showError = (message: ReactNode, title?: string, detail?: ReactNode): Promise<string> => showMessage({ kind: 'error', message, title, detail });
+export const showInfo = (message: ReactNode, title?: string): Promise<string> =>
+  showMessage({ kind: 'info', message, title });
+export const showWarning = (message: ReactNode, title?: string): Promise<string> =>
+  showMessage({ kind: 'warning', message, title });
+export const showError = (message: ReactNode, title?: string, detail?: ReactNode): Promise<string> =>
+  showMessage({ kind: 'error', message, title, detail });
 
 export type Answer = 'yes' | 'no' | 'cancel';
 /** Question dialog with Ja, Nein and optionally Abbrechen. */
-export async function ask(message: ReactNode, options: { title?: string; cancel?: boolean; danger?: boolean } = {}): Promise<Answer> {
+export async function ask(
+  message: ReactNode,
+  options: { title?: string; cancel?: boolean; danger?: boolean } = {},
+): Promise<Answer> {
   const buttons: MessageButton[] = [
     { id: 'yes', label: de.common.yes, isDefault: true, danger: options.danger },
     { id: 'no', label: de.common.no },
   ];
   if (options.cancel) buttons.push({ id: 'cancel', label: de.common.cancel });
-  const id = await showMessage({ kind: 'question', message, title: options.title, buttons, cancelId: options.cancel ? 'cancel' : 'no' });
+  const id = await showMessage({
+    kind: 'question',
+    message,
+    title: options.title,
+    buttons,
+    cancelId: options.cancel ? 'cancel' : 'no',
+  });
   return id === 'yes' ? 'yes' : id === 'cancel' ? 'cancel' : 'no';
 }
 
 /** The standard answer for every control that is not wired up in the preview (PLAN 2). */
 export function notAvailable(featureName: string): Promise<string> {
-  return showMessage({ kind: 'info', title: de.common.notAvailableTitle, message: de.common.notAvailable, detail: de.common.notAvailableDetail(featureName) });
+  return showMessage({
+    kind: 'info',
+    title: de.common.notAvailableTitle,
+    message: de.common.notAvailable,
+    detail: de.common.notAvailableDetail(featureName),
+  });
 }
 
 /** Progress dialog that closes itself after `durationMs`. */
-export function showProgress(label: string = de.os.dialogs.loadingFiles, durationMs = 1400, title: string = de.os.dialogs.progressTitle): Promise<void> {
+export function showProgress(
+  label: string = de.os.dialogs.loadingFiles,
+  durationMs = 1400,
+  title: string = de.os.dialogs.progressTitle,
+): Promise<void> {
   return new Promise((resolve) => {
     useDialogStore.getState().push({ type: 'progress', title, label, durationMs, resolve });
   });

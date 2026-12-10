@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { desktopApps, type AppDef, type AppId } from '@/apps/registry';
 import { play } from '@/audio/engine';
 import { de } from '@/i18n/de';
@@ -37,7 +45,10 @@ function defaultLayout(apps: AppDef[], rows: number): Record<string, IconPos> {
 
 /** Nearest free cell to `wanted`, searching in growing rings. */
 function nearestFree(wanted: IconPos, taken: Set<string>, cols: number, rows: number): IconPos {
-  const clamp = (pos: IconPos): IconPos => ({ col: Math.max(0, Math.min(cols - 1, pos.col)), row: Math.max(0, Math.min(rows - 1, pos.row)) });
+  const clamp = (pos: IconPos): IconPos => ({
+    col: Math.max(0, Math.min(cols - 1, pos.col)),
+    row: Math.max(0, Math.min(rows - 1, pos.row)),
+  });
   const start = clamp(wanted);
   if (!taken.has(cellKey(start))) return start;
   for (let ring = 1; ring < cols + rows; ring += 1) {
@@ -128,7 +139,11 @@ export function Desktop() {
       const dRow = Math.round((e.clientY - start.y) / CELL.h);
       if (dCol === 0 && dRow === 0) return;
       const next: Record<string, IconPos> = { ...layout };
-      const taken = new Set(apps.filter((app) => !current.includes(app.id)).map((app) => cellKey(layout[app.id] ?? { col: 0, row: 0 })));
+      const taken = new Set(
+        apps
+          .filter((app) => !current.includes(app.id))
+          .map((app) => cellKey(layout[app.id] ?? { col: 0, row: 0 })),
+      );
       for (const id of current) {
         const from = layout[id];
         if (!from) continue;
@@ -156,7 +171,12 @@ export function Desktop() {
     const move = (e: PointerEvent) => {
       const x = e.clientX - bounds.left;
       const y = e.clientY - bounds.top;
-      const box: Box = { x: Math.min(start.x, x), y: Math.min(start.y, y), w: Math.abs(x - start.x), h: Math.abs(y - start.y) };
+      const box: Box = {
+        x: Math.min(start.x, x),
+        y: Math.min(start.y, y),
+        w: Math.abs(x - start.x),
+        h: Math.abs(y - start.y),
+      };
       setMarquee(box);
       // Every icon whose cell touches the rubber band is selected.
       setSelected(
@@ -184,12 +204,16 @@ export function Desktop() {
 
   const onContextMenu = (event: ReactMouseEvent<HTMLDivElement>) => {
     event.preventDefault();
-    const icon = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-desk-icon]') : null;
+    const icon =
+      event.target instanceof Element ? event.target.closest<HTMLElement>('[data-desk-icon]') : null;
     const appId = icon?.dataset.deskIcon as AppId | undefined;
     if (appId) {
       setSelected([appId]);
       setMenu({ kind: 'icon', x: event.clientX, y: event.clientY, appId });
-    } else if (event.target === event.currentTarget || (event.target instanceof Element && event.target.closest('[data-icon-layer]'))) {
+    } else if (
+      event.target === event.currentTarget ||
+      (event.target instanceof Element && event.target.closest('[data-icon-layer]'))
+    ) {
       setMenu({ kind: 'desktop', x: event.clientX, y: event.clientY });
     }
   };
@@ -199,7 +223,11 @@ export function Desktop() {
       ? [
           { id: 'open', label: t.open, onSelect: () => open(menu.appId) },
           { id: 'sep', separator: true },
-          { id: 'properties', label: t.properties, onSelect: () => void launch('properties', { target: menu.appId }) },
+          {
+            id: 'properties',
+            label: t.properties,
+            onSelect: () => void launch('properties', { target: menu.appId }),
+          },
           { id: 'rename', label: t.rename, onSelect: () => void notAvailable(t.renameFeature) },
         ]
       : [
@@ -213,12 +241,24 @@ export function Desktop() {
           },
           { id: 'refresh', label: t.refresh, onSelect: () => setRefresh((value) => value + 1) },
           { id: 'sep', separator: true },
-          { id: 'properties', label: t.properties, onSelect: () => void launch('properties', { target: 'desktop' }) },
+          {
+            id: 'properties',
+            label: t.properties,
+            onSelect: () => void launch('properties', { target: 'desktop' }),
+          },
         ];
 
   return (
     <div ref={ref} className={s.desktop} data-screen="desktop">
-      <div key={refresh} className={cx(s.iconLayer, refresh > 0 && s.iconLayerRefresh)} data-icon-layer="true" role="group" aria-label={t.label} onPointerDown={onBackgroundPointerDown} onContextMenu={onContextMenu}>
+      <div
+        key={refresh}
+        className={cx(s.iconLayer, refresh > 0 && s.iconLayerRefresh)}
+        data-icon-layer="true"
+        role="group"
+        aria-label={t.label}
+        onPointerDown={onBackgroundPointerDown}
+        onContextMenu={onContextMenu}
+      >
         {apps.map((app) => {
           const pos = layout[app.id] ?? { col: 0, row: 0 };
           const isSelected = selected.includes(app.id);
@@ -248,7 +288,12 @@ export function Desktop() {
             </button>
           );
         })}
-        {marquee ? <div className={s.marquee} style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }} /> : null}
+        {marquee ? (
+          <div
+            className={s.marquee}
+            style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }}
+          />
+        ) : null}
         <p className={s.watermark} aria-hidden="true">
           {t.watermark}
         </p>
@@ -272,7 +317,9 @@ export function Desktop() {
         </div>
       ) : null}
 
-      {menu ? <ContextMenu x={menu.x} y={menu.y} items={menuItems} label={t.label} onClose={() => setMenu(null)} /> : null}
+      {menu ? (
+        <ContextMenu x={menu.x} y={menu.y} items={menuItems} label={t.label} onClose={() => setMenu(null)} />
+      ) : null}
     </div>
   );
 }

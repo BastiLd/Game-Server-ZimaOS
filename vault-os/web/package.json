@@ -13,7 +13,8 @@
     "shoot": "node scripts/shoot.mjs",
     "check:styleguide": "node scripts/check-styleguide.mjs",
     "check:os": "node scripts/check-os.mjs",
-    "format": "prettier --write src scripts"
+    "format": "prettier --write src scripts",
+    "format:check": "prettier --check src scripts"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

@@ -10,9 +10,13 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from 'playwright-core';
 import { measureContrast, measureFonts, MIN_FONT } from './lib/a11y.mjs';
 
-const base = process.argv.includes('--base') ? process.argv[process.argv.indexOf('--base') + 1] : 'http://localhost:3000';
+const base = process.argv.includes('--base')
+  ? process.argv[process.argv.indexOf('--base') + 1]
+  : 'http://localhost:3000';
 const THEMES = ['realistic', 'watercolor', 'pixel'];
-const browsers = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium'].filter((p) => p && existsSync(p));
+const browsers = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium'].filter(
+  (p) => p && existsSync(p),
+);
 const args = ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'];
 const browser = await chromium.launch(browsers[0] ? { executablePath: browsers[0], args } : { args });
 const problems = [];
@@ -22,7 +26,8 @@ for (const theme of THEMES) {
   await context.addInitScript((t) => window.localStorage.setItem('vaultos.theme', t), theme);
   const page = await context.newPage();
   page.on('console', (msg) => {
-    if (msg.type() === 'error' || msg.type() === 'warning') problems.push(`[${theme}] console.${msg.type()}: ${msg.text()}`);
+    if (msg.type() === 'error' || msg.type() === 'warning')
+      problems.push(`[${theme}] console.${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (err) => problems.push(`[${theme}] page error: ${err.message}`));
   await page.goto(`${base}/styleguide`, { waitUntil: 'networkidle' });
@@ -36,11 +41,14 @@ for (const theme of THEMES) {
   }
   const contrast = await measureContrast(page);
   for (const line of contrast.bad) problems.push(`[${theme}] contrast below 4.5:1: ${line}`);
-  console.log(`[check] ${theme}: contrast ${contrast.bad.length ? 'FAILED' : 'ok'} (${contrast.checked} text nodes checked)`);
+  console.log(
+    `[check] ${theme}: contrast ${contrast.bad.length ? 'FAILED' : 'ok'} (${contrast.checked} text nodes checked)`,
+  );
 
   // 2. font sizes of all visible text
   const small = await measureFonts(page, MIN_FONT[theme]);
-  for (const [where, size] of small) problems.push(`[${theme}] font below ${MIN_FONT[theme]} px: ${where} = ${size}px`);
+  for (const [where, size] of small)
+    problems.push(`[${theme}] font below ${MIN_FONT[theme]} px: ${where} = ${size}px`);
   console.log(`[check] ${theme}: font sizes ${small.length ? 'FAILED' : 'ok'}`);
 
   // 3. sound buttons
@@ -63,8 +71,13 @@ for (const theme of THEMES) {
       if (p.peak >= 1) problems.push(`sound ${p.id}/${p.theme} clips: peak ${p.peak.toFixed(3)}`);
       if (p.peak < 0.01) problems.push(`sound ${p.id}/${p.theme} is silent: peak ${p.peak.toFixed(4)}`);
     }
-    const loud = [...peaks].sort((a, b) => b.peak - a.peak).slice(0, 5).map((p) => `${p.id}/${p.theme} ${p.peak.toFixed(2)}`);
-    console.log(`[check] sounds: ${peaks.length} recipes, highest peak ${max.toFixed(3)} (loudest: ${loud.join(', ')})`);
+    const loud = [...peaks]
+      .sort((a, b) => b.peak - a.peak)
+      .slice(0, 5)
+      .map((p) => `${p.id}/${p.theme} ${p.peak.toFixed(2)}`);
+    console.log(
+      `[check] sounds: ${peaks.length} recipes, highest peak ${max.toFixed(3)} (loudest: ${loud.join(', ')})`,
+    );
   }
   await context.close();
 }

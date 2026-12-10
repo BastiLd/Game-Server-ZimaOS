@@ -16,7 +16,12 @@ export interface DialogButton {
   onClick?: () => void;
 }
 
-const KIND_ICON: Record<DialogKind, IconName> = { info: 'info', warning: 'warning', error: 'error', question: 'question' };
+const KIND_ICON: Record<DialogKind, IconName> = {
+  info: 'info',
+  warning: 'warning',
+  error: 'error',
+  question: 'question',
+};
 
 export interface DialogProps extends Pick<WindowProps, 'onTitlePointerDown' | 'active' | 'className'> {
   kind: DialogKind;
@@ -33,14 +38,31 @@ export interface DialogProps extends Pick<WindowProps, 'onTitlePointerDown' | 'a
 }
 
 /** System dialog (info, warning, error, question). Enter triggers the default button, Escape closes. */
-export function Dialog({ kind, title, message, detail, buttons, onClose, style, children, active = true, className, onTitlePointerDown, autoFocus = true }: DialogProps) {
+export function Dialog({
+  kind,
+  title,
+  message,
+  detail,
+  buttons,
+  onClose,
+  style,
+  children,
+  active = true,
+  className,
+  onTitlePointerDown,
+  autoFocus = true,
+}: DialogProps) {
   const textId = useId();
   const ref = useRef<HTMLDivElement>(null);
-  const list: DialogButton[] = buttons ?? [{ id: 'ok', label: de.common.ok, isDefault: true, onClick: onClose }];
+  const list: DialogButton[] = buttons ?? [
+    { id: 'ok', label: de.common.ok, isDefault: true, onClick: onClose },
+  ];
 
   useEffect(() => {
     if (!autoFocus) return;
-    const target = ref.current?.querySelector<HTMLButtonElement>('button[data-default="true"]') ?? ref.current?.querySelector<HTMLButtonElement>('button');
+    const target =
+      ref.current?.querySelector<HTMLButtonElement>('button[data-default="true"]') ??
+      ref.current?.querySelector<HTMLButtonElement>('button');
     target?.focus({ preventScroll: true });
   }, [autoFocus]);
 
@@ -56,7 +78,17 @@ export function Dialog({ kind, title, message, detail, buttons, onClose, style, 
         }
       }}
     >
-      <Window title={title} dialog active={active} onClose={onClose} role="alertdialog" modal onTitlePointerDown={onTitlePointerDown} scroll={false} style={{ minWidth: 300, maxWidth: 460 }}>
+      <Window
+        title={title}
+        dialog
+        active={active}
+        onClose={onClose}
+        role="alertdialog"
+        modal
+        onTitlePointerDown={onTitlePointerDown}
+        scroll={false}
+        style={{ minWidth: 300, maxWidth: 460 }}
+      >
         <div className={s.dialogBody}>
           <Icon name={KIND_ICON[kind]} size={32} />
           <div className={s.dialogText} id={textId}>
@@ -67,7 +99,13 @@ export function Dialog({ kind, title, message, detail, buttons, onClose, style, 
         </div>
         <div className={s.dialogBtns}>
           {list.map((b) => (
-            <Button key={b.id} isDefault={b.isDefault} danger={b.danger} data-default={b.isDefault ? 'true' : undefined} onClick={b.onClick}>
+            <Button
+              key={b.id}
+              isDefault={b.isDefault}
+              danger={b.danger}
+              data-default={b.isDefault ? 'true' : undefined}
+              onClick={b.onClick}
+            >
               {b.label}
             </Button>
           ))}

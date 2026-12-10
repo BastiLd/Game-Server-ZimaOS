@@ -1,6 +1,14 @@
 'use client';
 
-import { useId, useRef, useState, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { play } from '@/audio/engine';
 import { de } from '@/i18n/de';
 import { cx } from './cx';
@@ -67,7 +75,13 @@ export function Tabs({ tabs, value, onChange, className, style, flush }: TabsPro
           </button>
         ))}
       </div>
-      <div className={cx(s.skin, s.tabPanel)} role="tabpanel" id={`${baseId}-p`} aria-labelledby={current ? `${baseId}-t-${current.id}` : undefined} style={flush ? { padding: 3 } : undefined}>
+      <div
+        className={cx(s.skin, s.tabPanel)}
+        role="tabpanel"
+        id={`${baseId}-p`}
+        aria-labelledby={current ? `${baseId}-t-${current.id}` : undefined}
+        style={flush ? { padding: 3 } : undefined}
+      >
         {current?.content}
       </div>
     </div>
@@ -75,7 +89,17 @@ export function Tabs({ tabs, value, onChange, className, style, flush }: TabsPro
 }
 
 // ---- GroupBox, Panel ------------------------------------------------------------------
-export function GroupBox({ title, children, className, style }: { title: ReactNode; children: ReactNode; className?: string; style?: CSSProperties }) {
+export function GroupBox({
+  title,
+  children,
+  className,
+  style,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
     <fieldset className={cx(s.skin, s.group, className)} style={style}>
       <legend>{title}</legend>
@@ -92,7 +116,17 @@ export interface PanelProps extends HTMLAttributes<HTMLDivElement> {
 
 export function Panel({ variant = 'raised', flush, className, children, ...rest }: PanelProps) {
   return (
-    <div className={cx(s.skin, s.panel, variant === 'sunken' && s.panelSunken, variant === 'field' && s.panelField, flush && s.panelFlush, className)} {...rest}>
+    <div
+      className={cx(
+        s.skin,
+        s.panel,
+        variant === 'sunken' && s.panelSunken,
+        variant === 'field' && s.panelField,
+        flush && s.panelFlush,
+        className,
+      )}
+      {...rest}
+    >
       {children}
     </div>
   );
@@ -102,8 +136,22 @@ export function Panel({ variant = 'raised', flush, className, children, ...rest 
 export type BadgeTone = 'warn' | 'danger' | 'info' | 'ok' | 'muted';
 
 /** Label in square brackets, for example [IN HÖRWEITE – POTENZIELLER LAUSCHER], VANISHED, SNEAKING. */
-export function Badge({ tone = 'warn', brackets, children }: { tone?: BadgeTone; brackets?: boolean; children: ReactNode }) {
-  const toneClass = { warn: undefined, danger: s.badgeDanger, info: s.badgeInfo, ok: s.badgeOk, muted: s.badgeMuted }[tone];
+export function Badge({
+  tone = 'warn',
+  brackets,
+  children,
+}: {
+  tone?: BadgeTone;
+  brackets?: boolean;
+  children: ReactNode;
+}) {
+  const toneClass = {
+    warn: undefined,
+    danger: s.badgeDanger,
+    info: s.badgeInfo,
+    ok: s.badgeOk,
+    muted: s.badgeMuted,
+  }[tone];
   return (
     <span className={cx(s.badge, toneClass)}>
       {brackets ? '[' : null}
@@ -124,7 +172,17 @@ export function ConsoleBlock({ children, className, style, ...rest }: HTMLAttrib
 export const consoleDim = s.consoleDim;
 
 // ---- Tooltip ---------------------------------------------------------------------------------
-export function Tooltip({ text, children, below, alignRight }: { text: string; children: ReactNode; below?: boolean; alignRight?: boolean }) {
+export function Tooltip({
+  text,
+  children,
+  below,
+  alignRight,
+}: {
+  text: string;
+  children: ReactNode;
+  below?: boolean;
+  alignRight?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const id = useId();
@@ -137,7 +195,14 @@ export function Tooltip({ text, children, below, alignRight }: { text: string; c
     setOpen(false);
   };
   return (
-    <span className={s.tipAnchor} onPointerEnter={show} onPointerLeave={hide} onFocus={() => setOpen(true)} onBlur={hide} aria-describedby={open ? id : undefined}>
+    <span
+      className={s.tipAnchor}
+      onPointerEnter={show}
+      onPointerLeave={hide}
+      onFocus={() => setOpen(true)}
+      onBlur={hide}
+      aria-describedby={open ? id : undefined}
+    >
       {children}
       {open ? (
         <span role="tooltip" id={id} className={cx(s.tip, below && s.tipBelow, alignRight && s.tipLeft)}>
@@ -149,7 +214,19 @@ export function Tooltip({ text, children, below, alignRight }: { text: string; c
 }
 
 // ---- Balloon notification ----------------------------------------------------------------------
-export function Balloon({ title, icon, children, onClose, style }: { title: ReactNode; icon?: ReactNode; children: ReactNode; onClose?: () => void; style?: CSSProperties }) {
+export function Balloon({
+  title,
+  icon,
+  children,
+  onClose,
+  style,
+}: {
+  title: ReactNode;
+  icon?: ReactNode;
+  children: ReactNode;
+  onClose?: () => void;
+  style?: CSSProperties;
+}) {
   return (
     <div className={s.balloon} role="status" style={style}>
       <div className={s.balloonTitle}>
@@ -177,5 +254,12 @@ export function Toolbar({ children, className }: { children: ReactNode; classNam
 export const ToolbarSeparator = () => <span className={s.sep} aria-hidden="true" />;
 export const Divider = () => <hr className={s.hr} />;
 export function Led({ color, title }: { color?: string; title?: string }) {
-  return <span className={s.led} style={color ? ({ '--led': color } as CSSProperties) : undefined} title={title} aria-hidden={title ? undefined : true} />;
+  return (
+    <span
+      className={s.led}
+      style={color ? ({ '--led': color } as CSSProperties) : undefined}
+      title={title}
+      aria-hidden={title ? undefined : true}
+    />
+  );
 }

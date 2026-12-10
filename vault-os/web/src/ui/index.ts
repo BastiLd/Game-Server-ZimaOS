@@ -16,7 +16,22 @@ export {
   type ButtonProps,
   type SelectOption,
 } from './controls';
-export { Tabs, GroupBox, Panel, Badge, ConsoleBlock, consoleDim, Tooltip, Balloon, Toolbar, ToolbarSeparator, Divider, Led, type TabItem, type BadgeTone } from './containers';
+export {
+  Tabs,
+  GroupBox,
+  Panel,
+  Badge,
+  ConsoleBlock,
+  consoleDim,
+  Tooltip,
+  Balloon,
+  Toolbar,
+  ToolbarSeparator,
+  Divider,
+  Led,
+  type TabItem,
+  type BadgeTone,
+} from './containers';
 export { ListView, Table, TreeView, IconGrid, type Column, type TreeNode, type IconGridItem } from './data';
 export { Menu, MenuBar, ContextMenu, type MenuEntry } from './menus';
 export { Dialog, type DialogKind, type DialogButton } from './Dialog';

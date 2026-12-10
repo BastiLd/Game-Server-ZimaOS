@@ -1,6 +1,14 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { play } from '@/audio/engine';
 import { cx } from './cx';
@@ -34,7 +42,9 @@ export function Menu({ items, onClose, className, style, autoFocus = true, label
   const [cursor, setCursor] = useState(-1);
   const [sub, setSub] = useState<string | null>(null);
   const ref = useRef<HTMLUListElement>(null);
-  const actionable = items.map((item, i) => (!item.separator && !item.disabled ? i : -1)).filter((i) => i >= 0);
+  const actionable = items
+    .map((item, i) => (!item.separator && !item.disabled ? i : -1))
+    .filter((i) => i >= 0);
 
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
@@ -92,7 +102,15 @@ export function Menu({ items, onClose, className, style, autoFocus = true, label
   };
 
   return (
-    <ul ref={ref} className={cx(s.skin, s.menu, className)} style={style} role="menu" aria-label={label} tabIndex={-1} onKeyDown={onKey}>
+    <ul
+      ref={ref}
+      className={cx(s.skin, s.menu, className)}
+      style={style}
+      role="menu"
+      aria-label={label}
+      tabIndex={-1}
+      onKeyDown={onKey}
+    >
       {items.map((item, i) =>
         item.separator ? (
           <li key={item.id} role="separator" className={s.menuSep} />
@@ -251,7 +269,13 @@ export function ContextMenu({ x, y, items, onClose, label }: ContextMenuProps) {
       {host
         ? createPortal(
             <div ref={ref} onContextMenu={(e) => e.preventDefault()}>
-              <Menu items={items} onClose={onClose} label={label} className={s.menuFixed} style={{ left: pos.left, top: pos.top }} />
+              <Menu
+                items={items}
+                onClose={onClose}
+                label={label}
+                className={s.menuFixed}
+                style={{ left: pos.left, top: pos.top }}
+              />
             </div>,
             host,
           )

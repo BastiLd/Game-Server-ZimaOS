@@ -63,7 +63,14 @@ export interface Kit {
 
 export type Recipe = (k: Kit) => void;
 
-const blips = (k: Kit, freqs: number[], step: number, d: number, g: number, type: OscillatorType = 'square') => {
+const blips = (
+  k: Kit,
+  freqs: number[],
+  step: number,
+  d: number,
+  g: number,
+  type: OscillatorType = 'square',
+) => {
   freqs.forEach((f, i) => k.tone({ type, f, t: i * step, d, g }));
 };
 
@@ -119,12 +126,16 @@ export const RECIPES: Record<SoundId, Record<ThemeName, Recipe>> = {
     realistic: (k) => {
       // hard disk rattle: short noise bursts in an uneven rhythm, then the POST beep
       const steps = [0, 0.07, 0.11, 0.2, 0.26, 0.31, 0.43, 0.47, 0.58, 0.66, 0.71, 0.83, 0.9];
-      steps.forEach((t, i) => k.noise({ t, d: 0.035, g: 0.16 + (i % 3) * 0.04, filter: 'bandpass', f: 500 + (i % 4) * 260, q: 3 }));
+      steps.forEach((t, i) =>
+        k.noise({ t, d: 0.035, g: 0.16 + (i % 3) * 0.04, filter: 'bandpass', f: 500 + (i % 4) * 260, q: 3 }),
+      );
       k.noise({ d: 1.0, g: 0.05, filter: 'lowpass', f: 240 });
       k.tone({ type: 'square', f: 1000, t: 1.05, d: 0.12, g: 0.14 });
     },
     watercolor: (k) => {
-      [261.6, 329.6, 392].forEach((f, i) => k.tone({ type: 'sine', f, t: i * 0.22, d: 1.4 - i * 0.22, g: 0.16, a: 0.08 }));
+      [261.6, 329.6, 392].forEach((f, i) =>
+        k.tone({ type: 'sine', f, t: i * 0.22, d: 1.4 - i * 0.22, g: 0.16, a: 0.08 }),
+      );
     },
     pixel: (k) => blips(k, [523, 659, 784, 1046], 0.11, 0.1, 0.15),
   },
@@ -150,7 +161,8 @@ export const RECIPES: Record<SoundId, Record<ThemeName, Recipe>> = {
       k.tone({ type: 'triangle', f: 180, t: d - 0.02, d: 0.16, g: 0.2 });
       k.noise({ t: d - 0.02, d: 0.06, g: 0.2, filter: 'highpass', f: 3000 });
     },
-    watercolor: (k) => k.noise({ d: k.dur(0.7), g: 0.26, a: 0.12, filter: 'bandpass', f: 500, f2: 900, q: 0.8 }),
+    watercolor: (k) =>
+      k.noise({ d: k.dur(0.7), g: 0.26, a: 0.12, filter: 'bandpass', f: 500, f2: 900, q: 0.8 }),
     pixel: (k) => {
       const d = k.dur(0.7);
       const n = Math.max(3, Math.round(d / 0.09));
@@ -176,7 +188,8 @@ export const RECIPES: Record<SoundId, Record<ThemeName, Recipe>> = {
       const d = k.dur(0.2);
       k.noise({ d, g: 0.3, a: d * 0.3, filter: 'bandpass', f: 3000, f2: 6000, q: 0.9 });
     },
-    watercolor: (k) => k.noise({ d: k.dur(0.26), g: 0.2, a: 0.08, filter: 'bandpass', f: 1400, f2: 2400, q: 0.7 }),
+    watercolor: (k) =>
+      k.noise({ d: k.dur(0.26), g: 0.2, a: 0.08, filter: 'bandpass', f: 1400, f2: 2400, q: 0.7 }),
     pixel: (k) => blips(k, [988, 1175, 1319], 0.035, 0.03, 0.12),
   },
   stamp: {
@@ -249,7 +262,8 @@ export const RECIPES: Record<SoundId, Record<ThemeName, Recipe>> = {
       k.tone({ type: 'sine', f: 277, d: 1.0, g: 0.06, a: 0.01 });
     },
     pixel: (k) => {
-      for (let i = 0; i < 6; i += 1) k.tone({ type: 'square', f: i % 2 ? 660 : 880, t: i * 0.16, d: 0.12, g: 0.13 });
+      for (let i = 0; i < 6; i += 1)
+        k.tone({ type: 'square', f: i % 2 ? 660 : 880, t: i * 0.16, d: 0.12, g: 0.13 });
     },
   },
   // typing in consoles and text fields

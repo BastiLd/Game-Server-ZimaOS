@@ -49,24 +49,52 @@ html[data-fx='off']::after {
   animation: fx-crt 120ms steps(4, end) forwards;
 }
 @keyframes fx-crt {
-  0% { opacity: 0.85; transform: scaleY(1); }
-  25% { opacity: 0.15; }
-  50% { opacity: 0.6; transform: scaleY(0.98); }
-  75% { opacity: 0.1; }
-  100% { opacity: 0; transform: scaleY(1); }
+  0% {
+    opacity: 0.85;
+    transform: scaleY(1);
+  }
+  25% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.6;
+    transform: scaleY(0.98);
+  }
+  75% {
+    opacity: 0.1;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
 }
 
 /* 400 ms colour wash that sweeps across the screen */
 .theme-fx[data-kind='watercolor'] {
-  background: linear-gradient(105deg, transparent 0%, rgba(244, 166, 192, 0.9) 22%, rgba(157, 140, 240, 0.9) 45%, rgba(127, 214, 208, 0.9) 68%, transparent 90%);
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(244, 166, 192, 0.9) 22%,
+    rgba(157, 140, 240, 0.9) 45%,
+    rgba(127, 214, 208, 0.9) 68%,
+    transparent 90%
+  );
   background-size: 260% 100%;
   filter: blur(6px);
   animation: fx-wash 400ms ease-in-out forwards;
 }
 @keyframes fx-wash {
-  0% { background-position: 130% 0; opacity: 0.95; }
-  85% { opacity: 0.6; }
-  100% { background-position: -130% 0; opacity: 0; }
+  0% {
+    background-position: 130% 0;
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.6;
+  }
+  100% {
+    background-position: -130% 0;
+    opacity: 0;
+  }
 }
 
 /* 300 ms pixel dissolve in four hard steps */
@@ -75,9 +103,18 @@ html[data-fx='off']::after {
   animation: fx-dissolve 300ms steps(4, end) forwards;
 }
 @keyframes fx-dissolve {
-  0% { opacity: 1; background-size: 32px 32px; }
-  50% { opacity: 0.7; background-size: 16px 16px; }
-  100% { opacity: 0; background-size: 4px 4px; }
+  0% {
+    opacity: 1;
+    background-size: 32px 32px;
+  }
+  50% {
+    opacity: 0.7;
+    background-size: 16px 16px;
+  }
+  100% {
+    opacity: 0;
+    background-size: 4px 4px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -86,7 +123,9 @@ html[data-fx='off']::after {
   }
 }
 @keyframes fx-fade {
-  to { opacity: 0; }
+  to {
+    opacity: 0;
+  }
 }
 
 /* ---- keyframes used through theme variables (names must stay global) ------ */

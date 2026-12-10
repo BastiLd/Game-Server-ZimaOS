@@ -176,7 +176,8 @@ export const de = {
     icons: 'Symbole',
     iconsSmall: 'Klein (16 px)',
     soundsTitle: 'Sounds',
-    soundsHint: 'Der Ton startet nach dem ersten Klick oder Tastendruck. Jeder Knopf spielt das Rezept der gezeigten Darstellung.',
+    soundsHint:
+      'Der Ton startet nach dem ersten Klick oder Tastendruck. Jeder Knopf spielt das Rezept der gezeigten Darstellung.',
     measure: 'Spitzenwerte messen',
     measureResult: (max: string) => `Höchster Spitzenwert: ${max} (Grenze 1,0)`,
     cursors: 'Mauszeiger',
@@ -370,7 +371,8 @@ export const de = {
       reconnecting: 'Verbindung wird aufgebaut…',
       smallTitle: 'Bildschirm zu klein',
       smallMessage: `${OS_NAME} braucht mindestens ${MIN_VIEWPORT.width} × ${MIN_VIEWPORT.height} Bildpunkte.`,
-      smallDetail: (w: number, h: number) => `Aktuelle Größe: ${w} × ${h}. Bitte das Browserfenster vergrößern.`,
+      smallDetail: (w: number, h: number) =>
+        `Aktuelle Größe: ${w} × ${h}. Bitte das Browserfenster vergrößern.`,
       smallContinue: 'Trotzdem fortfahren',
     },
     frame: {

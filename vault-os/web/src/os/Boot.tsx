@@ -115,19 +115,34 @@ export function Boot({ onDone }: { onDone: () => void }) {
         <Icon name="start" size={128} />
         <h1 className={s.logoName}>{OS_NAME}</h1>
         <p className={s.logoLine}>{t.logoLine}</p>
-        <div className={s.logoBar}>{reduced ? <ProgressBar value={60} label={t.logoWait} width={260} /> : <ProgressBar label={t.logoWait} width={260} />}</div>
+        <div className={s.logoBar}>
+          {reduced ? (
+            <ProgressBar value={60} label={t.logoWait} width={260} />
+          ) : (
+            <ProgressBar label={t.logoWait} width={260} />
+          )}
+        </div>
         <p className={s.logoWait}>{t.logoWait}</p>
       </div>
     );
   }
 
-  const memory = reduced ? 640 : Math.min(640, Math.max(0, Math.floor(((elapsed - MEMORY_FROM) / (MEMORY_TO - MEMORY_FROM)) * 40) * 16));
+  const memory = reduced
+    ? 640
+    : Math.min(640, Math.max(0, Math.floor(((elapsed - MEMORY_FROM) / (MEMORY_TO - MEMORY_FROM)) * 40) * 16));
   return (
     <div className={cx(s.boot, s.bootBios)} data-screen="bios">
       {lines
         .filter((line) => reduced || elapsed >= line.at)
         .map((line) => (
-          <p key={line.text} className={cx(s.bootLine, line.tone === 'dim' && s.bootDim, line.tone === 'accent' && s.bootAccent)}>
+          <p
+            key={line.text}
+            className={cx(
+              s.bootLine,
+              line.tone === 'dim' && s.bootDim,
+              line.tone === 'accent' && s.bootAccent,
+            )}
+          >
             {line.text}
             {line.memory ? (
               <>

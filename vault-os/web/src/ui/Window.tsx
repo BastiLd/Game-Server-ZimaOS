@@ -84,9 +84,20 @@ export function Window({
       aria-modal={modal ? true : undefined}
       onPointerDownCapture={onPointerDownCapture}
     >
-      <div className={s.title} onPointerDown={onTitlePointerDown} onDoubleClick={dialog ? undefined : onMaximize}>
+      <div
+        className={s.title}
+        onPointerDown={onTitlePointerDown}
+        onDoubleClick={dialog ? undefined : onMaximize}
+      >
         {/* Pixel theme: system box on the left closes the window */}
-        <button type="button" className={s.sysBox} aria-label={t.close} onPointerDown={stop} onClick={onClose} tabIndex={-1}>
+        <button
+          type="button"
+          className={s.sysBox}
+          aria-label={t.close}
+          onPointerDown={stop}
+          onClick={onClose}
+          tabIndex={-1}
+        >
           <GlyphSysBox />
         </button>
         {icon ? <span className={s.titleIcon}>{icon}</span> : null}
@@ -96,26 +107,53 @@ export function Window({
         <span className={s.titleBtns} onPointerDown={stop} onDoubleClick={(e) => e.stopPropagation()}>
           {!dialog && onMinimize ? (
             <>
-              <button type="button" className={cx(s.skin, s.titleBtn)} aria-label={t.minimize} onClick={onMinimize}>
+              <button
+                type="button"
+                className={cx(s.skin, s.titleBtn)}
+                aria-label={t.minimize}
+                onClick={onMinimize}
+              >
                 <GlyphMin />
               </button>
-              <button type="button" className={s.arrowBtn} aria-label={t.minimize} onClick={onMinimize} tabIndex={-1}>
+              <button
+                type="button"
+                className={s.arrowBtn}
+                aria-label={t.minimize}
+                onClick={onMinimize}
+                tabIndex={-1}
+              >
                 <GlyphDown />
               </button>
             </>
           ) : null}
           {!dialog && onMaximize ? (
             <>
-              <button type="button" className={cx(s.skin, s.titleBtn)} aria-label={maximized ? t.restore : t.maximize} onClick={onMaximize}>
+              <button
+                type="button"
+                className={cx(s.skin, s.titleBtn)}
+                aria-label={maximized ? t.restore : t.maximize}
+                onClick={onMaximize}
+              >
                 {maximized ? <GlyphRestore /> : <GlyphMax />}
               </button>
-              <button type="button" className={s.arrowBtn} aria-label={maximized ? t.restore : t.maximize} onClick={onMaximize} tabIndex={-1}>
+              <button
+                type="button"
+                className={s.arrowBtn}
+                aria-label={maximized ? t.restore : t.maximize}
+                onClick={onMaximize}
+                tabIndex={-1}
+              >
                 <GlyphUp />
               </button>
             </>
           ) : null}
           {onClose ? (
-            <button type="button" className={cx(s.skin, s.titleBtn, s.titleBtnGap)} aria-label={t.close} onClick={onClose}>
+            <button
+              type="button"
+              className={cx(s.skin, s.titleBtn, s.titleBtnGap)}
+              aria-label={t.close}
+              onClick={onClose}
+            >
               <GlyphClose />
             </button>
           ) : null}
@@ -138,7 +176,9 @@ export function Window({
         </div>
       ) : null}
       {resizable && !maximized && onResizeStart
-        ? HANDLES.map(([dir, cls]) => <div key={dir} className={cx(s.handle, cls)} onPointerDown={(e) => onResizeStart(dir, e)} />)
+        ? HANDLES.map(([dir, cls]) => (
+            <div key={dir} className={cx(s.handle, cls)} onPointerDown={(e) => onResizeStart(dir, e)} />
+          ))
         : null}
     </section>
   );

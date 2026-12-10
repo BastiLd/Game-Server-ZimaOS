@@ -95,10 +95,14 @@ function realistic(name: IconName) {
       const light = REAL_LIGHT[fill];
       const dark = REAL_DARK[fill];
       const same = (dx: number, dy: number) => at(grid, x + dx, y + dy) === role;
-      if (light && !same(0, -1) && same(0, 1)) edges.push(<rect key={`lt${x}-${y}`} x={x * 2} y={y * 2} width={2} height={1} fill={light} />);
-      if (light && !same(-1, 0) && same(1, 0)) edges.push(<rect key={`ll${x}-${y}`} x={x * 2} y={y * 2} width={1} height={2} fill={light} />);
-      if (dark && !same(0, 1) && same(0, -1)) edges.push(<rect key={`db${x}-${y}`} x={x * 2} y={y * 2 + 1} width={2} height={1} fill={dark} />);
-      if (dark && !same(1, 0) && same(-1, 0)) edges.push(<rect key={`dr${x}-${y}`} x={x * 2 + 1} y={y * 2} width={1} height={2} fill={dark} />);
+      if (light && !same(0, -1) && same(0, 1))
+        edges.push(<rect key={`lt${x}-${y}`} x={x * 2} y={y * 2} width={2} height={1} fill={light} />);
+      if (light && !same(-1, 0) && same(1, 0))
+        edges.push(<rect key={`ll${x}-${y}`} x={x * 2} y={y * 2} width={1} height={2} fill={light} />);
+      if (dark && !same(0, 1) && same(0, -1))
+        edges.push(<rect key={`db${x}-${y}`} x={x * 2} y={y * 2 + 1} width={2} height={1} fill={dark} />);
+      if (dark && !same(1, 0) && same(-1, 0))
+        edges.push(<rect key={`dr${x}-${y}`} x={x * 2 + 1} y={y * 2} width={1} height={2} fill={dark} />);
     }
   });
   return (
@@ -114,7 +118,8 @@ function pixel(name: IconName) {
   const grid = parse(icon.rows);
   // At most four colours: black, white and the two of the icon. Roles are mapped in order of appearance.
   const order: string[] = [];
-  for (const line of grid) for (const role of line) if (!'.#w'.includes(role) && !order.includes(role)) order.push(role);
+  for (const line of grid)
+    for (const role of line) if (!'.#w'.includes(role) && !order.includes(role)) order.push(role);
   const color = (role: string) => {
     if (role === '#') return '#000000';
     if (role === 'w') return '#FFFFFF';
@@ -139,13 +144,26 @@ function watercolor(name: IconName) {
       {/* colour wash: slightly larger than the cells and shifted, so it runs over the ink line */}
       <g filter="url(#fx-wc-bleed)" transform="translate(0.9 0.7)" opacity={0.92}>
         {runs(grid, (role) => role !== '#').map((c) => (
-          <rect key={`${c.x}-${c.y}`} x={c.x * 2 - 0.4} y={c.y * 2 - 0.4} width={c.w * 2 + 0.8} height={2.8} fill={color(c.role)} />
+          <rect
+            key={`${c.x}-${c.y}`}
+            x={c.x * 2 - 0.4}
+            y={c.y * 2 - 0.4}
+            width={c.w * 2 + 0.8}
+            height={2.8}
+            fill={color(c.role)}
+          />
         ))}
       </g>
       {/* ink line: full cells so strokes connect; the filter rounds and wobbles them */}
       <g filter="url(#fx-wc-ink)" fill={WATER['#']}>
         {runs(grid, (role) => role === '#').map((c) => (
-          <rect key={`${c.x}-${c.y}`} x={c.x * 2 + 0.15} y={c.y * 2 + 0.15} width={c.w * 2 - 0.3} height={1.7} />
+          <rect
+            key={`${c.x}-${c.y}`}
+            x={c.x * 2 + 0.15}
+            y={c.y * 2 + 0.15}
+            width={c.w * 2 - 0.3}
+            height={1.7}
+          />
         ))}
       </g>
     </g>

@@ -69,14 +69,27 @@ export function Login({ onSuccess, onCancel }: { onSuccess: () => void; onCancel
       setAttempts(left);
       setShake((value) => value + 1);
       play('loginFail');
-      await showMessage({ kind: 'error', title: t.failTitle, message: t.failMessage, detail: left > 0 ? t.attempts(left) : t.locked(LOCK_SECONDS), shake: true, silent: true });
+      await showMessage({
+        kind: 'error',
+        title: t.failTitle,
+        message: t.failMessage,
+        detail: left > 0 ? t.attempts(left) : t.locked(LOCK_SECONDS),
+        shake: true,
+        silent: true,
+      });
       if (left <= 0) setLockedFor(LOCK_SECONDS);
       return;
     }
     if (joined.length < 6 || joined === '000000') {
       setShake((value) => value + 1);
       play('loginFail');
-      await showMessage({ kind: 'error', title: t.failTitle, message: t.codeInvalid, shake: true, silent: true });
+      await showMessage({
+        kind: 'error',
+        title: t.failTitle,
+        message: t.codeInvalid,
+        shake: true,
+        silent: true,
+      });
       cells.current[0]?.focus();
       return;
     }
@@ -92,7 +105,14 @@ export function Login({ onSuccess, onCancel }: { onSuccess: () => void; onCancel
         <p className={s.loginBanner} role="note">
           <Icon name="lockdown" size={16} /> {t.banner}
         </p>
-        <Window title={t.title} icon={<Icon name="key" size={16} />} dialog role="dialog" scroll={false} status={[locked ? t.locked(lockedFor) : t.lastLogin]}>
+        <Window
+          title={t.title}
+          icon={<Icon name="key" size={16} />}
+          dialog
+          role="dialog"
+          scroll={false}
+          status={[locked ? t.locked(lockedFor) : t.lastLogin]}
+        >
           <form className={s.loginForm} onSubmit={submit} noValidate>
             <div className={s.loginLogo}>
               <Icon name="start" size={64} />
@@ -100,16 +120,29 @@ export function Login({ onSuccess, onCancel }: { onSuccess: () => void; onCancel
             <div className={s.loginFields}>
               <label className={s.loginRow}>
                 <span>{t.user}</span>
-                <TextField block value={user} onChange={setUser} autoComplete="off" spellCheck={false} disabled={busy} data-login="user" />
+                <TextField
+                  block
+                  value={user}
+                  onChange={setUser}
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={busy}
+                  data-login="user"
+                />
               </label>
               <label className={s.loginRow}>
                 <span>{t.password}</span>
-                <PasswordField block value={password} onChange={setPassword} disabled={busy} autoFocus data-login="password" />
+                <PasswordField
+                  block
+                  value={password}
+                  onChange={setPassword}
+                  disabled={busy}
+                  autoFocus
+                  data-login="password"
+                />
               </label>
               <div className={s.loginCodeRow}>
-                <span id="login-code-label">
-                  {t.code}
-                </span>
+                <span id="login-code-label">{t.code}</span>
                 <span className={s.loginCode} role="group" aria-labelledby="login-code-label">
                   {code.map((digit, i) => (
                     <input

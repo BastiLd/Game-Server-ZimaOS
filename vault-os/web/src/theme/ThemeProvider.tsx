@@ -14,7 +14,15 @@ export function useTheme(): ThemeName {
 }
 
 /** Gives a subtree its own theme (used by the comparison on /styleguide). */
-export function ThemeScope({ theme, children, className }: { theme: ThemeName; children: ReactNode; className?: string }) {
+export function ThemeScope({
+  theme,
+  children,
+  className,
+}: {
+  theme: ThemeName;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <ScopeContext.Provider value={theme}>
       <div data-theme={theme} className={className}>
@@ -30,23 +38,53 @@ function FilterDefs() {
     <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute' }}>
       <defs>
         <filter id="fx-wc-rough" x="-5%" y="-5%" width="110%" height="110%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="88492" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G" />
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.035"
+            numOctaves="2"
+            seed="88492"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="4"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
         </filter>
         <filter id="fx-wc-rough-strong" x="-8%" y="-8%" width="116%" height="116%">
           <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="4912" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="8"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
         </filter>
         <filter id="fx-wc-ink" x="-10%" y="-10%" width="120%" height="120%" colorInterpolationFilters="sRGB">
           {/* blur + alpha threshold turns the pixel staircase into a rounded pen stroke */}
           <feGaussianBlur in="SourceGraphic" stdDeviation="0.55" result="soft" />
-          <feColorMatrix in="soft" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 7 -2.6" result="round" />
+          <feColorMatrix
+            in="soft"
+            type="matrix"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 7 -2.6"
+            result="round"
+          />
           <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="7" result="noise" />
           <feDisplacementMap in="round" in2="noise" scale="1.3" xChannelSelector="R" yChannelSelector="G" />
         </filter>
         <filter id="fx-wc-bleed" x="-20%" y="-20%" width="140%" height="140%">
           <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="21" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G" result="d" />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="3.2"
+            xChannelSelector="R"
+            yChannelSelector="G"
+            result="d"
+          />
           <feGaussianBlur in="d" stdDeviation="0.55" />
         </filter>
       </defs>
