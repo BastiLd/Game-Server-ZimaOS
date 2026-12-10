@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { DEFAULT_THEME, OS_NAME, SERVER_NAME } from '@/config/brand';
 import '@/theme/fonts.css';
+import '@/theme/tokens.css';
+import '@/theme/effects.css';
 import './globals.css';
+import { Providers } from './providers';
 
 export const metadata: Metadata = {
   title: `${OS_NAME} – ${SERVER_NAME}`,
@@ -22,7 +25,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

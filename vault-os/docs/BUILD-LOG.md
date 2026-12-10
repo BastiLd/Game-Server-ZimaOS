@@ -8,7 +8,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | Etappe | Titel | Inhalt | Status |
 | --- | --- | --- | --- |
 | 0 | Fundament | Repo, Next.js, Playwright, Vitest, BUILD-LOG, CREDITS, Marke, Schriften | fertig |
-| 1 | Design-System, Themes, Sound | Abschnitte 6 und 7, `/styleguide` | offen |
+| 1 | Design-System, Themes, Sound | Abschnitte 6 und 7, `/styleguide` | fertig |
 | 2 | OS-Hülle | Boot, Login, Sicherheitsdialoge, Desktop, Taskleiste, Fenster-Manager, Registry (9.1 bis 9.7) | offen |
 | 3 | Daten und P0-Fenster in 2D | Abschnitt 5, MockProvider, 9.9 bis 9.12 | offen |
 | 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | offen |
@@ -85,3 +85,62 @@ Geprüft:         `npm run typecheck`, `npm run lint`, `npm run build` ohne Fehl
 Credits:         verbraucht 0, Rest 50
 Screenshots:     siehe docs/screenshots/INDEX.md
 Commit:          siehe `git log --grep "Etappe 0"`
+
+## Etappe 1: Design-System, Themes und Sound
+Status:          fertig                          Datum: 2026-12-10
+Fertig:          Theme-Engine (`theme/tokens.css`, `effects.css`, `store.ts`, `ThemeProvider.tsx`):
+                 alle Farben, Kanten, Schriften, Radien, Zeiten, Cursor und Bildschirmeffekte als
+                 CSS-Variablen je `[data-theme]`; Wechsel live ohne Neuladen mit eigenem Übergang
+                 je Theme (CRT-Flackern 120 ms, Auswaschen 400 ms, Auflösen 300 ms); Speicherung
+                 in `localStorage` (`vaultos.theme`), `?theme=` als Startwert; `ThemeScope` für
+                 Teilbäume mit eigenem Theme. Komponenten in `src/ui/`: Window (Titel, Menüleiste,
+                 Werkzeugleiste, Statusleiste, acht Griffe), Dialog (Hinweis, Warnung, Fehler,
+                 Frage), Button, Checkbox, Radio, TextField, PasswordField, TextArea,
+                 NumberStepper, TimeField, Select, Slider, ProgressBar, Tabs, GroupBox, Panel,
+                 Badge, ConsoleBlock, Tooltip, Balloon, Toolbar, Divider, Led, ListView (sortierbar),
+                 Table, TreeView, IconGrid, Menu, MenuBar, ContextMenu. 38 eigene Icons aus
+                 16×16-Rastern (`ui/icons/art.ts`) in drei Zeichenweisen. Sound-Engine
+                 (`audio/engine.ts`, `audio/recipes.ts`): 20 Klänge mal 3 Themes, rein synthetisch
+                 über Web Audio, Begrenzer, höchstens 8 Stimmen, Lautstärke und Stumm gespeichert.
+                 Route `/styleguide` mit den Ansichten Alles, Vergleich (drei Themes nebeneinander)
+                 und Icons; alle Klänge einzeln abspielbar.
+Offen:           nichts aus Etappe 1. `notAvailable(featureName)` und die Systemdialoge als
+                 Dienst kommen wie geplant mit der OS-Hülle in Etappe 2 (der Dialog selbst und
+                 die Texte in `i18n/de.ts` sind fertig).
+Entscheidungen:  1. **Jersey 15 statt Pixelify Sans** als Oberflächenschrift im Theme Realistisch.
+                 Pixelify Sans war in 13 bis 15 px schlecht lesbar (das „Z" las sich als „8").
+                 Nach einem Vergleich mehrerer OFL-Pixelschriften fiel die Wahl auf Jersey 15
+                 in 15 px. Die übrigen Schriften bleiben wie im Bauplan.
+                 2. **Schriftgrößen:** Realistisch 15 px, Aquarell 16 px (Titel 22 px), Pixel
+                 Text 18 px (VT323), Titel und Buttons 14 px. Nichts unter 12 px, im Theme Pixel
+                 nichts unter 14 px.
+                 3. **Haut auf `::before`.** Hintergrund, Kanten und der Zitterfilter des
+                 Aquarell-Themes liegen auf einem Pseudo-Element (`.skin::before`), damit der
+                 Filter nie Text verzerrt. Komponenten enthalten keine theme-spezifischen
+                 Selektoren, alles läuft über Variablen.
+                 4. **Icons** sind als Zeichenraster im Code hinterlegt und werden je Theme
+                 anders gezeichnet: Realistisch mit Pixelkante in 16 Farben, Aquarell mit
+                 verlaufender Füllung und Tuschelinie, Pixel mit höchstens vier Farben.
+                 5. **Eigene Kontrastprüfung** (`npm run check:styleguide`): axe kann Hintergründe
+                 auf Pseudo-Elementen nicht bewerten, deshalb rechnet das Skript den Kontrast
+                 selbst (Text gegen Fläche des Elements oder dessen `::before`). Ausgenommen
+                 sind gesperrte Bedienelemente, gedämpfte Zeilen und die Titelzeile inaktiver
+                 Fenster (2,9:1, bewusst wie im Vorbild ausgegraut; WCAG nimmt inaktive
+                 Bedienelemente aus).
+                 6. **Theme-Wechsel und Scrollposition:** geprüft per Skript. Eingaben bleiben
+                 erhalten, es gibt keine Navigation. Die Scrollposition bleibt am selben Inhalt
+                 (der Browser gleicht die andere Zeilenhöhe per Scroll-Anker aus, 640 px werden
+                 zu 665 bzw. 683 px und zurück zu 640 px).
+                 7. **Rollbalken** sind je Theme gestaltet, in Headless-Screenshots aber nur
+                 sichtbar, wenn Inhalt überläuft; sie werden in Etappe 2 in echten Fenstern
+                 gegengeprüft.
+                 8. Neue Entwicklungsabhängigkeit `@axe-core/playwright` (unter 5 MB).
+Geprüft:         `npm run typecheck`, `npm run lint`, `npm run build`, `npm test` ohne Fehler;
+                 `npm run shoot` für `/styleguide`, `?view=icons`, `?view=compare` ohne Funde;
+                 `npm run check:styleguide`: Kontrast in drei Themes in Ordnung (je 229
+                 Textstellen), Schriftgrößen in Ordnung, 20 Klänge je Theme abgespielt,
+                 60 Rezepte, höchster Pegel 0,54 (keine Übersteuerung). Alle Bilder angesehen
+                 und mit Abschnitt 6 verglichen.
+Credits:         verbraucht 0, Rest 50
+Screenshots:     siehe docs/screenshots/INDEX.md
+Commit:          siehe `git log --grep "Etappe 1"`

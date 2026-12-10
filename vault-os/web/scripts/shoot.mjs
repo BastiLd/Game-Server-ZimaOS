@@ -141,12 +141,13 @@ async function main() {
       });
 
       const url = new URL(args.route, args.base).href;
-      await page.goto(url, { waitUntil: 'load' });
+      // networkidle: the page is hydrated before anything is measured or pictured
+      await page.goto(url, { waitUntil: 'networkidle' });
       await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
       await page.evaluate(() => document.fonts.ready);
       const shot = async (suffix = '') => {
         const file = path.join(OUT_DIR, `${args.name}${suffix ? `-${suffix}` : ''}-${theme}.png`);
-        await page.screenshot({ path: file, fullPage: Boolean(args.full) });
+        await page.screenshot({ path: file, fullPage: Boolean(args.full), caret: 'initial' });
         console.log(`[shoot] ${path.relative(path.resolve(WEB_ROOT, '..'), file)}`);
       };
       if (args.waitFor) await page.waitForSelector(String(args.waitFor), { timeout: 20000 });

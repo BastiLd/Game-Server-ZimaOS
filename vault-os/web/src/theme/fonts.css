@@ -1,7 +1,6 @@
 /* All fonts are OFL and bundled locally through @fontsource (PLAN 3 and 6).
    Only the latin subset and the weights in use are loaded. */
-@import '@fontsource/pixelify-sans/latin-400.css';
-@import '@fontsource/pixelify-sans/latin-700.css';
+@import '@fontsource/jersey-15/latin-400.css';
 @import '@fontsource/patrick-hand/latin-400.css';
 @import '@fontsource/caveat/latin-400.css';
 @import '@fontsource/caveat/latin-700.css';

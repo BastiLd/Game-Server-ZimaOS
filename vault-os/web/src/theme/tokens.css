@@ -1,0 +1,376 @@
+/* Theme tokens (PLAN 6). Components read variables only; a theme never changes
+   the structure of a component. The tokens are bound to [data-theme], not to
+   :root, so a subtree can carry its own theme (used by /styleguide). */
+
+[data-theme='realistic'] {
+  --c-desktop: #008080;
+  --c-face: #c0c0c0;
+  --c-face-hover: #cacaca;
+  --c-text: #000000;
+  --c-text-dim: #3a3a3a;
+  --c-text-disabled: #808080;
+  --c-text-disabled-shadow: #ffffff;
+  --c-field: #ffffff;
+  --c-field-text: #000000;
+  --c-select-bg: #000080;
+  --c-select-text: #ffffff;
+  --c-title-active: #000080;
+  --c-title-inactive: #808080;
+  --c-title-text: #ffffff;
+  --c-title-text-inactive: #dcdcdc;
+  --c-error: #aa0000;
+  --c-on-error: #ffffff;
+  --c-warn: #b8860b;
+  --c-ok: #006400;
+  --c-info: #000080;
+  --c-link: #0000a8;
+  --c-border: #000000;
+  --c-line: #808080;
+  --c-console-bg: #000000;
+  --c-console-text: #33e05a;
+  --c-console-dim: #9a9a9a;
+  --c-paper: #f3ead2;
+  --c-paper-text: #1c1a16;
+  --c-tooltip-bg: #ffffe1;
+  --c-tooltip-text: #000000;
+  --c-progress: #000080;
+  --c-accent-1: #000080;
+  --c-accent-2: #008080;
+  --c-accent-3: #800080;
+  --c-accent-4: #808000;
+  --c-badge-bg: #ffff00;
+  --c-badge-text: #000000;
+
+  --skin-bg: var(--c-face);
+  --title-bg: var(--c-title-active);
+  --title-bg-inactive: var(--c-title-inactive);
+  --bevel-raised: inset -1px -1px 0 #000000, inset 1px 1px 0 #ffffff, inset -2px -2px 0 #808080, inset 2px 2px 0 #dfdfdf;
+  --bevel-pressed: inset 1px 1px 0 #000000, inset -1px -1px 0 #ffffff, inset 2px 2px 0 #808080, inset -2px -2px 0 #dfdfdf;
+  --bevel-sunken: inset 1px 1px 0 #808080, inset -1px -1px 0 #ffffff, inset 2px 2px 0 #000000, inset -2px -2px 0 #dfdfdf;
+  --bevel-thin-raised: inset -1px -1px 0 #808080, inset 1px 1px 0 #ffffff;
+  --bevel-thin-sunken: inset 1px 1px 0 #808080, inset -1px -1px 0 #ffffff;
+  --bevel-window: inset -1px -1px 0 #000000, inset 1px 1px 0 #dfdfdf, inset -2px -2px 0 #808080, inset 2px 2px 0 #ffffff;
+  --bevel-default: 0 0 0 1px #000000;
+  --bevel-group: inset 0 0 0 1px #ffffff, 0 0 0 1px #808080;
+  --win-shadow-bg: #000000;
+  --win-shadow-offset: 1px;
+  --win-shadow-filter: none;
+  --win-shadow-opacity: 1;
+  --print-offset: none;
+  --radius: 0px;
+  --pad-frame: 3px;
+  --title-h: 20px;
+  --ctl-h: 23px;
+  --gap: 8px;
+
+  --font-ui: 'Jersey 15', 'Trebuchet MS', sans-serif;
+  --font-title: 'Jersey 15', 'Trebuchet MS', sans-serif;
+  --font-button: 'Jersey 15', 'Trebuchet MS', sans-serif;
+  --font-doc: 'Special Elite', 'Courier Prime', monospace;
+  --font-mono: 'VT323', 'Courier Prime', monospace;
+  --font-note: 'Reenie Beanie', cursive;
+  --fs-ui: 15px;
+  --fs-small: 15px;
+  --fs-title: 15px;
+  --fs-button: 15px;
+  --fs-mono: 17px;
+  --fs-doc: 14px;
+  --fw-title: 400;
+  --lh: 1.2;
+  --smoothing: none;
+  --text-case-title: none;
+
+  --dur-fast: 80ms;
+  --dur: 120ms;
+  --ease: linear;
+  --fx-rough: none;
+  --fx-rough-strong: none;
+  --img-rendering: pixelated;
+  --focus-outline: 1px dotted #000000;
+  --focus-offset: -4px;
+  --focus-outline-field: 1px dotted #000000;
+  --d-title-buttons: inline-flex;
+  --d-title-sysbox: none;
+  --d-title-arrows: none;
+  --dither: none;
+  --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='24'%3E%3Cpath d='M1.5 1.5v16l4-3.6 3 6.6 2.6-1.2-3-6.4h5.4z' fill='%23fff' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 1 1, default;
+  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='24'%3E%3Cpath d='M7.5 1.5h3v9l2-.5h2l1 1.5h2l1 1.5h1.5v6l-2 3.5h-9l-5-7 1-2.5 3.5 1.5z' fill='%23fff' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E") 8 1, pointer;
+  --cursor-wait: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='24'%3E%3Cpath d='M2 1.5h14v3l-5 7.5 5 7.5v3H2v-3l5-7.5-5-7.5z' fill='%23fff' stroke='%23000'/%3E%3Cpath d='M5 5h8l-4 5zM9 14l4 5H5z' fill='%23000'/%3E%3C/svg%3E") 9 12, wait;
+}
+
+[data-theme='watercolor'] {
+  --c-desktop: #bfe9e4;
+  --c-face: #f6f0e4;
+  --c-face-hover: #fbf4dc;
+  --c-text: #2b2540;
+  --c-text-dim: #4a4366;
+  --c-text-disabled: #7d7790;
+  --c-text-disabled-shadow: transparent;
+  --c-field: #fffdf7;
+  --c-field-text: #2b2540;
+  --c-select-bg: #9d8cf0;
+  --c-select-text: #1d1830;
+  --c-title-active: #9d8cf0;
+  --c-title-inactive: #d9d2c2;
+  --c-title-text: #1d1830;
+  --c-title-text-inactive: #4a4366;
+  --c-error: #e5604d;
+  --c-on-error: #1d1830;
+  --c-warn: #b47a00;
+  --c-ok: #1f7a5c;
+  --c-info: #5b49c9;
+  --c-link: #5b49c9;
+  --c-border: #2b2540;
+  --c-line: #8f88a8;
+  --c-console-bg: #2b2540;
+  --c-console-text: #f6f0e4;
+  --c-console-dim: #c7bfe0;
+  --c-paper: #fbf6ea;
+  --c-paper-text: #2b2540;
+  --c-tooltip-bg: #f7de87;
+  --c-tooltip-text: #1d1830;
+  --c-progress: #7fd6d0;
+  --c-accent-1: #f4a6c0;
+  --c-accent-2: #7fd6d0;
+  --c-accent-3: #9d8cf0;
+  --c-accent-4: #f7de87;
+  --c-badge-bg: #f7de87;
+  --c-badge-text: #1d1830;
+
+  --skin-bg: radial-gradient(120% 90% at 12% 8%, #fffaf0 0%, transparent 60%), radial-gradient(90% 80% at 92% 96%, #efe3d2 0%, transparent 55%), var(--c-face);
+  --title-bg: radial-gradient(60% 180% at 8% 40%, #b9abf7 0%, transparent 70%), radial-gradient(50% 200% at 85% 60%, #f4a6c0 0%, transparent 75%), #9d8cf0;
+  --title-bg-inactive: radial-gradient(60% 180% at 20% 40%, #e8e1d1 0%, transparent 70%), #d9d2c2;
+  --bevel-raised: inset 0 0 0 1.5px #2b2540, 2.5px 2px 0 rgba(244, 166, 192, 0.85), -2px -1.5px 0 rgba(127, 214, 208, 0.85);
+  --bevel-pressed: inset 0 0 0 2px #2b2540, inset 3px 3px 0 rgba(157, 140, 240, 0.45), 1px 1px 0 rgba(244, 166, 192, 0.85);
+  --bevel-sunken: inset 0 0 0 1.5px #2b2540, inset 3px 3px 5px rgba(43, 37, 64, 0.12);
+  --bevel-thin-raised: inset 0 0 0 1px #2b2540;
+  --bevel-thin-sunken: inset 0 0 0 1px #2b2540, inset 2px 2px 3px rgba(43, 37, 64, 0.12);
+  --bevel-window: inset 0 0 0 2px #2b2540, 3px 2.5px 0 rgba(244, 166, 192, 0.9), -2.5px -2px 0 rgba(127, 214, 208, 0.9);
+  --bevel-default: 0 0 0 2px #2b2540;
+  --bevel-group: inset 0 0 0 1.5px #2b2540;
+  --win-shadow-bg: radial-gradient(closest-side, rgba(157, 140, 240, 0.55), transparent), radial-gradient(closest-side at 70% 60%, rgba(244, 166, 192, 0.5), transparent);
+  --win-shadow-offset: 14px;
+  --win-shadow-filter: blur(10px);
+  --win-shadow-opacity: 0.9;
+  --radius: 7px;
+  --pad-frame: 5px;
+  --title-h: 28px;
+  --ctl-h: 30px;
+  --gap: 10px;
+
+  --font-ui: 'Patrick Hand', 'Comic Neue', cursive;
+  --font-title: 'Caveat', 'Patrick Hand', cursive;
+  --font-button: 'Patrick Hand', cursive;
+  --font-doc: 'Special Elite', 'Courier Prime', monospace;
+  --font-mono: 'Courier Prime', monospace;
+  --font-note: 'Reenie Beanie', cursive;
+  --fs-ui: 16px;
+  --fs-small: 15px;
+  --fs-title: 22px;
+  --fs-button: 16px;
+  --fs-mono: 15px;
+  --fs-doc: 15px;
+  --fw-title: 700;
+  --lh: 1.25;
+  --smoothing: auto;
+  --text-case-title: none;
+
+  --dur-fast: 250ms;
+  --dur: 400ms;
+  --ease: ease-in-out;
+  --fx-rough: url(#fx-wc-rough);
+  --fx-rough-strong: url(#fx-wc-rough-strong);
+  --img-rendering: auto;
+  --focus-outline: 2px dashed #5b49c9;
+  --focus-offset: 2px;
+  --focus-outline-field: 2px dashed #5b49c9;
+  --d-title-buttons: inline-flex;
+  --d-title-sysbox: none;
+  --d-title-arrows: none;
+  --dither: none;
+  --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='28'%3E%3Cpath d='M2 2c5 3 12 6 17 8-3 1-5 2-7 3l7 9-3 3-8-9c-2 2-3 4-4 6-1-7-1-13-2-20z' fill='%239d8cf0' stroke='%232b2540' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M4 5c3 2 7 4 10 5' stroke='%23f4a6c0' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") 2 2, default;
+  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='28'%3E%3Cpath d='M9 2c2-1 4 0 4 2v8c3-1 8 0 10 3 1 3 0 7-2 10H11c-3-3-6-6-8-9 1-2 3-2 5 0V4c0-1 0-2 1-2z' fill='%23f7de87' stroke='%232b2540' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 10 2, pointer;
+  --cursor-wait: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26'%3E%3Cpath d='M4 2h16c0 6-3 8-6 11 3 3 6 5 6 11H4c0-6 3-8 6-11-3-3-6-5-6-11z' fill='%237fd6d0' stroke='%232b2540' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 12 13, wait;
+}
+
+[data-theme='pixel'] {
+  --c-desktop: #0000aa;
+  --c-face: #aaaaaa;
+  --c-face-hover: #ffffff;
+  --c-text: #000000;
+  --c-text-dim: #000000;
+  --c-text-disabled: #555555;
+  --c-text-disabled-shadow: transparent;
+  --c-field: #ffffff;
+  --c-field-text: #000000;
+  --c-select-bg: #0000aa;
+  --c-select-text: #ffffff;
+  --c-title-active: #0000aa;
+  --c-title-inactive: #555555;
+  --c-title-text: #ffffff;
+  --c-title-text-inactive: #ffffff;
+  --c-error: #aa0000;
+  --c-on-error: #ffffff;
+  --c-warn: #aa5500;
+  --c-ok: #005500;
+  --c-info: #0000aa;
+  --c-link: #0000aa;
+  --c-border: #000000;
+  --c-line: #000000;
+  --c-console-bg: #000000;
+  --c-console-text: #55ff55;
+  --c-console-dim: #aaaaaa;
+  --c-paper: #ffffff;
+  --c-paper-text: #000000;
+  --c-tooltip-bg: #ffff55;
+  --c-tooltip-text: #000000;
+  --c-progress: #0000aa;
+  --c-accent-1: #aa00aa;
+  --c-accent-2: #00aaaa;
+  --c-accent-3: #5555ff;
+  --c-accent-4: #ffff55;
+  --c-badge-bg: #ffff55;
+  --c-badge-text: #000000;
+
+  --skin-bg: var(--c-face);
+  --title-bg: var(--c-title-active);
+  --title-bg-inactive: var(--c-title-inactive);
+  --bevel-raised: inset 0 0 0 2px #000000, inset 4px 4px 0 #ffffff;
+  --bevel-pressed: inset 0 0 0 2px #000000, inset 4px 4px 0 #555555;
+  --bevel-sunken: inset 0 0 0 2px #000000;
+  --bevel-thin-raised: inset 0 0 0 2px #000000;
+  --bevel-thin-sunken: inset 0 0 0 2px #000000;
+  --bevel-window: inset 0 0 0 2px #000000, inset 0 0 0 4px #ffffff, inset 0 0 0 6px #000000;
+  --bevel-default: 0 0 0 2px #000000, 0 0 0 4px #ffffff;
+  --bevel-group: inset 0 0 0 2px #000000;
+  --win-shadow-bg: repeating-conic-gradient(#000000 0% 25%, transparent 0% 50%) 0 0 / 4px 4px;
+  --win-shadow-offset: 8px;
+  --win-shadow-filter: none;
+  --win-shadow-opacity: 1;
+  --radius: 0px;
+  --pad-frame: 6px;
+  --title-h: 28px;
+  --ctl-h: 30px;
+  --gap: 8px;
+
+  --font-ui: 'VT323', 'Courier Prime', monospace;
+  --font-title: 'Press Start 2P', 'VT323', monospace;
+  --font-button: 'Silkscreen', 'VT323', monospace;
+  --font-doc: 'VT323', monospace;
+  --font-mono: 'VT323', monospace;
+  --font-note: 'VT323', monospace;
+  --fs-ui: 18px;
+  --fs-small: 16px;
+  --fs-title: 14px;
+  --fs-button: 14px;
+  --fs-mono: 18px;
+  --fs-doc: 18px;
+  --fw-title: 400;
+  --lh: 1.1;
+  --smoothing: none;
+  --text-case-title: uppercase;
+
+  --dur-fast: 120ms;
+  --dur: 240ms;
+  --ease: steps(3, end);
+  --fx-rough: none;
+  --fx-rough-strong: none;
+  --img-rendering: pixelated;
+  --focus-outline: 2px solid #ffff55;
+  --focus-offset: -6px;
+  --focus-outline-field: 2px solid #0000aa;
+  --d-title-buttons: none;
+  --d-title-sysbox: inline-flex;
+  --d-title-arrows: inline-flex;
+  --dither: repeating-conic-gradient(#000000 0% 25%, transparent 0% 50%) 0 0 / 4px 4px;
+  --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='26' shape-rendering='crispEdges'%3E%3Cpath d='M2 2h2v2h2v2h2v2h2v2h2v2h2v2h2v2h-6v2h2v4h-2v2h-4v-2h-2v-4h-2v2h-2z' fill='%23fff'/%3E%3Cpath d='M0 0h2v22H0zM2 2h2v2H2zM4 4h2v2H4zM6 6h2v2H6zM8 8h2v2H8zM10 10h2v2h-2zM12 12h2v2h-2zM14 14h2v2h-2zM10 16h6v2h-6zM2 18h2v2H2zM4 16h2v2H4zM6 18h2v4H6zM12 18h2v4h-2zM8 22h4v2H8z' fill='%23000'/%3E%3C/svg%3E") 0 0, default;
+  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M6 0h6v10h8v12H4v-6H0v-4h6z' fill='%23000'/%3E%3Cpath d='M8 2h2v10h8v8H6v-6H2v-0h6z' fill='%23fff'/%3E%3C/svg%3E") 8 0, pointer;
+  --cursor-wait: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h20v4h-2v4h-2v2h-2v4h2v2h2v4h2v4H0v-4h2v-4h2v-2h2v-4H4V8H2V4H0z' fill='%23000'/%3E%3Cpath d='M4 2h12v2H4zM8 10h4v4H8zM4 20h12v2H4z' fill='%23ffff55'/%3E%3C/svg%3E") 10 12, wait;
+}
+
+/* ---- base element styles, shared by all themes --------------------------- */
+html {
+  background: var(--c-desktop);
+  color: var(--c-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  line-height: var(--lh);
+  -webkit-font-smoothing: var(--smoothing);
+  font-smooth: never;
+  cursor: var(--cursor-default);
+  scrollbar-color: auto;
+}
+
+body {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+[data-theme] {
+  color: var(--c-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  line-height: var(--lh);
+}
+
+::selection {
+  background: var(--c-select-bg);
+  color: var(--c-select-text);
+}
+
+/* Scrollbars follow the theme through the same variables. */
+*::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+*::-webkit-scrollbar-track {
+  background: var(--c-face) var(--scroll-track-pattern, linear-gradient(45deg, rgba(255, 255, 255, 0.6) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.6) 75%) 0 0 / 2px 2px);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--c-face);
+  box-shadow: var(--bevel-raised);
+  border-radius: var(--radius);
+}
+*::-webkit-scrollbar-button:single-button {
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: var(--c-face);
+  box-shadow: var(--bevel-raised);
+}
+*::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background: var(--c-face) linear-gradient(to top left, transparent 50%, var(--c-text) 50%) 5px 7px / 3px 3px no-repeat, var(--c-face);
+  background: conic-gradient(from 135deg at 50% 35%, var(--c-text) 90deg, transparent 0) 50% 50% / 8px 5px no-repeat, var(--c-face);
+}
+*::-webkit-scrollbar-button:single-button:vertical:increment {
+  background: conic-gradient(from -45deg at 50% 65%, var(--c-text) 90deg, transparent 0) 50% 50% / 8px 5px no-repeat, var(--c-face);
+}
+*::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background: conic-gradient(from 45deg at 35% 50%, var(--c-text) 90deg, transparent 0) 50% 50% / 5px 8px no-repeat, var(--c-face);
+}
+*::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background: conic-gradient(from -135deg at 65% 50%, var(--c-text) 90deg, transparent 0) 50% 50% / 5px 8px no-repeat, var(--c-face);
+}
+*::-webkit-scrollbar-corner {
+  background: var(--c-face);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

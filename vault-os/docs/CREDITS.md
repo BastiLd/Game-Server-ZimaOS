@@ -17,12 +17,13 @@ Budget von 50, nicht der Kontostand. Erzeugt wurde noch nichts.
 
 ## Schriften
 
-Alle Schriften stehen unter der SIL Open Font License 1.1 und werden lokal aus
+Alle Schriften stehen unter der SIL Open Font License 1.1 (Special Elite:
+Apache 2.0) und werden lokal aus
 den npm-Paketen `@fontsource/*` eingebunden (nur Teilmenge `latin`).
 
 | Schrift | Paket | Nutzung | Lizenz |
 | --- | --- | --- | --- |
-| Pixelify Sans | `@fontsource/pixelify-sans` | Oberfläche, Theme Realistisch | OFL 1.1 |
+| Jersey 15 | `@fontsource/jersey-15` | Oberfläche, Theme Realistisch | OFL 1.1 |
 | Special Elite | `@fontsource/special-elite` | Aktenschrift | Apache 2.0 |
 | Courier Prime | `@fontsource/courier-prime` | Aktenschrift, Ausweichschrift | OFL 1.1 |
 | VT323 | `@fontsource/vt323` | Konsolen, Text im Theme Pixel | OFL 1.1 |
@@ -37,6 +38,9 @@ den npm-Paketen `@fontsource/*` eingebunden (nur Teilmenge `latin`).
 Laufzeit-Abhängigkeiten stehen in `web/package.json` (alle MIT oder Apache 2.0):
 next, react, react-dom, three, @react-three/fiber, @react-three/drei,
 @react-three/postprocessing, postprocessing, zustand.
+
+Nur zum Prüfen (nicht im ausgelieferten Prototyp): playwright-core (Apache 2.0),
+@axe-core/playwright (MPL 2.0), vitest, eslint, prettier, typescript.
 
 ## Eigene Grafiken und Sounds
 
