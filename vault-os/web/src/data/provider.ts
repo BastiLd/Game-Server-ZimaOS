@@ -2,6 +2,7 @@
 // ships the MockProvider, a later version adds an API provider with the same methods.
 import type {
   Alarm,
+  ArchiveFile,
   AuditEntry,
   Backup,
   BatchNode,
@@ -82,4 +83,9 @@ export interface DataProvider {
   listAlarms(): Promise<Alarm[]>;
   // FORUM (PLAN 9.19)
   getForum(): Promise<ForumData>;
+  // ---- stage 5: archive (PLAN 10) ----
+  /** All folders of the cabinet without their pages, in the order they stand in the drawers. */
+  listArchive(): Promise<ArchiveFile[]>;
+  /** One folder with all pages. */
+  getArchiveFile(id: string): Promise<ArchiveFile | null>;
 }

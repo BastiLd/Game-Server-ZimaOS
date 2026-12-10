@@ -616,3 +616,178 @@ export interface ForumData {
   topics: ForumTopic[];
   members: ForumMember[];
 }
+
+// ---- stage 5: archive (PLAN 10) ---------------------------------------------------------------
+export type DrawerId = '2025' | '2026' | 'personen' | 'lockdown';
+export type ArchiveGroup = 'ITEM-DNA' | 'LOG & CHAT';
+
+/** Colour key of a timeline node: the acting figure of the case or the system. */
+export type ActorTone = 'owner' | 'suspect' | 'accomplice' | 'listener' | 'admin' | 'system' | 'other';
+
+export interface TimelineNode {
+  /** Shown as written: "00:30:12.337" or "14.03.2025 21:04". */
+  time: string;
+  title: string;
+  text: string;
+  actor: string | null;
+  tone: ActorTone;
+}
+
+export interface CaseLink {
+  caseId: string;
+  title: string;
+}
+
+/** A mark of the small floor plan on a scene page, in block coordinates (x, z). */
+export interface PlanMark {
+  x: number;
+  z: number;
+  label: string;
+  kind: 'place' | 'event' | 'player';
+}
+
+export interface ArchiveChatLine {
+  at: number;
+  kind: 'chat' | 'voice' | 'system' | 'staff';
+  name: string | null;
+  text: string;
+  voice?: { durationMs: number; listeners: string[] };
+  system?: SystemEvent;
+}
+
+export interface RadarRow {
+  name: string;
+  distance: number;
+  lineOfSight: string;
+  status: string;
+  /** SNEAKING, VANISHED, IN HÖRWEITE … */
+  tags: string[];
+  muted: boolean;
+  inVoiceRange: boolean;
+  /** Direction on the scope in degrees, 0 is north, clockwise. */
+  bearing: number;
+}
+
+/** The eight page types of PLAN 10.5 as a discriminated union. */
+export type PageSpec =
+  | {
+      type: 'cover';
+      data: {
+        /** "memo" is the closing note at the end of a file. */
+        variant: 'cover' | 'memo';
+        caseId: string;
+        title: string;
+        status: CaseStatus;
+        openedAt: number;
+        officer: string;
+        /** Memo only: the closing text, one paragraph per entry. */
+        paragraphs: string[];
+        /** Memo only: side files. */
+        links: CaseLink[];
+      };
+    }
+  | {
+      type: 'dnaTrail';
+      data: {
+        dnaId: string;
+        item: string;
+        enchantments: string[];
+        durability: { current: number; max: number } | null;
+        nodes: TimelineNode[];
+      };
+    }
+  | {
+      type: 'coords';
+      data: {
+        heading: string;
+        columns: string[];
+        rows: string[][];
+        /** Compass rose with the view direction of the key row. */
+        look: { yaw: number; pitch: number; label: string } | null;
+        /** Height bar: named levels in blocks. */
+        heights: Array<{ label: string; y: number }>;
+        note: string | null;
+      };
+    }
+  | {
+      type: 'scene';
+      data: {
+        heading: string;
+        world: string;
+        region: string;
+        chunk: string;
+        position: Vec3;
+        daytime: string;
+        weather: string;
+        nearby: string[];
+        plan: {
+          min: [number, number];
+          max: [number, number];
+          boxes: Array<{ min: [number, number]; max: [number, number]; label: string }>;
+          marks: PlanMark[];
+        };
+        hasReplay: boolean;
+      };
+    }
+  | {
+      type: 'radar';
+      data: {
+        heading: string;
+        at: number;
+        center: Vec3;
+        rows: RadarRow[];
+      };
+    }
+  | {
+      type: 'protocol';
+      data: {
+        heading: string;
+        nodes: TimelineNode[];
+        /** "4,604 s" for the trap; null for procedures without a measured span. */
+        duration: string | null;
+        /** The shaft sketch of the redstone trap. */
+        sketch: 'shaft' | null;
+        notes: string[];
+      };
+    }
+  | {
+      type: 'chat';
+      data: {
+        heading: string;
+        from: number;
+        to: number;
+        lines: ArchiveChatLine[];
+      };
+    }
+  | {
+      type: 'person';
+      data: {
+        name: string;
+        uuid: Uuid;
+        skin: SkinSpec;
+        role: string;
+        firstJoinAt: number;
+        playtimeMinutes: number;
+        sessionCount: number;
+        warnings: string[];
+        notes: string[];
+        links: CaseLink[];
+      };
+    };
+export type PageType = PageSpec['type'];
+
+/** A folder of the cabinet (PLAN 10.4, there called CaseFile). */
+export interface ArchiveFile {
+  id: string;
+  kind: CaseKind;
+  drawer: DrawerId;
+  /** Divider card of drawer 2026. */
+  group: ArchiveGroup | null;
+  title: string;
+  status: CaseStatus;
+  openedAt: number;
+  /** One of the four fully written files of the case. */
+  main: boolean;
+  hasReplay: boolean;
+  pages: PageSpec[];
+}

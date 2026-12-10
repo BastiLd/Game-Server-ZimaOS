@@ -12,7 +12,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 2 | OS-Hülle | Boot, Login, Sicherheitsdialoge, Desktop, Taskleiste, Fenster-Manager, Registry (9.1 bis 9.7) | fertig |
 | 3 | Daten und P0-Fenster in 2D | Abschnitt 5, MockProvider, 9.9 bis 9.12 | fertig |
 | 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | fertig |
-| 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | offen |
+| 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | in Arbeit |
 | 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | offen |
 | 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | offen |
 | 8 | Plugin-Skelett und Doku | Abschnitt 13 | offen |
@@ -441,3 +441,27 @@ Geprüft:         `npm run typecheck`, `lint`, `format:check`, `test` (14 Tests,
 Credits:         verbraucht 0, Rest 50
 Screenshots:     siehe docs/screenshots/INDEX.md
 Commit:          siehe `git log --grep "Etappe 4"`
+
+## Etappe 5: 3D-Archiv
+Status:          in Arbeit                       Datum: 2026-12-10
+Plan:            Reihenfolge der Teilschritte (bei Neustart beim ersten offenen weitermachen):
+                 A. Daten: `data/archive.ts` (Typen `ArchiveFile`, `PageSpec` mit acht Seitentypen),
+                    `data/mock/archive.ts` (37 Akten, vier Hauptakten ausgearbeitet, Rest aus dem
+                    Seed), Provider-Methoden, Vitest.
+                 B. Seiten: `archive3d/pages/layout.ts`, `render.ts`, `theme/pageTokens.ts`,
+                    Lesemodus als HTML (`PageText.tsx`), Route `/styleguide/pages`.
+                 C. Grafikschicht `theme/gfx/`: `capabilities.ts`, `quality.ts`, `registry.ts`,
+                    `materials.ts` (Slots × Theme, prozedurale Texturen), `post/` (Ketten und eigene
+                    Effekte), `shaders/`. `window.__gfx`.
+                 D. Szene `archive3d/`: Raum, Schrank, Schubladen, Ordner, Schreibtisch, offener
+                    Ordner mit Blättern (Vertex-Shader-Rolle), Kameras, Zustandsautomat im Store.
+                 E. Fensterhülle `apps/archive/`: Menü, Werkzeugleiste, Overlay, Statusleiste,
+                    PIN-Schranke, Replay-Knopf, 2D-Liste als Fallback.
+                 F. Prüfskript `check:archive`, Screenshots nach 10.8, BUILD-LOG, Commit.
+                 Festgelegt vor dem Bau: R3F-Canvas mit `frameloop="demand"`; Animationen als
+                 zeitgesteuerte Übergänge in `useFrame`; Ordner einer geschlossenen Schublade sind
+                 unsichtbar (Draw Calls); Tastatur über eine unsichtbare, fokussierbare Liste von
+                 Schubladen und Ordnern; Post-Ketten als Komponenten von
+                 `@react-three/postprocessing`; Auto-Messung der Qualität folgt in Etappe 7, hier
+                 gelten Fähigkeitsprüfung, feste Stufen, die Wahl aus den Einstellungen und
+                 `?quality=`.

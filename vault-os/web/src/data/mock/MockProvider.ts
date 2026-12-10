@@ -6,6 +6,7 @@ import { presenceDay, queryPresence } from '../presence';
 import type { DataProvider } from '../provider';
 import type {
   Alarm,
+  ArchiveFile,
   AuditEntry,
   Backup,
   BatchNode,
@@ -65,6 +66,7 @@ import { previewRollback } from './rollback';
 import { ALARMS } from './alarms';
 import { AUDIT_ROWS, inspectBlock } from './audit';
 import { FORUM_DATA } from './forum';
+import { ARCHIVE_FILES, archiveFile } from './archive';
 import { createRng } from './rng';
 
 export const LATENCY_MIN_MS = 150;
@@ -393,5 +395,13 @@ export class MockProvider implements DataProvider {
 
   getForum(): Promise<ForumData> {
     return this.reply(FORUM_DATA);
+  }
+
+  listArchive(): Promise<ArchiveFile[]> {
+    return this.reply(ARCHIVE_FILES.map((file) => ({ ...file, pages: [] })));
+  }
+
+  getArchiveFile(id: string): Promise<ArchiveFile | null> {
+    return this.reply(archiveFile(id) ?? null);
   }
 }
