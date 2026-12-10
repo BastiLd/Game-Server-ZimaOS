@@ -27,6 +27,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import shlex
 import tarfile
 import threading
@@ -1891,8 +1892,184 @@ def _read_playit_logs(tunnel: Container, tail: int = 400) -> str:
         return ""
 
 
+# v1.2.3: Der aktuelle Agent (playitd 2.x im ghcr-Image) startet NUR mit einem
+# gueltigen Secret-Key und gibt keinen Claim-Link mehr aus. Ein falscher Key
+# (z.B. der 32-stellige "Third Party Setup Code" aus dem playit-Wizard) endet
+# in einer Endlosschleife mit Auth(InvalidAgentKey). Deshalb holt sich das
+# Panel den Secret-Key jetzt selbst ueber den offiziellen Claim-Flow der
+# playit-API (gleich wie `playit setup`): Code erzeugen -> /claim/setup ->
+# Nutzer bestaetigt auf playit.gg/claim/<code> -> /claim/exchange liefert den
+# Secret-Key -> Sidecar startet damit. Danach legt das Panel (falls noch keiner
+# existiert) automatisch einen Minecraft-Java-Tunnel an und liest die Adresse
+# direkt aus der API statt aus den Logs.
+PLAYIT_API = os.getenv("CRAFTCONTROL_PLAYIT_API", "https://api.playit.gg")
+_PLAYIT_INVALID_KEY_RE = re.compile(r"InvalidAgentKey|secret is no longer valid", re.IGNORECASE)
+_PLAYIT_CLAIM_TTL = 15 * 60  # Sekunden, bis ein offener Claim verworfen wird
+_playit_claims: Dict[str, Dict[str, Any]] = {}   # server_id -> {code, started}
+_playit_rundata_cache: Dict[str, Dict[str, Any]] = {}  # server_id -> {ts, data, error}
+_playit_lock = threading.Lock()
+
+
+def _playit_secret_file(server_id: str) -> Path:
+    return STATE_DIR / f".playit-secret-{server_id}"
+
+
+def _playit_load_secret(server_id: str) -> Optional[str]:
+    try:
+        value = _playit_secret_file(server_id).read_text(encoding="utf-8").strip()
+        return value or None
+    except OSError:
+        return None
+
+
+def _playit_save_secret(server_id: str, secret: str) -> None:
+    path = _playit_secret_file(server_id)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(secret.strip(), encoding="utf-8")
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+    except OSError as exc:
+        log.warning("playit secret konnte nicht gespeichert werden: %s", exc)
+
+
+def _playit_forget_secret(server_id: str) -> None:
+    try:
+        _playit_secret_file(server_id).unlink()
+    except OSError:
+        pass
+    _playit_rundata_cache.pop(server_id, None)
+
+
+def _playit_api(path: str, body: Dict[str, Any], secret: Optional[str] = None) -> tuple:
+    """POST an die playit-API. Rueckgabe: (status, data) mit status in
+    'success' | 'fail' | 'error' | 'http'."""
+    headers = {"Content-Type": "application/json"}
+    if secret:
+        headers["Authorization"] = f"Agent-Key {secret.strip()}"
+    try:
+        r = httpx.post(f"{PLAYIT_API}{path}", json=body, headers=headers, timeout=10.0)
+    except httpx.HTTPError as exc:
+        return "http", f"playit-API nicht erreichbar: {exc}"
+    try:
+        payload = r.json()
+    except ValueError:
+        return "http", f"HTTP {r.status_code}: {r.text[:200]}"
+    if isinstance(payload, dict) and "status" in payload:
+        return payload.get("status"), payload.get("data")
+    return "http", payload
+
+
+def _looks_like_setup_code(value: str) -> bool:
+    """Der playit-Wizard 'Third Party App -> Setup Code' liefert 32 Hex-Zeichen.
+    Das ist KEIN Secret-Key und fuehrt beim Agent zu InvalidAgentKey."""
+    return bool(re.fullmatch(r"[0-9a-fA-F]{32}", value.strip()))
+
+
+def _playit_claim_begin(server_id: str) -> Dict[str, Any]:
+    code = secrets.token_hex(5)  # wie `playit claim generate`
+    status, data = _playit_api("/claim/setup", {
+        "code": code,
+        "agent_type": "assignable",
+        "version": "CraftControl playit-claim",
+    })
+    if status != "success":
+        return {"ok": False, "error": f"Claim konnte nicht gestartet werden ({status}: {data})"}
+    with _playit_lock:
+        _playit_claims[server_id] = {"code": code, "started": time.time(), "state": data}
+    return {"ok": True, "code": code}
+
+
+def _playit_claim_poll(server_id: str) -> Dict[str, Any]:
+    """Prueft einen offenen Claim. Rueckgabe {state, secret?, error?}."""
+    with _playit_lock:
+        claim = _playit_claims.get(server_id)
+    if not claim:
+        return {"state": "none"}
+    if time.time() - claim["started"] > _PLAYIT_CLAIM_TTL:
+        with _playit_lock:
+            _playit_claims.pop(server_id, None)
+        return {"state": "expired"}
+
+    code = claim["code"]
+    status, data = _playit_api("/claim/setup", {
+        "code": code, "agent_type": "assignable", "version": "CraftControl playit-claim",
+    })
+    if status == "success":
+        claim["state"] = data
+        if data == "UserRejected":
+            with _playit_lock:
+                _playit_claims.pop(server_id, None)
+            return {"state": "rejected"}
+        if data != "UserAccepted":
+            return {"state": "waiting", "code": code, "detail": data}
+    elif status == "fail" and data in ("CodeExpired", "InvalidCode"):
+        with _playit_lock:
+            _playit_claims.pop(server_id, None)
+        return {"state": "expired"}
+
+    status, data = _playit_api("/claim/exchange", {"code": code})
+    if status == "success" and isinstance(data, dict) and data.get("secret_key"):
+        with _playit_lock:
+            _playit_claims.pop(server_id, None)
+        return {"state": "done", "secret": data["secret_key"]}
+    if status == "fail" and data in ("CodeExpired", "UserRejected", "CodeNotFound"):
+        with _playit_lock:
+            _playit_claims.pop(server_id, None)
+        return {"state": "rejected" if data == "UserRejected" else "expired"}
+    return {"state": "waiting", "code": code, "detail": data}
+
+
+def _playit_claim_url(code: str) -> str:
+    return f"https://playit.gg/claim/{code}"
+
+
+def _playit_rundata(server_id: str, secret: str, force: bool = False) -> Dict[str, Any]:
+    """Agent-Daten (Tunnel, Adressen) direkt von der playit-API, 10 s gecacht."""
+    cached = _playit_rundata_cache.get(server_id)
+    if cached and not force and time.time() - cached["ts"] < 10:
+        return cached
+    status, data = _playit_api("/v1/agents/rundata", {}, secret=secret)
+    entry: Dict[str, Any] = {"ts": time.time(), "data": None, "error": None, "invalid_key": False}
+    if status == "success" and isinstance(data, dict):
+        entry["data"] = data
+    else:
+        entry["error"] = f"{status}: {data}"
+        if "InvalidAgentKey" in str(data) or "AgentKey" in str(data):
+            entry["invalid_key"] = True
+    _playit_rundata_cache[server_id] = entry
+    return entry
+
+
+def _playit_ensure_tunnel(server_id: str, secret: str, agent_id: str, local_port: int) -> Optional[str]:
+    """Legt einen Minecraft-Java-Tunnel fuer den Agent an. Gibt bei Fehler
+    eine Meldung zurueck, sonst None."""
+    body = {
+        "ports": {"type": "tunnel-type", "details": "minecraft-java"},
+        "origin": {"type": "agent", "data": {
+            "agent_id": agent_id,
+            "config": {"fields": [
+                {"name": "local_ip", "value": "127.0.0.1"},
+                {"name": "local_port", "value": str(local_port)},
+            ]},
+        }},
+        "enabled": True,
+        "alloc": None,
+        "name": f"CraftControl {server_id}"[:60],
+        "firewall_id": None,
+    }
+    status, data = _playit_api("/v1/tunnels/create", body, secret=secret)
+    if status == "success":
+        _playit_rundata_cache.pop(server_id, None)
+        return None
+    return f"{status}: {data}"
+
+
 def _tunnel_status_dto(parent: Container, tunnel: Optional[Container], extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Antwort-Format fuer GET/POST tunnel-Endpunkte (Wizard-fähig)."""
+    server_id = parent.name
     base: Dict[str, Any] = {
         "ok": True,
         "image": PLAYIT_IMAGE,
@@ -1901,8 +2078,22 @@ def _tunnel_status_dto(parent: Container, tunnel: Optional[Container], extra: Op
         "domain": None,
         "claim_url": None,
         "status": "not_started",
+        "has_secret": bool(_playit_load_secret(server_id)),
         "message": "Kein Tunnel laeuft fuer diesen Server.",
     }
+
+    # Offener Claim (noch kein Container): Status des Claims melden.
+    with _playit_lock:
+        claim = _playit_claims.get(server_id)
+    if claim and not tunnel:
+        base.update({
+            "status": "auth_required",
+            "claim_url": _playit_claim_url(claim["code"]),
+            "message": (
+                "Öffne den Link, melde dich bei playit.gg an und klicke auf "
+                "'Accept/Approve'. Das Panel übernimmt den Rest automatisch."
+            ),
+        })
     if extra:
         base.update(extra)
 
@@ -1921,107 +2112,141 @@ def _tunnel_status_dto(parent: Container, tunnel: Optional[Container], extra: Op
         "logs_tail": logs[-4000:],  # nur letzte ~4 KB ausliefern
     })
 
+    # Nur die Logs seit dem letzten Start betrachten (alte Fehler ignorieren).
+    recent = logs[-3000:]
+    last_line = recent.strip().splitlines()[-1] if recent.strip() else ""
+
     domain_match = _PLAYIT_DOMAIN_RE.search(logs)
     claim_match = _PLAYIT_CLAIM_RE.search(logs)
     needs_secret = bool(_PLAYIT_NEEDS_SECRET_RE.search(logs)) and not claim_match and not domain_match
+    invalid_key = bool(_PLAYIT_INVALID_KEY_RE.search(last_line))
     if domain_match:
         base["domain"] = domain_match.group(0)
     if claim_match:
         base["claim_url"] = claim_match.group(0)
     base["needs_secret"] = needs_secret
 
+    if invalid_key:
+        base["ok"] = False
+        base["status"] = "invalid_secret"
+        base["message"] = (
+            "playit lehnt den Secret-Key ab (InvalidAgentKey). Klick auf "
+            "'Tunnel stoppen' und danach 'Tunnel starten' mit leerem Feld – "
+            "das Panel verknüpft den Agent dann neu."
+        )
+        return base
+
     if base["claim_url"]:
-        # Claim-Link wurde erkannt -> hat Vorrang, egal welcher Container-State.
         base["status"] = "auth_required"
         base["message"] = (
             "Claim-Link gefunden. Öffne ihn und verknüpfe den Agent mit deinem "
             "playit.gg-Account."
         )
-    elif needs_secret:
+        return base
+    if needs_secret:
         base["status"] = "needs_secret"
-        base["message"] = (
-            "Dieser playit-Agent braucht einen Secret-Key. Hol ihn dir kostenlos "
-            "bei playit.gg (siehe (i)-Info) und füge ihn beim Start ein."
-        )
-    elif state in ("created", "restarting"):
+        base["message"] = "Dieser playit-Agent braucht einen Secret-Key. Klick auf 'Tunnel starten' mit leerem Feld."
+        return base
+    if state in ("created", "restarting"):
         base["status"] = "agent_started"
         base["message"] = "Agent startet ..."
-    elif state == "running":
-        if base["domain"] and _PLAYIT_ACTIVE_RE.search(logs):
-            base["status"] = "active"
-            base["message"] = f"Tunnel aktiv ueber {base['domain']}."
-        elif _PLAYIT_AUTH_HINT_RE.search(logs):
-            base["status"] = "auth_required"
-            base["message"] = (
-                "Token/Auth nötig. Öffne den Claim-Link und verknüpfe den Agent "
-                "mit deinem playit.gg-Account."
-            )
-        else:
-            base["status"] = "agent_started"
-            base["message"] = "Agent läuft. Domain wird gleich angezeigt."
-    elif state in ("exited", "dead"):
+        return base
+    if state in ("exited", "dead"):
         base["ok"] = False
         base["status"] = "error"
         base["message"] = f"Tunnel-Container gestoppt (Status: {state})."
+        return base
+    if state != "running":
+        return base
 
+    # Agent laeuft: Adresse direkt ueber die playit-API ermitteln.
+    secret = _playit_load_secret(server_id)
+    if secret:
+        rd = _playit_rundata(server_id, secret)
+        data = rd.get("data")
+        if rd.get("invalid_key"):
+            base["ok"] = False
+            base["status"] = "invalid_secret"
+            base["message"] = (
+                "playit lehnt den Secret-Key ab. 'Tunnel stoppen', dann "
+                "'Tunnel starten' mit leerem Feld zum Neu-Verknüpfen."
+            )
+            return base
+        if data:
+            tunnels = data.get("tunnels") or []
+            pending = data.get("pending") or []
+            if not tunnels and not pending:
+                err = _playit_ensure_tunnel(server_id, secret, data.get("agent_id"), _host_port(parent) or 25565)
+                if err:
+                    log.warning("playit tunnel create failed: %s", err)
+                    base["status"] = "agent_started"
+                    base["message"] = (
+                        "Agent ist verbunden, aber es gibt noch keinen Tunnel. Lege auf "
+                        "playit.gg → Tunnels einen 'Minecraft Java'-Tunnel für diesen "
+                        f"Agent an (lokale Adresse 127.0.0.1:{_host_port(parent) or 25565})."
+                    )
+                    return base
+                rd = _playit_rundata(server_id, secret, force=True)
+                data = rd.get("data") or {}
+                tunnels = data.get("tunnels") or []
+                pending = data.get("pending") or []
+            if tunnels:
+                addr = tunnels[0].get("display_address")
+                if addr:
+                    base["domain"] = addr
+                    base["status"] = "active"
+                    base["message"] = f"Tunnel aktiv über {addr}."
+                    return base
+            if pending:
+                base["status"] = "agent_started"
+                base["message"] = (
+                    "Tunnel wird bei playit.gg eingerichtet: "
+                    + str(pending[0].get("status_msg") or "bitte kurz warten ...")
+                )
+                return base
+            for n in data.get("notices") or []:
+                base["message"] = str(n.get("message"))
+                if n.get("resolve_link"):
+                    base["claim_url"] = n.get("resolve_link")
+
+    if base["domain"] and _PLAYIT_ACTIVE_RE.search(logs):
+        base["status"] = "active"
+        base["message"] = f"Tunnel aktiv ueber {base['domain']}."
+    elif _PLAYIT_AUTH_HINT_RE.search(logs):
+        base["status"] = "auth_required"
+        base["message"] = "Token/Auth nötig. Öffne den Claim-Link und verknüpfe den Agent."
+    else:
+        base["status"] = "agent_started"
+        if base["message"].startswith("Kein Tunnel"):
+            base["message"] = "Agent läuft. Domain wird gleich angezeigt."
     return base
 
 
-@app.get("/api/servers/{server_id}/tunnel")
-def tunnel_status(server_id: str) -> Dict[str, Any]:
-    parent = _get_container(server_id)
-    tunnel = _tunnel_container_for(server_id)
-    return _tunnel_status_dto(parent, tunnel)
-
-
-@app.post("/api/servers/{server_id}/tunnel/start")
-def tunnel_start(server_id: str, payload: TunnelStartRequest) -> Dict[str, Any]:
-    parent = _get_container(server_id)
-    if (parent.status or "").lower() != "running":
-        raise HTTPException(409, "Bitte zuerst den Minecraft-Server starten")
-
+def _playit_run_sidecar(parent: Container, server_id: str, secret: str) -> Dict[str, Any]:
+    """Startet den playit-Sidecar mit dem Secret-Key. Gibt das DTO zurueck."""
     client = docker_client()
 
-    # Bestehenden Sidecar nur dann uebernehmen, wenn er laeuft - sonst neu.
     existing = _tunnel_container_for(server_id)
     if existing:
-        existing.reload()
-        if (existing.status or "").lower() == "running":
-            return _tunnel_status_dto(parent, existing, {"status": "active", "message": "Sidecar laeuft bereits."})
         try:
             existing.remove(force=True)
         except APIError:
             pass
 
-    # 1) Image pull - Fehler sauber im DTO zurueckgeben (kein 500 ohne Details).
     try:
         log.info("Pulling playit image %s", PLAYIT_IMAGE)
         client.images.pull(PLAYIT_IMAGE)
     except APIError as exc:
         return {
-            "ok": False,
-            "status": "error",
-            "image": PLAYIT_IMAGE,
-            "container": None,
-            "logs_tail": "",
-            "domain": None,
-            "claim_url": None,
-            "message": (
-                f"Image-Pull fehlgeschlagen ({PLAYIT_IMAGE}): "
-                f"{exc.explanation or exc}. Pruefe Internet/Registry."
-            ),
+            "ok": False, "status": "error", "image": PLAYIT_IMAGE, "container": None,
+            "logs_tail": "", "domain": None, "claim_url": None,
+            "message": f"Image-Pull fehlgeschlagen ({PLAYIT_IMAGE}): {exc.explanation or exc}. Pruefe Internet/Registry.",
         }
 
-    # 2) Sidecar starten.
     tunnel_name = _tunnel_name(server_id)
     volume_name = _tunnel_volume(server_id)
-    env: Dict[str, str] = {}
-    if payload.secret:
-        env["SECRET_KEY"] = payload.secret
-
     network_mode = TUNNEL_NETWORK_MODE
     if network_mode not in ("host",):
-        # Fallback: Network namespace mit dem MC-Server teilen (legacy)
         network_mode = f"container:{parent.name}"
 
     try:
@@ -2031,56 +2256,137 @@ def tunnel_start(server_id: str, payload: TunnelStartRequest) -> Dict[str, Any]:
             detach=True,
             tty=True,
             stdin_open=True,
-            environment=env,
+            environment={"SECRET_KEY": secret.strip()},
             labels={
-                MANAGED_LABEL: "false",        # nicht als MC-Server listen
+                MANAGED_LABEL: "false",
                 TUNNEL_FOR_LABEL: server_id,
                 TUNNEL_KIND_LABEL: "playit",
             },
             network_mode=network_mode,
-            volumes={volume_name: {"bind": "/etc/playit", "mode": "rw"}},
-            # v1.2.0: kein Endlos-Restart mehr. Ein fehlkonfigurierter Agent
-            # (z.B. ohne Secret-Key) wuerde sonst die Logs zuspammen.
-            restart_policy={"Name": "on-failure", "MaximumRetryCount": 3},
+            volumes={volume_name: {"bind": "/var/lib/playit", "mode": "rw"}},
+            restart_policy={"Name": "unless-stopped"},
         )
     except APIError as exc:
         return {
-            "ok": False,
-            "status": "error",
-            "image": PLAYIT_IMAGE,
-            "container": tunnel_name,
-            "logs_tail": "",
-            "domain": None,
-            "claim_url": None,
+            "ok": False, "status": "error", "image": PLAYIT_IMAGE, "container": tunnel_name,
+            "logs_tail": "", "domain": None, "claim_url": None,
             "message": f"Tunnel-Container konnte nicht gestartet werden: {exc.explanation or exc}",
         }
 
-    # Kurz warten, damit playit Logs schreibt.
-    time.sleep(1.2)
+    time.sleep(2.0)
     tunnel.reload()
-    dto = _tunnel_status_dto(parent, tunnel)
+    return _tunnel_status_dto(parent, tunnel)
 
-    # Wenn nach dem Start nur 'agent_started' steht und noch keine Auth/Active
-    # erkennbar ist, kommunizieren wir das klar im Message-Feld.
-    if dto.get("status") == "agent_started" and not dto.get("claim_url"):
-        dto["message"] = (
-            "Agent läuft. Wenn keine Domain erscheint, einen Moment warten "
-            "und Status erneut abrufen oder die Logs unten pruefen."
-        )
-    return dto
+
+@app.get("/api/servers/{server_id}/tunnel")
+def tunnel_status(server_id: str) -> Dict[str, Any]:
+    parent = _get_container(server_id)
+    tunnel = _tunnel_container_for(server_id)
+
+    # Offener Claim? -> pruefen, ob der Nutzer bestaetigt hat, und dann
+    # automatisch den Sidecar mit dem frisch geholten Secret-Key starten.
+    if not tunnel and server_id in _playit_claims:
+        res = _playit_claim_poll(server_id)
+        if res["state"] == "done":
+            _playit_save_secret(server_id, res["secret"])
+            if (parent.status or "").lower() == "running":
+                return _playit_run_sidecar(parent, server_id, res["secret"])
+        elif res["state"] == "expired":
+            return _tunnel_status_dto(parent, None, {
+                "ok": False, "status": "error",
+                "message": "Der Verknüpfungs-Link ist abgelaufen. Klick nochmal auf 'Tunnel starten'.",
+            })
+        elif res["state"] == "rejected":
+            return _tunnel_status_dto(parent, None, {
+                "ok": False, "status": "error",
+                "message": "Verknüpfung wurde auf playit.gg abgelehnt. Klick nochmal auf 'Tunnel starten'.",
+            })
+
+    return _tunnel_status_dto(parent, tunnel)
+
+
+@app.post("/api/servers/{server_id}/tunnel/start")
+def tunnel_start(server_id: str, payload: TunnelStartRequest) -> Dict[str, Any]:
+    parent = _get_container(server_id)
+    if (parent.status or "").lower() != "running":
+        raise HTTPException(409, "Bitte zuerst den Minecraft-Server starten")
+
+    existing = _tunnel_container_for(server_id)
+    if existing and not payload.secret:
+        existing.reload()
+        if (existing.status or "").lower() == "running":
+            dto = _tunnel_status_dto(parent, existing)
+            if dto.get("status") != "invalid_secret":
+                return dto
+            # kaputter Key -> wegwerfen und neu verknuepfen
+            _playit_forget_secret(server_id)
+            try:
+                existing.remove(force=True)
+            except APIError:
+                pass
+
+    secret = (payload.secret or "").strip()
+    if secret and _looks_like_setup_code(secret):
+        return _tunnel_status_dto(parent, None, {
+            "ok": False,
+            "status": "error",
+            "message": (
+                "Das ist ein 'Setup Code' aus dem playit-Wizard, kein Secret-Key. "
+                "Lass das Feld einfach leer und klick 'Tunnel starten' – das Panel "
+                "zeigt dir dann einen Link zum Verknüpfen."
+            ),
+        })
+
+    if secret:
+        _playit_save_secret(server_id, secret)
+    else:
+        secret = _playit_load_secret(server_id) or ""
+
+    if secret:
+        return _playit_run_sidecar(parent, server_id, secret)
+
+    # Kein Secret vorhanden -> offiziellen Claim-Flow starten.
+    begin = _playit_claim_begin(server_id)
+    if not begin.get("ok"):
+        return _tunnel_status_dto(parent, None, {"ok": False, "status": "error", "message": begin.get("error")})
+    return _tunnel_status_dto(parent, None)
 
 
 @app.post("/api/servers/{server_id}/tunnel/stop")
 def tunnel_stop(server_id: str) -> Dict[str, Any]:
-    _get_container(server_id)  # validiert Berechtigung (Minecraft-Server bleibt unangetastet)
+    parent = _get_container(server_id)  # validiert Berechtigung (Minecraft-Server bleibt unangetastet)
+    with _playit_lock:
+        _playit_claims.pop(server_id, None)
     tunnel = _tunnel_container_for(server_id)
     if not tunnel:
         return {"ok": True, "status": "not_started", "message": "Kein Tunnel aktiv."}
+    # Wurde der Key abgelehnt, vergessen wir ihn, damit der naechste Start neu verknuepft.
+    try:
+        if _PLAYIT_INVALID_KEY_RE.search(_read_playit_logs(tunnel, tail=5)):
+            _playit_forget_secret(server_id)
+    except Exception:  # noqa: BLE001
+        pass
     try:
         tunnel.remove(force=True)
     except APIError as exc:
         raise HTTPException(500, f"Tunnel konnte nicht gestoppt werden: {exc}")
     return {"ok": True, "status": "stopped", "message": "Tunnel-Sidecar entfernt."}
+
+
+@app.post("/api/servers/{server_id}/tunnel/reset")
+def tunnel_reset(server_id: str) -> Dict[str, Any]:
+    """Secret vergessen + Sidecar entfernen -> naechster Start verknuepft neu."""
+    _get_container(server_id)
+    with _playit_lock:
+        _playit_claims.pop(server_id, None)
+    _playit_forget_secret(server_id)
+    tunnel = _tunnel_container_for(server_id)
+    if tunnel:
+        try:
+            tunnel.remove(force=True)
+        except APIError:
+            pass
+    return {"ok": True, "status": "not_started", "message": "playit-Verknüpfung zurückgesetzt."}
 
 
 # ---------------------------------------------------------------------------
