@@ -1,0 +1,110 @@
+/* ADMIN_TOOLS.exe (PLAN 9.21). */
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 8px 8px 0;
+}
+.tabs {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tabs > :last-child {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.footer {
+  flex: none;
+  margin: 0;
+  padding: 6px 2px;
+  font-size: var(--fs-small);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  background: var(--c-face);
+  box-shadow: var(--bevel-group);
+  border-radius: var(--radius);
+}
+.cardTitle {
+  margin: 0;
+  font-size: var(--fs-ui);
+  font-weight: 700;
+}
+.cardText {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.grow {
+  flex: 1;
+}
+.dim {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--c-text-dim);
+}
+.command {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.code {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-thin-sunken);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+}
+.resultHead {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+.history {
+  margin: 4px 0 0;
+  padding: 4px 6px 4px 22px;
+  font-size: var(--fs-small);
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-thin-sunken);
+}
+.history li + li {
+  margin-top: 3px;
+}
+.change {
+  white-space: nowrap;
+}
+.audit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+}

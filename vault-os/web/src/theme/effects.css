@@ -122,6 +122,9 @@ html[data-fx='off']::after {
     animation: fx-fade 1ms linear forwards !important;
   }
 }
+html[data-motion='reduced'] .theme-fx {
+  animation: fx-fade 1ms linear forwards !important;
+}
 @keyframes fx-fade {
   to {
     opacity: 0;

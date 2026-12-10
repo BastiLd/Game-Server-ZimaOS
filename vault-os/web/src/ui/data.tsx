@@ -26,6 +26,8 @@ export interface ListViewProps<T> {
   selectedKey?: string | null;
   onSelect?: (row: T) => void;
   onActivate?: (row: T) => void;
+  /** Right click or the menu key on a row. */
+  onContext?: (row: T, position: { x: number; y: number }) => void;
   /** Rows shown dimmed (for example players outside the height window). */
   isMuted?: (row: T) => boolean;
   emptyText?: string;
@@ -42,6 +44,7 @@ export function ListView<T>({
   selectedKey,
   onSelect,
   onActivate,
+  onContext,
   isMuted,
   emptyText,
   className,
@@ -139,6 +142,15 @@ export function ListView<T>({
                   aria-selected={onSelect ? selected : undefined}
                   onClick={() => onSelect?.(row)}
                   onDoubleClick={() => onActivate?.(row)}
+                  onContextMenu={
+                    onContext
+                      ? (e) => {
+                          e.preventDefault();
+                          onSelect?.(row);
+                          onContext(row, { x: e.clientX, y: e.clientY });
+                        }
+                      : undefined
+                  }
                   onKeyDown={(e) => move(e, i)}
                 >
                   {columns.map((c) => (
@@ -162,13 +174,15 @@ export function Table({
   head,
   rows,
   className,
+  'aria-label': ariaLabel,
 }: {
   head?: ReactNode[];
   rows: ReactNode[][];
   className?: string;
+  'aria-label'?: string;
 }) {
   return (
-    <table className={cx(s.plainTable, className)}>
+    <table className={cx(s.plainTable, className)} aria-label={ariaLabel}>
       {head ? (
         <thead>
           <tr>

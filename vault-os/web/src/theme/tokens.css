@@ -19,6 +19,7 @@
   --c-title-text: #ffffff;
   --c-title-text-inactive: #dcdcdc;
   --c-error: #aa0000;
+  --c-error-text: #990000;
   --c-on-error: #ffffff;
   --c-warn: #b8860b;
   --c-ok: #006400;
@@ -73,12 +74,12 @@
   --font-doc: 'Special Elite', 'Courier Prime', monospace;
   --font-mono: 'VT323', 'Courier Prime', monospace;
   --font-note: 'Reenie Beanie', cursive;
-  --fs-ui: 15px;
-  --fs-small: 15px;
-  --fs-title: 15px;
-  --fs-button: 15px;
-  --fs-mono: 17px;
-  --fs-doc: 14px;
+  --fs-ui: calc(15px * var(--fs-scale, 1));
+  --fs-small: calc(15px * var(--fs-scale, 1));
+  --fs-title: calc(15px * var(--fs-scale, 1));
+  --fs-button: calc(15px * var(--fs-scale, 1));
+  --fs-mono: calc(17px * var(--fs-scale, 1));
+  --fs-doc: calc(14px * var(--fs-scale, 1));
   --fw-title: 400;
   --lh: 1.2;
   --smoothing: none;
@@ -128,6 +129,7 @@
   --c-title-text: #1d1830;
   --c-title-text-inactive: #4a4366;
   --c-error: #e5604d;
+  --c-error-text: #b3321f;
   --c-on-error: #1d1830;
   --c-warn: #b47a00;
   --c-ok: #1f7a5c;
@@ -186,12 +188,12 @@
   --font-doc: 'Special Elite', 'Courier Prime', monospace;
   --font-mono: 'Courier Prime', monospace;
   --font-note: 'Reenie Beanie', cursive;
-  --fs-ui: 16px;
-  --fs-small: 15px;
-  --fs-title: 22px;
-  --fs-button: 16px;
-  --fs-mono: 15px;
-  --fs-doc: 15px;
+  --fs-ui: calc(16px * var(--fs-scale, 1));
+  --fs-small: calc(15px * var(--fs-scale, 1));
+  --fs-title: calc(22px * var(--fs-scale, 1));
+  --fs-button: calc(16px * var(--fs-scale, 1));
+  --fs-mono: calc(15px * var(--fs-scale, 1));
+  --fs-doc: calc(15px * var(--fs-scale, 1));
   --fw-title: 700;
   --lh: 1.25;
   --smoothing: auto;
@@ -241,6 +243,7 @@
   --c-title-text: #ffffff;
   --c-title-text-inactive: #ffffff;
   --c-error: #aa0000;
+  --c-error-text: #800000;
   --c-on-error: #ffffff;
   --c-warn: #aa5500;
   --c-ok: #005500;
@@ -290,12 +293,12 @@
   --font-doc: 'VT323', monospace;
   --font-mono: 'VT323', monospace;
   --font-note: 'VT323', monospace;
-  --fs-ui: 18px;
-  --fs-small: 16px;
-  --fs-title: 14px;
-  --fs-button: 14px;
-  --fs-mono: 18px;
-  --fs-doc: 18px;
+  --fs-ui: calc(18px * var(--fs-scale, 1));
+  --fs-small: calc(16px * var(--fs-scale, 1));
+  --fs-title: calc(14px * var(--fs-scale, 1));
+  --fs-button: calc(14px * var(--fs-scale, 1));
+  --fs-mono: calc(18px * var(--fs-scale, 1));
+  --fs-doc: calc(18px * var(--fs-scale, 1));
   --fw-title: 400;
   --lh: 1.1;
   --smoothing: none;
@@ -521,6 +524,14 @@ textarea {
     transition-duration: 1ms !important;
   }
 }
+/* The same, switched on in EINSTELLUNGEN (page "Darstellung und Ton"). */
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
 
 /* ---- stage 3: investigation windows (chat colours, status dots, time band, map) ---- */
 [data-theme='realistic'] {
@@ -627,4 +638,114 @@ textarea {
   --map-p4: #aa5500;
   --node-line: #000000;
   --glint: #ffffff;
+}
+
+/* ---- stage 4: server windows (console levels, charts, code views, alarm levels) ---- */
+[data-theme='realistic'] {
+  --con-warn: #ffe066;
+  --con-error: #ff7b6b;
+  --con-chat: #5fe0d8;
+  --con-plugin: #d0a8ff;
+  --con-input: #ffffff;
+  --lamp-online: #00c000;
+  --lamp-starting: #e8c800;
+  --lamp-stopping: #e07800;
+  --lamp-offline: #808080;
+  --lamp-crashed: #e00000;
+  --chart-bg: #ffffff;
+  --chart-grid: #c0c0c0;
+  --chart-1: #000080;
+  --chart-2: #008080;
+  --chart-3: #800080;
+  --chart-4: #806000;
+  --chart-limit: #c00000;
+  --chart-cross: #000000;
+  --syn-comment: #5b6570;
+  --syn-key: #0b3d91;
+  --syn-string: #8a3b12;
+  --syn-number: #6a2c91;
+  --syn-bool: #0b6b50;
+  --mark-bg: #fff1a8;
+  --mark-text: #000000;
+  --lvl-critical: #d00000;
+  --lvl-warning: #e07800;
+  --lvl-notice: #d8b800;
+  --lvl-info: #0050c0;
+  --warn-band-bg: #a00000;
+  --warn-band-text: #ffffff;
+  --diff-add: #cdeccd;
+  --diff-del: #f4c8c8;
+  --gold: #e8b400;
+}
+[data-theme='watercolor'] {
+  --con-warn: #f7de87;
+  --con-error: #ff9c8c;
+  --con-chat: #8fe6dc;
+  --con-plugin: #cbbcff;
+  --con-input: #fffdf7;
+  --lamp-online: #3fae8a;
+  --lamp-starting: #e3b93c;
+  --lamp-stopping: #e58a4d;
+  --lamp-offline: #a9a0c4;
+  --lamp-crashed: #e5604d;
+  --chart-bg: #fffdf7;
+  --chart-grid: #dcd6e8;
+  --chart-1: #3d4fa0;
+  --chart-2: #1f7a5c;
+  --chart-3: #6a55c8;
+  --chart-4: #8a6400;
+  --chart-limit: #c8402e;
+  --chart-cross: #2b2540;
+  --syn-comment: #6b6480;
+  --syn-key: #3d4fa0;
+  --syn-string: #a8452e;
+  --syn-number: #6a55c8;
+  --syn-bool: #1f7a5c;
+  --mark-bg: #fff3b8;
+  --mark-text: #2b2540;
+  --lvl-critical: #e5604d;
+  --lvl-warning: #e58a4d;
+  --lvl-notice: #e3b93c;
+  --lvl-info: #5b7fd0;
+  --warn-band-bg: #b0392a;
+  --warn-band-text: #fffdf7;
+  --diff-add: #cfeedd;
+  --diff-del: #f7d3cc;
+  --gold: #e3b93c;
+}
+[data-theme='pixel'] {
+  --con-warn: #ffff55;
+  --con-error: #ff5555;
+  --con-chat: #55ffff;
+  --con-plugin: #ff55ff;
+  --con-input: #ffffff;
+  --lamp-online: #00aa00;
+  --lamp-starting: #ffff55;
+  --lamp-stopping: #aa5500;
+  --lamp-offline: #555555;
+  --lamp-crashed: #aa0000;
+  --chart-bg: #ffffff;
+  --chart-grid: #aaaaaa;
+  --chart-1: #0000aa;
+  --chart-2: #005500;
+  --chart-3: #aa00aa;
+  --chart-4: #aa5500;
+  --chart-limit: #aa0000;
+  --chart-cross: #000000;
+  --syn-comment: #555555;
+  --syn-key: #0000aa;
+  --syn-string: #aa0000;
+  --syn-number: #aa00aa;
+  --syn-bool: #005500;
+  --mark-bg: #ffff55;
+  --mark-text: #000000;
+  --lvl-critical: #aa0000;
+  --lvl-warning: #aa5500;
+  --lvl-notice: #ffff55;
+  --lvl-info: #0000aa;
+  --warn-band-bg: #aa0000;
+  --warn-band-text: #ffffff;
+  --diff-add: #55ff55;
+  --diff-del: #ff5555;
+  --gold: #ffff55;
 }

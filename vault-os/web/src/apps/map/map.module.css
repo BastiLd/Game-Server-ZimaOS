@@ -1,0 +1,179 @@
+/* KARTE.exe (PLAN 9.16). */
+.worlds {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.worlds > :last-child {
+  flex: 1;
+  min-height: 0;
+}
+.layout {
+  display: flex;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+}
+.side {
+  flex: none;
+  width: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.center {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.grow {
+  flex: 1;
+}
+.zoom {
+  margin-left: 6px;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+}
+.canvasWrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--map-grid);
+  box-shadow: var(--bevel-sunken);
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  cursor: crosshair;
+  touch-action: none;
+}
+.canvas:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -3px;
+}
+.liveChip {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  pointer-events: none;
+}
+.status {
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  white-space: pre;
+  box-shadow: var(--bevel-thin-sunken);
+}
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.timeline > :nth-child(4) {
+  flex: 1;
+  min-width: 0;
+}
+.clock,
+.now {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+}
+.now {
+  min-width: 68px;
+  padding: 1px 4px;
+  text-align: center;
+  font-weight: 700;
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-thin-sunken);
+}
+.playerRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--dot-radius);
+  box-shadow: 0 0 0 1px var(--c-text);
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.card {
+  margin: 6px 0 0;
+  font-size: var(--fs-small);
+}
+.card dt {
+  margin-top: 3px;
+  color: var(--c-text-dim);
+}
+.pickSelect {
+  padding-right: 4px;
+}
+.card dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mono {
+  font-family: var(--font-mono);
+}
+.hint {
+  margin: 6px 0 0;
+  font-size: var(--fs-small);
+  color: var(--c-text-dim);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.pickBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: var(--warn-band-bg);
+  color: var(--warn-band-text);
+}
+.pickText {
+  flex: 1;
+  min-width: 0;
+}
+.noData {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 240px;
+  color: var(--c-text-dim);
+}

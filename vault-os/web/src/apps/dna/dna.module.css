@@ -162,6 +162,10 @@
     opacity: 0.18;
   }
 }
+:global(html[data-motion='reduced']) .glint {
+  animation: none;
+  opacity: 0.18;
+}
 .cardName {
   margin: 4px 0 0;
   font-size: var(--fs-ui);

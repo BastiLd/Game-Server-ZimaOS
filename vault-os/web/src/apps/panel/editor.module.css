@@ -1,0 +1,57 @@
+.editor {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-thin-sunken);
+}
+.gutter {
+  flex: none;
+  min-width: 44px;
+  padding: 6px 8px 6px 6px;
+  overflow: hidden;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  line-height: 1.35;
+  color: var(--syn-comment);
+  border-right: 1px solid var(--c-line);
+  user-select: none;
+}
+.pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.back,
+.area {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 6px 8px;
+  border: 0;
+  overflow: auto;
+}
+.back {
+  overflow: hidden;
+  pointer-events: none;
+}
+.codeLine {
+  min-height: 1.35em;
+}
+.area {
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--c-field-text);
+  outline: none;
+}
+.area::selection {
+  background: var(--c-select-bg);
+  color: var(--c-select-text);
+}
+.area:focus-visible {
+  outline: var(--focus-outline-field);
+  outline-offset: -3px;
+}

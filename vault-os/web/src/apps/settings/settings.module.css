@@ -1,0 +1,374 @@
+/* EINSTELLUNGEN.exe (PLAN 9.20). */
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.main {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 8px 0;
+}
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+}
+.barText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.barError {
+  font-weight: 400;
+  color: var(--c-error-text);
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.note {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--c-text-dim);
+}
+.settings {
+  display: flex;
+  flex-direction: column;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 4px;
+  border-left: 3px solid transparent;
+}
+.setting + .setting {
+  border-top: 1px solid var(--c-line);
+}
+.settingWide {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.settingChanged {
+  border-left-color: var(--c-warn);
+}
+.settingText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.settingLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.settingKey {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--c-text-dim);
+}
+.settingControl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.settingWide .settingControl {
+  align-items: flex-start;
+}
+.range {
+  font-size: var(--fs-small);
+  color: var(--c-text-dim);
+}
+.rangeWrong {
+  color: var(--c-error-text);
+  font-weight: 700;
+}
+.sliderRow,
+.inline,
+.coords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.inline + .inline {
+  margin-top: 6px;
+}
+.sliderValue {
+  min-width: 78px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  text-align: right;
+}
+.dim {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--c-text-dim);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 2px 1px 6px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-thin-sunken);
+  border-radius: var(--radius);
+}
+.chipX {
+  min-width: 20px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+}
+.twoFactor {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.twoFactorText p {
+  margin: 0 0 6px;
+}
+.pattern {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  padding: 4px;
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-thin-sunken);
+}
+.themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.themeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 172px;
+  padding: 6px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  cursor: var(--cursor-pointer);
+}
+.themeCard:hover {
+  background: var(--c-face-hover);
+}
+.themeCard:active {
+  transform: translateY(1px);
+}
+.themeCard:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+.themeCardOn {
+  border-color: var(--c-select-bg);
+}
+.themePreview {
+  display: flex;
+  flex-direction: column;
+  height: 86px;
+  overflow: hidden;
+  background: var(--c-face);
+  color: var(--c-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-small);
+  box-shadow: var(--bevel-window);
+  border-radius: var(--radius);
+}
+.previewTitle {
+  padding: 2px 6px;
+  background: var(--title-bg);
+  color: var(--c-title-text);
+  font-family: var(--font-title);
+  font-weight: var(--fw-title);
+  text-transform: var(--text-case-title);
+}
+.previewBody {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px;
+}
+.previewButton {
+  padding: 2px 10px;
+  background: var(--c-face);
+  box-shadow: var(--bevel-raised);
+  border-radius: var(--radius);
+  font-family: var(--font-button);
+}
+.themeName {
+  font-weight: 700;
+}
+.configPage {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+}
+.config {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  line-height: 1.45;
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-sunken);
+}
+.config:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -3px;
+}
+.configLine {
+  display: block;
+  min-width: max-content;
+  padding-right: 8px;
+}
+.configChanged {
+  background: var(--mark-bg);
+  color: var(--mark-text);
+}
+.lineNo {
+  display: inline-block;
+  width: 36px;
+  margin-right: 10px;
+  padding-right: 6px;
+  text-align: right;
+  color: var(--c-text-dim);
+  user-select: none;
+}
+.configChanged .lineNo {
+  color: var(--mark-text);
+}
+.roleCards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.roleCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 132px;
+  padding: 6px 10px;
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-thin-sunken);
+  border-radius: var(--radius);
+}
+.roleCard .dim {
+  color: inherit;
+}
+.roleName {
+  font-weight: 700;
+}
+.matrix,
+.assign {
+  width: 100%;
+  border-collapse: collapse;
+}
+.matrix th,
+.matrix td,
+.assign th,
+.assign td {
+  padding: 3px 6px;
+  text-align: left;
+  font-weight: 400;
+  border-bottom: 1px solid var(--c-line);
+}
+.matrix thead th,
+.assign thead th {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.matrix .matrixRole {
+  text-align: center;
+}
+.matrixHead,
+.rightName {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--c-field-text);
+  background: var(--c-field);
+  border: 0;
+  box-shadow: var(--bevel-thin-sunken);
+  cursor: var(--cursor-pointer);
+}
+.cell:hover:not(:disabled) {
+  background: var(--c-face-hover);
+}
+.cell:active:not(:disabled) {
+  box-shadow: var(--bevel-pressed);
+}
+.cell:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-offset);
+}
+.cell:disabled {
+  color: var(--c-text-disabled);
+  background: var(--c-face);
+  cursor: default;
+}
+.cellChanged {
+  outline: 3px solid var(--c-warn);
+  outline-offset: 1px;
+}
+.levelHigh {
+  font-weight: 700;
+  color: var(--c-error-text);
+}
+.assignChanged {
+  box-shadow: inset 3px 0 0 var(--c-warn);
+}
+
+.numberRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.unit {
+  min-width: 58px;
+  font-size: var(--fs-small);
+}

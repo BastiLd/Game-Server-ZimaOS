@@ -11,7 +11,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 1 | Design-System, Themes, Sound | Abschnitte 6 und 7, `/styleguide` | fertig |
 | 2 | OS-Hülle | Boot, Login, Sicherheitsdialoge, Desktop, Taskleiste, Fenster-Manager, Registry (9.1 bis 9.7) | fertig |
 | 3 | Daten und P0-Fenster in 2D | Abschnitt 5, MockProvider, 9.9 bis 9.12 | fertig |
-| 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | offen |
+| 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | fertig |
 | 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | offen |
 | 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | offen |
 | 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | offen |
@@ -312,3 +312,132 @@ Geprüft:         `npm run typecheck`, `lint`, `format:check`, `build` (auch mit
 Credits:         verbraucht 0, Rest 50
 Screenshots:     siehe docs/screenshots/INDEX.md
 Commit:          siehe `git log --grep "Etappe 3"`
+
+## Etappe 4: P1-Fenster
+Status:          fertig                          Datum: 2026-12-10
+Plan:            1. `plugin/src/main/resources/config.yml` (Block aus 9.20) und Sync-Skript, das
+                    daraus eine Datei für die Oberfläche erzeugt (13.4).
+                 2. Gemeinsame Bausteine für die neuen Fenster: Seitenreiter, Schalter, Codezeile,
+                    Liniendiagramm, Item-Symbole, Gelände-Generator.
+                 3. Neun Fenster: SERVER_PANEL (9.14), SPIELER (9.15), KARTE (9.16), INVENTAR
+                    (9.17), ROLLBACK (9.18), FORUM (9.19), EINSTELLUNGEN (9.20), ADMIN_TOOLS (9.21),
+                    ALARME (9.22) mit Glocke und Meldungen in der Taskleiste.
+                 4. Prüfskript `check:p1`, Screenshots aller Fenster in allen drei Themes.
+Fertig:          **config.yml und Sync.** Die Datei liegt im Plugin-Ordner. `scripts/sync-config.mjs`
+                 liest sie und schreibt `src/data/settings/config.generated.ts` (nicht eingecheckt);
+                 es läuft vor `dev`, `build`, `lint`, `typecheck` und `test`. Ein kleiner
+                 YAML-Leser (`data/settings/yaml.ts`) und das Schema (`schema.ts`) liefern
+                 Schlüssel, Bereiche, Sperren, die 21 Rechte und die vier Rollen.
+                 **SERVER_PANEL.** Kopfzeile mit Status, Laufzeit, Spielern, TPS, RAM, CPU und
+                 Start, Stopp, Neustart, Kill. Reiter Konsole (laufendes Log, Filter, Stufe,
+                 Befehle mit Tab-Vervollständigung, `list` antwortet), Ressourcen (vier Diagramme
+                 mit Fadenkreuz, Netzwerk, Welten), Dateien (Baum, Liste, Kontextmenü, Editor mit
+                 YAML-Hervorhebung und NBT-Editor als eigene Fenster), Backups (Liste, „Jetzt
+                 sichern" mit Fortschritt, Wiederherstellen mit PIN und `/auth`) und Zeitpläne.
+                 **SPIELER.** Liste der 14 Spieler mit Suche, Filtern und Sortierung; Akte mit den
+                 Reitern Übersicht, Inventar, Sitzungen, Verwarnungen und Notizen, Akten und
+                 Statistik; IP-Adresse erst nach PIN, Watchlist, Sanktionen, Sprung zur Karte und
+                 ins Archiv.
+                 **INVENTAR.** Spieler und Zeitpunkt (Live oder Snapshot), Rüstung, Inventar,
+                 Hotbar, Zweithand und Endertruhe, DNA-Ecke und Chargenstreifen, Detailkarte mit
+                 „Zeitleiste öffnen", Vergleich zweier Zeitpunkte mit markierten Unterschieden,
+                 Eingriffe nur bei Live und laufendem Server.
+                 **KARTE.** Canvas mit eigenem Gelände-Generator (`lib/terrain.ts`, einmal
+                 berechnet), Zoom 0,5 bis 8 Pixel je Block, Verschieben, zehn Ebenen, drei Höhen
+                 (Oberfläche, Tunnel Y 12, Nische Y -8), Personen, Marker mit Detailkarte, Zeitleiste
+                 mit Wiedergabe, „Fall zeigen", „Ganze Karte", „Karte speichern" und Auswahlmodus
+                 für ROLLBACK und ADMIN_TOOLS. Reiter Nether und Ende.
+                 **ROLLBACK.** Warnband, Zeitraum, Region, Spielerfilter, Aktionsarten, Backup;
+                 Vorschau nach 600 ms mit „6 Änderungen in 2 Chunks", Tabelle und Schichtansicht
+                 vorher/nachher; Ausführen mit PIN und `/auth`, Fortschritt, 30 Sekunden
+                 „Rückgängig machen"; leerer Bereich, zu großer Bereich, Server offline.
+                 **EINSTELLUNGEN.** Acht Seiten: Radar und Replay, Item-DNA, Protokollierung,
+                 Sicherheit (Sitzungen, 2FA, IP-Freigabe), Lockdown, Darstellung und Ton, Rollen und
+                 Rechte (Matrix 21 × 4), config.yml (Vorschau mit markierten Zeilen, Kopieren).
+                 Leiste unten mit Zahl der Änderungen, Verwerfen, Standardwerte, Speichern.
+                 **ADMIN_TOOLS.** Sechs Karten (Vanish, Silent Chest, Inspect, Inventar ansehen,
+                 Beobachten und Teleportieren, Rundnachricht) und das Audit-Log.
+                 **ALARME.** Sieben Kanäle, Feed mit zehn festen Alarmen, Stufen- und Textfilter,
+                 „Akte öffnen", „Replay", gelesen markieren, Test-Alarm; Meldungen unten rechts
+                 (höchstens drei, sechs Sekunden, Zeiger hält an) und Zähler an der Glocke.
+                 **FORUM.** Browser-Rahmen mit Adresszeile, Verlauf und Lesezeichen; Startseite mit
+                 sieben Bereichen, Themenlisten mit Seiten, Themen mit Antworten, Zitat, Melden und
+                 Moderationsleiste, Profile, Mitglieder, Suche, Regeln, Hilfe, neue Themen, 404.
+Offen:           „Akte öffnen" und „Replay" führen weiter über die Einstiege aus Etappe 3 und
+                 zeigen bis zu den Etappen 5 und 6 deren Platzhalter. Die Texte fürs Audit-Log
+                 liegen bei ROLLBACK und EINSTELLUNGEN in den eigenen Textblöcken statt in
+                 `de.audit`; das wird in Etappe 9 beim Querschnitt zusammengelegt.
+Entscheidungen:  1. **Texte je Fenster.** `i18n/de.ts` bleibt die eine Quelle, die Blöcke der neuen
+                 Fenster liegen in `i18n/p1/*.ts` und werden dort eingebunden.
+                 2. **Editor und NBT-Editor** sind eigene Fenster in der Registry (ohne Symbol auf
+                 dem Desktop), damit sie neben dem Panel stehen können.
+                 3. **Kill** führt in den Zustand ABGESTÜRZT, von dort geht nur Start. Der
+                 Serverzustand liegt in einem gemeinsamen Speicher; Taskleiste, Spieler, Inventar,
+                 Rollback und Lockdown lesen ihn. `?server=offline` startet mit gestopptem Server.
+                 4. **Backups:** sechs tägliche und ein manuelles („vor-rollback-test").
+                 5. **`server-name`** steht nur in der config.yml-Ansicht, nicht als Einstellung.
+                 6. **Sync:** Vor-Skripte in `package.json`, erzeugte Datei in `.gitignore`, das
+                 Dockerfile des Panels kopiert die config.yml in die Bau-Stufe des Prototyps.
+                 7. **Schriftgröße** (100, 110, 125 %) wirkt über einen Faktor in den Tokens;
+                 „Reduzierte Bewegung" setzt zusätzlich ein eigenes Attribut, weil die
+                 Systemeinstellung von der Seite aus nicht änderbar ist.
+                 8. **Baukasten erweitert:** Auswahlfeld mit gesperrten Einträgen und Namen für
+                 Vorlesehilfen, Zahlenfeld mit Fehlerzustand, Textfeld mit Verweis, Tabelle mit
+                 Namen, Symbol „Schloss", Tooltip mit Ausrichtung links.
+                 9. **Spielerdaten:** Spielzeit und Verwarnung von SpielerX stehen in den
+                 Spielerdaten; der Zeitpunkt „nach Aufheben (bei SpielerY)" steht bei SpielerX in
+                 der Liste. Für das Verlassen durch Zeitüberschreitung gibt es keinen Snapshot.
+                 10. **Karte:** Die Zeitleiste beginnt bei 00:30:00 mit ganzem Weg, 1x ist
+                 Echtzeit. Ein Klick auf die leere Karte setzt den Punkt für den Zeugenradius. Ein
+                 Auswahlfeld „Marker wählen" macht die Marker per Tastatur erreichbar. Die Ebene
+                 „Spieler live" zeigt bei gestopptem Server „Server offline". Zusätzliche Orte
+                 Spawn und „Letzte Position SpielerY". Mindestgröße 820×520.
+                 11. **Rollback:** Die Vorschau hat eine eigene feste Verzögerung von 600 ms. Ein
+                 großer Bereich warnt nur. Leere Kästchen stehen für „vorher", gefüllte für
+                 „nachher". Vorschau und Ausführen bleiben sichtbar, nur die Felder scrollen.
+                 12. **Einstellungen:** „Standardwerte" setzt nur die gezeigte Seite zurück.
+                 Darstellung und Ton gelten sofort und zählen nicht als ungespeichert. PIN nur,
+                 wenn Sicherheit, Lockdown oder Rollen geändert wurden; hohe Rechte fragen vorher
+                 nach. Einheiten stehen neben dem Zahlenfeld. Das 2FA-Muster ist ein eigenes, nicht
+                 scanbares Beispielbild.
+                 13. **ADMIN_TOOLS** bleibt bei 640×520 aus der Tabelle und scrollt. Inspect nutzt
+                 die Blockänderungen des Rollbacks.
+                 14. **Alarme:** Der Zähler an der Glocke kommt aus dem Alarmspeicher und ist bei 0
+                 unsichtbar. Rechtsklick auf die Glocke schaltet „Nicht stören", derselbe Schalter
+                 steht im Fenster. Der Test-Alarm landet in #system. „Akte öffnen" beim
+                 Watchlist-Alarm öffnet die Personenakte.
+                 15. **Forum:** eigener kleiner Router mit Verlauf. Fremde Adressen zeigen eine
+                 Offline-Seite, es geht keine Anfrage hinaus. Fünf Themen je Seite. Eigene Beiträge
+                 und Themen leben bis zum Neuladen der Seite; „Neu laden" im Browser holt die Daten
+                 neu und behält sie. Bilder in Beiträgen sind prozedural gezeichnet.
+                 16. **Lockdown-Liste** zeigt bei gestopptem Server „Server offline".
+                 17. **Fehlertext-Farbe.** Rote Schrift auf Fensterfläche lag unter 4,5:1
+                 (Realistisch 4,26, Aquarell 3,03, Pixel 3,34). Neuer Token `--c-error-text`
+                 (#990000, #b3321f, #800000); `--c-error` bleibt für Flächen. Verzauberungen im
+                 Inventar stehen auf einer Feldfläche.
+                 18. **Seitenreiter:** Die feste Breite der Liste ist jetzt eine Mindestbreite, die
+                 Liste wächst mit dem längsten Eintrag. Vorher schnitt das Pixel-Theme „Radar und
+                 Replay" und „Darstellung und Ton" ab.
+Geprüft:         `npm run typecheck`, `lint`, `format:check`, `test` (14 Tests, davon 6 zu config.yml,
+                 Schema, Rechten und YAML-Leser) und `build` (auch mit `VAULT_BASE_PATH=/vault`,
+                 danach im Panel unter `/vault/` geöffnet, keine fehlgeschlagene Anfrage) ohne
+                 Fehler. `npm run check:p1` in allen drei Themes: Fixwerte aller neun Fenster
+                 (Kopfzeile, `list`, sechs Rollback-Zeilen, neun Audit-Zeilen, zehn Alarme,
+                 Forum-Bereiche), Aktionen mit PIN und `/auth`, „nicht verfügbar"-Dialoge,
+                 config.yml-Vorschau, Matrix mit 84 Zellen (43 gesetzt, Administrator gesperrt),
+                 Glocke, Meldungen und „Nicht stören", Forum-Routen samt fremder Adresse, und
+                 `?state=loading|empty|error` für jedes Fenster. Kontrast und Schriftgröße: je
+                 Theme 4059 Textstellen, keine unter 4,5:1. Karte beim Ziehen und Zoomen:
+                 16,7 ms je Bild in allen drei Themes. `check:p0`, `check:os` und
+                 `check:styleguide` weiterhin grün (zehn Fenster beim Ziehen: Realistisch 17,8 ms,
+                 Pixel 17,4 ms, Aquarell 24,8 ms). `check:os` brach zweimal ab, weil die
+                 Titelleiste beim Ziehen kurz keine Fläche meldete; danach sieben Läufe ohne
+                 Befund. Die Ziehhilfe wartet jetzt bis zu drei Sekunden und meldet sonst den
+                 Fensterzustand. Ursache nicht gefunden, in Etappe 9 noch einmal ansehen.
+                 Suche nach deutschem Klartext in JSX außerhalb von `i18n/`: kein Treffer.
+                 Alle Bilder in allen drei Themes angesehen; dabei im Pixel-Theme behoben:
+                 abgeschnittene Seitenreiter, überlaufender Knopf und Auswahlfeld im Inventar,
+                 Tooltip am linken Rand, Rollback-Knöpfe außerhalb des sichtbaren Bereichs.
+Credits:         verbraucht 0, Rest 50
+Screenshots:     siehe docs/screenshots/INDEX.md
+Commit:          siehe `git log --grep "Etappe 4"`

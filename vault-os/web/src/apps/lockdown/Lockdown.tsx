@@ -26,6 +26,7 @@ import {
   TextField,
   type Column,
 } from '@/ui';
+import { serverIsUp, useServerStore } from '@/state/server';
 import type { AppWindowProps } from '../registry';
 import { combineStates } from '../shared/query';
 import { SkinHead } from '../shared/SkinHead';
@@ -185,7 +186,9 @@ export default function Lockdown({ params }: AppWindowProps) {
   const [tab, setTab] = useState('chat');
   const [working, setWorking] = useState(false);
 
-  const players = online.data?.players ?? [];
+  // Without a running server nobody is online and nobody can be locked (PLAN 9.14).
+  const serverUp = useServerStore((state) => serverIsUp(state.status));
+  const players = serverUp ? (online.data?.players ?? []) : [];
   const target = players.find((p) => p.player.uuid === selected) ?? null;
   const modeLabel = (m: LockdownMode): string => (m === 'freeze' ? t.modeFreeze : t.modeInterrogation);
 
@@ -346,7 +349,7 @@ export default function Lockdown({ params }: AppWindowProps) {
               rowKey={(row) => row.player.uuid}
               selectedKey={selected}
               onSelect={(row) => setSelected(row.player.uuid)}
-              emptyText={t.noneOnline}
+              emptyText={serverUp ? t.noneOnline : de.players.serverOffline}
             />
           </GroupBox>
           <GroupBox title={t.panel} className={s.panel}>

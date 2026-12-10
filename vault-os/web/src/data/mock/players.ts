@@ -140,9 +140,12 @@ const HEADWEAR: SkinSpec['headwear'][] = [
 function buildPlayers(): Player[] {
   const rng = createRng(1);
   const day = (offset: number): number => CASE_DAY_START - offset * DAY_MS;
-  const mainPlaytime = [412, 187, 233, 96, 1260];
+  // SpielerX: 63 h 12 min (PLAN 9.15).
+  const mainPlaytime = [412, 63.2, 233, 96, 1260];
   const players: Player[] = MAIN.map((p, i) => ({
     ...p,
+    // PLAN 9 (mock base): SpielerX was warned on 07.12.2026.
+    warned: p.name === PLAYERS.suspect ? true : undefined,
     firstSeenAt: day(420 - i * 61) + rng.int(8, 20) * 3600000,
     lastSeenAt: 0,
     playtimeHours: mainPlaytime[i] ?? 100,

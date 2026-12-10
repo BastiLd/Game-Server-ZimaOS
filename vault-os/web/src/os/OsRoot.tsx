@@ -16,6 +16,10 @@ import { Login } from './Login';
 import s from './os.module.css';
 import { useOsStore, type ForcedState, type Phase } from './store';
 import { Taskbar } from './Taskbar';
+import { ToastHost } from './Toasts';
+import { useAlarmStore } from '@/state/alarms';
+import { useSettingsStore } from '@/state/settings';
+import { useServerStore } from '@/state/server';
 
 const IS_DEV = process.env.NODE_ENV === 'development';
 
@@ -64,6 +68,8 @@ function useStartParams(): void {
     }
     if (params.get('banner') === 'offline') os.setDisconnected(true);
     if (params.get('auth') === 'timeout') useDialogStore.getState().setAuthNeverConfirms(true);
+    // ?server=offline shows the windows with a stopped server (PLAN 9.14).
+    if (params.get('server') === 'offline') useServerStore.setState({ status: 'offline' });
     // ?state= forces the data state of every window; development only (PLAN 9.24).
     const state = params.get('state');
     if (IS_DEV && (state === 'loading' || state === 'empty' || state === 'error'))
@@ -74,6 +80,9 @@ function useStartParams(): void {
         dialogStore: useDialogStore,
         dialogs,
         launch,
+        server: useServerStore,
+        alarms: useAlarmStore,
+        settings: useSettingsStore,
       };
     }
   }, []);
@@ -135,6 +144,7 @@ export function OsRoot() {
         <div className={s.shell}>
           <Desktop />
           <Taskbar />
+          <ToastHost />
         </div>
       ) : null}
       <DialogHost />

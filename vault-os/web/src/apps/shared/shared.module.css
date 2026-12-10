@@ -1,0 +1,137 @@
+/* Building blocks shared by the windows of stage 4. */
+.sideLayout {
+  display: flex;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+}
+.sideList {
+  flex: none;
+  /* Grows with the longest label; the component sets the minimum width. */
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px;
+  overflow: auto;
+}
+.sideTab {
+  flex: none;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: nowrap;
+}
+.sideTab[aria-selected='true'] {
+  font-weight: 700;
+}
+.sidePanel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sideScroll {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  overflow: auto;
+}
+.sideFlush {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+.toggle {
+  min-width: 56px;
+}
+.chart {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.chartHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-small);
+}
+.chartTitle {
+  font-weight: 700;
+}
+.chartValue {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+}
+.chartSvg {
+  display: block;
+  width: 100%;
+  height: 120px;
+  background: var(--chart-bg);
+  box-shadow: var(--bevel-thin-sunken);
+  cursor: crosshair;
+}
+.chartGrid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.chartLine {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.chartLimit {
+  stroke: var(--chart-limit);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.chartCross {
+  stroke: var(--chart-cross);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.chartFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 1.4em;
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--c-text-dim);
+}
+.chartLimitLabel {
+  color: var(--c-text);
+}
+.code {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  line-height: 1.35;
+  white-space: pre;
+  tab-size: 2;
+}
+.synComment {
+  color: var(--syn-comment);
+}
+.synKey {
+  color: var(--syn-key);
+}
+.synString {
+  color: var(--syn-string);
+}
+.synNumber {
+  color: var(--syn-number);
+}
+.synBool {
+  color: var(--syn-bool);
+}
+.synWarn {
+  color: var(--syn-string);
+  font-weight: 700;
+}

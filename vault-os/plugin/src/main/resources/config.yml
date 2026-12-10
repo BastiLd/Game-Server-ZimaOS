@@ -1,0 +1,64 @@
+# VaultLog 0.1.0 – config.yml (Standardwerte)
+server-name: EICHENHAIN
+
+radar:
+  horizontal-chunks: 8         # 1–16, entspricht 128 Blöcken
+  vertical-chunks: 2           # 0–8, nach oben und unten, entspricht 32 Blöcken; wer außerhalb steht, wird gedämpft gelistet und zählt nicht als Zeuge
+  include-staff: true          # Personal im Radar anzeigen
+  mark-vanished: true          # unsichtbare Personen als VANISHED kennzeichnen
+
+replay:
+  window-before-seconds: 60    # 10–300
+  window-after-seconds: 60     # 10–300
+  sample-interval-ms: 250      # 50–1000
+  max-duration-minutes: 30     # 1–120
+  voice-range-blocks: 48       # 8–128, nur für die Anzeige
+
+voice:
+  log-metadata: true           # nur Metadaten: wer, wann, wie lange, wer in Hörweite
+  record-audio: false          # gesperrt: Tonaufnahmen sind nicht vorgesehen (Rechtslage AT/EU)
+
+dna:
+  enabled: true
+  tag-non-stackables: true
+  lazy-tagging: true           # Markierung erst bei der ersten Interaktion
+  batch-stackables: true       # stapelbare Items als Chargen mit Mengen protokollieren
+  hopper-aggregate-seconds: 5  # 1–60
+  watch-materials: [DIAMOND, NETHERITE_INGOT, ELYTRA, ENCHANTED_GOLDEN_APPLE, SHULKER_BOX, TOTEM_OF_UNDYING]
+
+logging:
+  join-leave: true
+  chat: true
+  commands: true
+  container-access: true
+  block-changes: true
+  movement: true
+  inventory-snapshots: true
+  inventory-snapshot-interval-minutes: 5   # 1–60
+
+retention:
+  chat-days: 180               # 7–730
+  movement-days: 30            # 1–365
+  block-log-days: 90           # 7–365
+  inventory-snapshot-days: 14  # 1–90
+  backups-keep: 20             # 1–100
+  backups-max-age-days: 30     # 1–365
+  case-files: forever          # gesperrt: Akten bleiben bestehen
+
+security:
+  two-factor: true             # gesperrt
+  ingame-confirmation: true    # /auth bei kritischen Aktionen
+  pin-length: 4                # 4–8
+  pin-max-attempts: 3          # 1–10
+  pin-lock-seconds: 30         # 10–600
+  session-timeout-minutes: 15  # 5–240
+  audit-log: true              # gesperrt, kann nicht abgeschaltet werden
+
+lockdown:
+  default-mode: freeze         # freeze oder interrogation-room
+  interrogation-room: {world: world, x: 200, y: 80, z: 200}
+  blocked: [movement, block-break, ender-pearl, commands]
+  isolate-chat: true
+  anti-combat-log: true
+  npc-clone-seconds: 300       # 10–600
+  auto-release-minutes: 0      # 0–1440, 0 = nie

@@ -8,6 +8,8 @@ WORKDIR /src/web
 COPY vault-os/web/package.json vault-os/web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY vault-os/web ./
+# Die config.yml des Plugin-Skeletts ist die Quelle fuer den Reiter config.yml (prebuild).
+COPY vault-os/plugin/src/main/resources/config.yml /src/plugin/src/main/resources/config.yml
 RUN npm run build
 
 # Stufe 2: das Panel selbst

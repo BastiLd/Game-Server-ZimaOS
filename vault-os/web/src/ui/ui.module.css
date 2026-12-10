@@ -506,6 +506,7 @@
 }
 .selectBtn {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -578,6 +579,12 @@
 .selectOptActive {
   background: var(--c-select-bg);
   color: var(--c-select-text);
+}
+.selectOptDisabled,
+.selectOptDisabled.selectOptActive {
+  color: var(--c-text-disabled);
+  background: transparent;
+  cursor: default;
 }
 
 /* ---- Slider ---------------------------------------------------------------- */
@@ -1098,7 +1105,7 @@
   font-size: var(--fs-small);
   font-weight: 400;
   text-transform: none;
-  white-space: nowrap;
+  white-space: pre;
   box-shadow: inset 0 0 0 1px var(--c-border);
   border-radius: var(--radius);
   pointer-events: none;
@@ -1110,6 +1117,10 @@
 .tipLeft {
   left: auto;
   right: 0;
+  transform: none;
+}
+.tipRight {
+  left: 0;
   transform: none;
 }
 .balloon {

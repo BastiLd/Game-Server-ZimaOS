@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import type { ThemeName } from '@/config/brand';
 import { useThemeStore } from './store';
+import { usePrefsStore } from '@/state/prefs';
 
 const ScopeContext = createContext<ThemeName | null>(null);
 
@@ -100,6 +101,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     hydrate();
+    usePrefsStore.getState().hydrate();
   }, [hydrate]);
 
   return (

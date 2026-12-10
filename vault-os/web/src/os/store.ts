@@ -42,7 +42,6 @@ interface OsState {
   /** Scopes whose PIN was already entered in this session (e.g. "archive"). */
   pinScopes: string[];
   iconPos: Record<string, IconPos>;
-  alarmCount: number;
 
   setPhase: (phase: Phase) => void;
   setArea: (w: number, h: number) => void;
@@ -96,7 +95,6 @@ export const useOsStore = create<OsState>((set, get) => ({
   disconnected: false,
   pinScopes: [],
   iconPos: {},
-  alarmCount: 3,
 
   setPhase: (phase) => set({ phase, startOpen: false }),
   setArea: (w, h) => {

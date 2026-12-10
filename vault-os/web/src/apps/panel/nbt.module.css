@@ -1,0 +1,97 @@
+.root {
+  display: flex;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+}
+.tree {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+.side {
+  flex: none;
+  width: 250px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+.note {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-small);
+}
+.error {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 3px;
+  white-space: nowrap;
+}
+.tagEdited {
+  background: var(--mark-bg);
+  color: var(--mark-text);
+}
+.tagName {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+}
+.tagValue {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  font-weight: 700;
+}
+.tagCount {
+  font-size: var(--fs-small);
+}
+.tile {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 18px;
+  border: 1px solid var(--c-border);
+  font-family: var(--font-mono);
+  font-size: max(13px, calc(var(--fs-small) - 2px));
+  line-height: 1;
+  font-weight: 700;
+  color: #000000;
+  background: #ffffff;
+}
+.tileBox {
+  background: #ffe08a;
+}
+.tileInt {
+  background: #bfe0ff;
+}
+.tileReal {
+  background: #c9f0c9;
+}
+.tileText {
+  background: #f6c9e6;
+}
+.tileArray {
+  background: #e0d0ff;
+}
+.dirty {
+  padding: 0 6px;
+  font-size: var(--fs-small);
+}
+.dirtyOn {
+  background: var(--mark-bg);
+  color: var(--mark-text);
+  font-weight: 700;
+}

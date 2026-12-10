@@ -2,6 +2,7 @@
 // 19:20:00. It starts when the desktop first appears and then runs in real time.
 // Every live-looking display uses this clock, never the real time.
 import { useEffect, useState } from 'react';
+import { getProvider } from '@/data/current';
 import { de } from '@/i18n/de';
 
 const BASE = new Date(2026, 11, 7, 19, 20, 0, 0).getTime();
@@ -36,4 +37,12 @@ export function useMockNow(intervalMs = 1000): Date {
     };
   }, [intervalMs]);
   return now;
+}
+
+/** Mock-now as epoch milliseconds, running: the time base of all live data (console, graphs, alarms). */
+export const liveNow = (): number => getProvider().now() + mockElapsed();
+
+/** Re-renders the caller every `intervalMs` with the running mock time in epoch milliseconds. */
+export function useLiveNow(intervalMs = 1000): number {
+  return useMockNow(intervalMs).getTime() - BASE + getProvider().now();
 }

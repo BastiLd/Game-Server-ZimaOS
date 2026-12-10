@@ -24,7 +24,9 @@ import { formatLongDate, formatTime, useMockNow } from './clock';
 import { ask, showProgress } from './dialogs';
 import { launch } from './launch';
 import s from './os.module.css';
+import { unreadCount, useAlarmStore } from '@/state/alarms';
 import { useOsStore } from './store';
+import { useServerStore } from '@/state/server';
 
 const THEME_ICON: Record<(typeof THEMES)[number], IconName> = {
   realistic: 'themeRealistic',
@@ -185,7 +187,9 @@ export function Taskbar() {
   const windows = useOsStore((os) => os.windows);
   const activeId = useOsStore((os) => os.activeId);
   const startOpen = useOsStore((os) => os.startOpen);
-  const alarmCount = useOsStore((os) => os.alarmCount);
+  const alarmCount = useAlarmStore(unreadCount);
+  const dnd = useAlarmStore((alarms) => alarms.dnd);
+  const serverDown = useServerStore((server) => server.status === 'offline' || server.status === 'crashed');
   const disconnected = useOsStore((os) => os.disconnected);
   const theme = useThemeStore((state) => state.theme);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
@@ -268,22 +272,30 @@ export function Taskbar() {
             ))}
           </span>
           <VolumeControl />
-          <Tooltip text={t.alarms(alarmCount)}>
+          <Tooltip text={dnd ? `${t.alarms(alarmCount)}\n${de.alarms.bell.tipDnd}` : t.alarms(alarmCount)}>
             <Button
               size="icon"
-              className={cx(s.trayBtn, s.bellBtn)}
-              aria-label={t.alarms(alarmCount)}
+              className={cx(s.trayBtn, s.bellBtn, dnd && s.bellDnd)}
+              aria-label={dnd ? `${t.alarms(alarmCount)}, ${de.alarms.bell.tipDnd}` : t.alarms(alarmCount)}
               onClick={() => void launch('alarms')}
+              onContextMenu={(event) => {
+                // Right click: "Nicht stören" (no toasts, no sounds).
+                event.preventDefault();
+                event.stopPropagation();
+                useAlarmStore.getState().setDnd(!dnd);
+              }}
               data-tray="alarms"
+              data-bell-count={alarmCount}
+              data-bell-dnd={dnd ? 'on' : 'off'}
             >
               <Icon name="alarms" size={16} />
-              <span className={s.bellCount}>{alarmCount}</span>
+              {alarmCount ? <span className={s.bellCount}>{alarmCount}</span> : null}
             </Button>
           </Tooltip>
           <Tooltip text={t.dbTip} alignRight>
-            <span className={s.db} tabIndex={0} data-tray="db">
-              <Led color={disconnected ? 'var(--c-error)' : undefined} />
-              {disconnected ? t.dbOffline : t.dbOnline}
+            <span className={s.db} tabIndex={0} data-tray="db" data-tray-server={serverDown ? 'down' : 'up'}>
+              <Led color={disconnected || serverDown ? 'var(--c-error)' : undefined} />
+              {disconnected ? t.dbOffline : serverDown ? t.serverOffline : t.dbOnline}
             </span>
           </Tooltip>
           <Clock />

@@ -7,6 +7,7 @@ import { de } from '@/i18n/de';
 import { useTheme } from '@/theme/ThemeProvider';
 import { cx, Icon, ProgressBar } from '@/ui';
 import s from './os.module.css';
+import { usePrefsStore } from '@/state/prefs';
 
 const BIOS_MS = 3200;
 const TOTAL_MS = 6000;
@@ -20,17 +21,7 @@ interface Line {
   memory?: boolean;
 }
 
-const useReducedMotion = (): boolean => {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduced(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  return reduced;
-};
+const useReducedMotion = (): boolean => usePrefsStore((prefs) => prefs.motionReduced);
 
 /** "Press any key" screen: the first interaction also unlocks the audio context (PLAN 7). */
 export function PowerScreen({ text, hint, onStart }: { text: string; hint?: string; onStart: () => void }) {

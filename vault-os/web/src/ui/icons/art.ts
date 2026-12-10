@@ -799,6 +799,26 @@ tt.t.......rrr..
 ................`,
     ['#AAAAAA', '#5555FF'],
   ),
+  lock: art(
+    `
+................
+.....######.....
+....#gggggg#....
+...#gg####gg#...
+...#g#....#g#...
+...#g#....#g#...
+..############..
+..#yyyyyyyyyy#..
+..#yyyy##yyyy#..
+..#yyy####yyy#..
+..#yyyy##yyyy#..
+..#yyyy##yyyy#..
+..#yyyyyyyyyy#..
+..############..
+................
+................`,
+    ['#FFFF55', '#AAAAAA'],
+  ),
 } satisfies Record<string, IconArt>;
 
 export type IconName = keyof typeof ICONS;

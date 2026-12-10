@@ -179,11 +179,15 @@ export function Tooltip({
   children,
   below,
   alignRight,
+  alignLeft,
 }: {
   text: string;
   children: ReactNode;
   below?: boolean;
+  /** Anchors the bubble to the right edge, for controls near the right border. */
   alignRight?: boolean;
+  /** Anchors the bubble to the left edge, for controls near the left border. */
+  alignLeft?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -207,7 +211,16 @@ export function Tooltip({
     >
       {children}
       {open ? (
-        <span role="tooltip" id={id} className={cx(s.tip, below && s.tipBelow, alignRight && s.tipLeft)}>
+        <span
+          role="tooltip"
+          id={id}
+          className={cx(
+            s.tip,
+            below && s.tipBelow,
+            alignRight && s.tipLeft,
+            alignLeft && !alignRight && s.tipRight,
+          )}
+        >
           {text}
         </span>
       ) : null}

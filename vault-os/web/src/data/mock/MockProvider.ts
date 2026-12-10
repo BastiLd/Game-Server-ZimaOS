@@ -5,10 +5,18 @@ import { distance } from '../format';
 import { presenceDay, queryPresence } from '../presence';
 import type { DataProvider } from '../provider';
 import type {
+  Alarm,
+  AuditEntry,
+  Backup,
   BatchNode,
   CaseFile,
   ChatFilter,
   ChatLine,
+  FileNode,
+  ForumData,
+  InspectEntry,
+  InventoryMoment,
+  InventorySnapshot,
   ItemEvent,
   ItemEventFile,
   ItemFile,
@@ -16,12 +24,20 @@ import type {
   ItemQuery,
   ItemRecord,
   LockdownRecord,
+  MapData,
+  MetricPoint,
   MovementTrack,
+  NbtNode,
   OnlinePlayer,
   Place,
   Player,
+  PlayerDossier,
   PresenceDay,
   PresenceResult,
+  RollbackPreview,
+  RollbackQuery,
+  Schedule,
+  ServerInfo,
   Vec3,
   Witness,
 } from '../types';
@@ -41,10 +57,19 @@ import {
 import { CHAT_LINES } from './chat';
 import { LIVE_REPLIES, LOCKDOWN_RECORD, ONLINE_PLAYERS, SERVER_SLOTS } from './lockdown';
 import { MOCK_NOW, PLAYER_LIST, playerByUuid, SESSIONS } from './players';
+import { BACKUPS, buildMetricHistory, FILE_TREE, nbtFor, SCHEDULES, SERVER_INFO, TEXT_FILES } from './server';
+import { dossierFor } from './dossier';
+import { inventoryFor, momentsFor } from './inventory';
+import { MAP_DATA } from './map';
+import { previewRollback } from './rollback';
+import { ALARMS } from './alarms';
+import { AUDIT_ROWS, inspectBlock } from './audit';
+import { FORUM_DATA } from './forum';
 import { createRng } from './rng';
 
 export const LATENCY_MIN_MS = 150;
 export const LATENCY_MAX_MS = 600;
+export const ROLLBACK_PREVIEW_MS = 600;
 const CHAT_WINDOW_MS = 2 * 60 * 1000;
 const COORD_RADIUS = 16;
 
@@ -302,5 +327,71 @@ export class MockProvider implements DataProvider {
 
   listMovements(): Promise<MovementTrack[]> {
     return this.reply([...MOVEMENTS]);
+  }
+
+  getServerInfo(): Promise<ServerInfo> {
+    return this.reply(SERVER_INFO);
+  }
+
+  getMetricHistory(): Promise<MetricPoint[]> {
+    return this.reply(buildMetricHistory());
+  }
+
+  getFileTree(): Promise<FileNode> {
+    return this.reply(FILE_TREE);
+  }
+
+  readTextFile(path: string): Promise<string | null> {
+    return this.reply(TEXT_FILES[path] ?? null);
+  }
+
+  readNbt(path: string): Promise<NbtNode | null> {
+    return this.reply(nbtFor(path));
+  }
+
+  listBackups(): Promise<Backup[]> {
+    return this.reply([...BACKUPS]);
+  }
+
+  listSchedules(): Promise<Schedule[]> {
+    return this.reply([...SCHEDULES]);
+  }
+
+  getDossier(uuid: string): Promise<PlayerDossier | null> {
+    return this.reply(dossierFor(uuid));
+  }
+
+  listInventoryMoments(uuid: string): Promise<InventoryMoment[]> {
+    return this.reply(momentsFor(uuid));
+  }
+
+  getInventory(uuid: string, momentId: string): Promise<InventorySnapshot | null> {
+    return this.reply(inventoryFor(uuid, momentId));
+  }
+
+  getMapData(): Promise<MapData> {
+    return this.reply(MAP_DATA);
+  }
+
+  previewRollback(query: RollbackQuery): Promise<RollbackPreview> {
+    return new Promise((resolve) => {
+      setTimeout(() => resolve(clone(previewRollback(query))), ROLLBACK_PREVIEW_MS);
+    });
+  }
+
+  listAudit(): Promise<AuditEntry[]> {
+    return this.reply([...AUDIT_ROWS]);
+  }
+
+  inspectBlock(position: Vec3): Promise<InspectEntry[]> {
+    return this.reply(inspectBlock(position));
+  }
+
+  listAlarms(): Promise<Alarm[]> {
+    return this.reply([...ALARMS]);
+  }
+
+  getForum(): Promise<ForumData> {
+    return this.reply(FORUM_DATA);
   }
 }

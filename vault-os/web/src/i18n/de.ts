@@ -1,6 +1,13 @@
 // Central text file for every visible string of the interface (PLAN 9.24).
 // Each stage adds its own block; components never contain literal UI text.
 import { CASE_IDS, MIN_VIEWPORT, OS_NAME, OS_VENDOR, PLAYERS, SERVER_NAME } from '@/config/brand';
+import { admin, alarms } from './p1/admin';
+import { forum } from './p1/forum';
+import { map } from './p1/map';
+import { audit, panel } from './p1/panel';
+import { inventory, players } from './p1/players';
+import { rollback } from './p1/rollback';
+import { settings } from './p1/settings';
 
 export const de = {
   common: {
@@ -208,6 +215,8 @@ export const de = {
     help: 'HILFE.hlp',
     notepad: 'NOTIZBLOCK',
     taskmgr: 'TASK-MANAGER',
+    editor: 'EDITOR',
+    nbt: 'NBT-EDITOR',
   },
   /** Short names below the desktop icons. */
   appLabels: {
@@ -232,6 +241,8 @@ export const de = {
     help: 'Hilfe',
     notepad: 'Notizblock',
     taskmgr: 'Task-Manager',
+    editor: 'Editor',
+    nbt: 'NBT-Editor',
   },
   security: {
     none: 'keine',
@@ -332,6 +343,7 @@ export const de = {
       alarms: (n: number) => (n === 1 ? '1 neuer Alarm' : `${n} neue Alarme`),
       dbOnline: 'DB: ONLINE',
       dbOffline: 'DB: GETRENNT',
+      serverOffline: 'SERVER: OFFLINE',
       dbTip: 'Mock-Verbindung',
       clock: 'Uhrzeit',
     },
@@ -689,6 +701,16 @@ export const de = {
     logAria: 'Mitschnitt von Chat, Voice und System',
     noAudio: 'Voice: nur Metadaten, keine Audiowiedergabe',
   },
+  panel,
+  audit,
+  players,
+  inventory,
+  map,
+  rollback,
+  settings,
+  admin,
+  alarms,
+  forum,
 } as const;
 
 export type Texts = typeof de;

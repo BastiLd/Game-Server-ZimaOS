@@ -14,10 +14,8 @@ import { getApp, type AppId } from '@/apps/registry';
 import { Icon, Window, type ResizeDir } from '@/ui';
 import { AppFrame, FrameContext, type FrameContextValue } from './AppFrame';
 import s from './os.module.css';
+import { reducedMotion } from '@/state/prefs';
 import { useOsStore, useWindow, type Rect } from './store';
-
-const reducedMotion = (): boolean =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Lets a window fly to its taskbar button (or back) in 150 ms (PLAN 9.7). */
 function fly(el: HTMLElement, id: string, reverse: boolean): Animation | null {

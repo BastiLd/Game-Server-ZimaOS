@@ -57,3 +57,86 @@ Bild erzeugt, angesehen und mit der Beschreibung im Bauplan verglichen.
 | CHAT_INTERCEPT, Laden | 3 | ✓ `chat-laden-realistic.png` | ✓ `chat-laden-watercolor.png` | ✓ `chat-laden-pixel.png` |
 | CHAT_INTERCEPT, Leer | 3 | ✓ `chat-leer-realistic.png` | ✓ `chat-leer-watercolor.png` | ✓ `chat-leer-pixel.png` |
 | CHAT_INTERCEPT, Fehler | 3 | ✓ `chat-fehler-realistic.png` | ✓ `chat-fehler-watercolor.png` | ✓ `chat-fehler-pixel.png` |
+| SERVER_PANEL, Konsole mit Antwort auf `list` | 4 | ✓ `panel-konsole-realistic.png` | ✓ `panel-konsole-watercolor.png` | ✓ `panel-konsole-pixel.png` |
+| SERVER_PANEL, Ressourcen | 4 | ✓ `panel-ressourcen-realistic.png` | ✓ `panel-ressourcen-watercolor.png` | ✓ `panel-ressourcen-pixel.png` |
+| SERVER_PANEL, Dateien mit Kontextmenü | 4 | ✓ `panel-dateien-realistic.png` | ✓ `panel-dateien-watercolor.png` | ✓ `panel-dateien-pixel.png` |
+| SERVER_PANEL, Editor mit config.yml | 4 | ✓ `panel-editor-realistic.png` | ✓ `panel-editor-watercolor.png` | ✓ `panel-editor-pixel.png` |
+| SERVER_PANEL, NBT-Editor mit geändertem Wert | 4 | ✓ `panel-nbt-realistic.png` | ✓ `panel-nbt-watercolor.png` | ✓ `panel-nbt-pixel.png` |
+| SERVER_PANEL, Backups, Sicherung läuft | 4 | ✓ `panel-backups-realistic.png` | ✓ `panel-backups-watercolor.png` | ✓ `panel-backups-pixel.png` |
+| SERVER_PANEL, Zeitpläne | 4 | ✓ `panel-zeitplaene-realistic.png` | ✓ `panel-zeitplaene-watercolor.png` | ✓ `panel-zeitplaene-pixel.png` |
+| SERVER_PANEL, Server gestoppt | 4 | ✓ `panel-realistic.png` | ✓ `panel-watercolor.png` | ✓ `panel-pixel.png` |
+| SERVER_PANEL, Laden | 4 | ✓ `panel-laden-realistic.png` | ✓ `panel-laden-watercolor.png` | ✓ `panel-laden-pixel.png` |
+| SERVER_PANEL, Leer | 4 | ✓ `panel-leer-realistic.png` | ✓ `panel-leer-watercolor.png` | ✓ `panel-leer-pixel.png` |
+| SERVER_PANEL, Fehler | 4 | ✓ `panel-fehler-realistic.png` | ✓ `panel-fehler-watercolor.png` | ✓ `panel-fehler-pixel.png` |
+| SPIELER, Übersicht SpielerX | 4 | ✓ `spieler-haupt-realistic.png` | ✓ `spieler-haupt-watercolor.png` | ✓ `spieler-haupt-pixel.png` |
+| SPIELER, Reiter Inventar | 4 | ✓ `spieler-inventar-realistic.png` | ✓ `spieler-inventar-watercolor.png` | ✓ `spieler-inventar-pixel.png` |
+| SPIELER, Reiter Sitzungen | 4 | ✓ `spieler-sitzungen-realistic.png` | ✓ `spieler-sitzungen-watercolor.png` | ✓ `spieler-sitzungen-pixel.png` |
+| SPIELER, Verwarnungen und Notizen | 4 | ✓ `spieler-notizen-realistic.png` | ✓ `spieler-notizen-watercolor.png` | ✓ `spieler-notizen-pixel.png` |
+| SPIELER, Reiter Akten | 4 | ✓ `spieler-akten-realistic.png` | ✓ `spieler-akten-watercolor.png` | ✓ `spieler-akten-pixel.png` |
+| SPIELER, Reiter Statistik | 4 | ✓ `spieler-statistik-realistic.png` | ✓ `spieler-statistik-watercolor.png` | ✓ `spieler-statistik-pixel.png` |
+| SPIELER, Filter „Verwarnt", IP-Adresse nach PIN | 4 | ✓ `spieler-realistic.png` | ✓ `spieler-watercolor.png` | ✓ `spieler-pixel.png` |
+| SPIELER, Laden | 4 | ✓ `spieler-laden-realistic.png` | ✓ `spieler-laden-watercolor.png` | ✓ `spieler-laden-pixel.png` |
+| SPIELER, Leer | 4 | ✓ `spieler-leer-realistic.png` | ✓ `spieler-leer-watercolor.png` | ✓ `spieler-leer-pixel.png` |
+| SPIELER, Fehler | 4 | ✓ `spieler-fehler-realistic.png` | ✓ `spieler-fehler-watercolor.png` | ✓ `spieler-fehler-pixel.png` |
+| INVENTAR, SpielerX live mit Tooltip | 4 | ✓ `inventar-live-realistic.png` | ✓ `inventar-live-watercolor.png` | ✓ `inventar-live-pixel.png` |
+| INVENTAR, Snapshot nach Entnahme, Slot gewählt | 4 | ✓ `inventar-entnahme-realistic.png` | ✓ `inventar-entnahme-watercolor.png` | ✓ `inventar-entnahme-pixel.png` |
+| INVENTAR, Vergleich zweier Zeitpunkte | 4 | ✓ `inventar-vergleich-realistic.png` | ✓ `inventar-vergleich-watercolor.png` | ✓ `inventar-vergleich-pixel.png` |
+| INVENTAR, nach Aufheben (bei SpielerY) | 4 | ✓ `inventar-aufheben-realistic.png` | ✓ `inventar-aufheben-watercolor.png` | ✓ `inventar-aufheben-pixel.png` |
+| INVENTAR, Endertruhe | 4 | ✓ `inventar-endertruhe-realistic.png` | ✓ `inventar-endertruhe-watercolor.png` | ✓ `inventar-endertruhe-pixel.png` |
+| INVENTAR, SpielerY ohne Snapshot | 4 | ✓ `inventar-realistic.png` | ✓ `inventar-watercolor.png` | ✓ `inventar-pixel.png` |
+| INVENTAR, Laden | 4 | ✓ `inventar-laden-realistic.png` | ✓ `inventar-laden-watercolor.png` | ✓ `inventar-laden-pixel.png` |
+| INVENTAR, Leer | 4 | ✓ `inventar-leer-realistic.png` | ✓ `inventar-leer-watercolor.png` | ✓ `inventar-leer-pixel.png` |
+| INVENTAR, Fehler | 4 | ✓ `inventar-fehler-realistic.png` | ✓ `inventar-fehler-watercolor.png` | ✓ `inventar-fehler-pixel.png` |
+| KARTE, Fall mit Laufwegen | 4 | ✓ `karte-fall-realistic.png` | ✓ `karte-fall-watercolor.png` | ✓ `karte-fall-pixel.png` |
+| KARTE, Höhe Y 12 (Tunnel) | 4 | ✓ `karte-tunnel-realistic.png` | ✓ `karte-tunnel-watercolor.png` | ✓ `karte-tunnel-pixel.png` |
+| KARTE, Höhe Y -8 (Nische) | 4 | ✓ `karte-nische-realistic.png` | ✓ `karte-nische-watercolor.png` | ✓ `karte-nische-pixel.png` |
+| KARTE, ganze Karte mit Zeugenradius | 4 | ✓ `karte-gesamt-realistic.png` | ✓ `karte-gesamt-watercolor.png` | ✓ `karte-gesamt-pixel.png` |
+| KARTE, Marker gewählt | 4 | ✓ `karte-realistic.png` | ✓ `karte-watercolor.png` | ✓ `karte-pixel.png` |
+| KARTE, Laden | 4 | ✓ `karte-laden-realistic.png` | ✓ `karte-laden-watercolor.png` | ✓ `karte-laden-pixel.png` |
+| KARTE, Leer | 4 | ✓ `karte-leer-realistic.png` | ✓ `karte-leer-watercolor.png` | ✓ `karte-leer-pixel.png` |
+| KARTE, Fehler | 4 | ✓ `karte-fehler-realistic.png` | ✓ `karte-fehler-watercolor.png` | ✓ `karte-fehler-pixel.png` |
+| ROLLBACK, Formular | 4 | ✓ `rollback-formular-realistic.png` | ✓ `rollback-formular-watercolor.png` | ✓ `rollback-formular-pixel.png` |
+| ROLLBACK, Vorschau mit 6 Änderungen | 4 | ✓ `rollback-vorschau-realistic.png` | ✓ `rollback-vorschau-watercolor.png` | ✓ `rollback-vorschau-pixel.png` |
+| ROLLBACK, Schichtansicht Y 12 | 4 | ✓ `rollback-schicht-realistic.png` | ✓ `rollback-schicht-watercolor.png` | ✓ `rollback-schicht-pixel.png` |
+| ROLLBACK, abgeschlossen mit „Rückgängig machen" | 4 | ✓ `rollback-realistic.png` | ✓ `rollback-watercolor.png` | ✓ `rollback-pixel.png` |
+| ROLLBACK, Laden | 4 | ✓ `rollback-laden-realistic.png` | ✓ `rollback-laden-watercolor.png` | ✓ `rollback-laden-pixel.png` |
+| ROLLBACK, Leer | 4 | ✓ `rollback-leer-realistic.png` | ✓ `rollback-leer-watercolor.png` | ✓ `rollback-leer-pixel.png` |
+| ROLLBACK, Fehler | 4 | ✓ `rollback-fehler-realistic.png` | ✓ `rollback-fehler-watercolor.png` | ✓ `rollback-fehler-pixel.png` |
+| EINSTELLUNGEN, Radar und Replay | 4 | ✓ `einstellungen-radar-realistic.png` | ✓ `einstellungen-radar-watercolor.png` | ✓ `einstellungen-radar-pixel.png` |
+| EINSTELLUNGEN, Wert außerhalb des Bereichs | 4 | ✓ `einstellungen-bereich-realistic.png` | ✓ `einstellungen-bereich-watercolor.png` | ✓ `einstellungen-bereich-pixel.png` |
+| EINSTELLUNGEN, config.yml mit geänderten Zeilen | 4 | ✓ `einstellungen-config-realistic.png` | ✓ `einstellungen-config-watercolor.png` | ✓ `einstellungen-config-pixel.png` |
+| EINSTELLUNGEN, Item-DNA | 4 | ✓ `einstellungen-dna-realistic.png` | ✓ `einstellungen-dna-watercolor.png` | ✓ `einstellungen-dna-pixel.png` |
+| EINSTELLUNGEN, Sicherheit mit Sitzungen | 4 | ✓ `einstellungen-sicherheit-realistic.png` | ✓ `einstellungen-sicherheit-watercolor.png` | ✓ `einstellungen-sicherheit-pixel.png` |
+| EINSTELLUNGEN, Lockdown | 4 | ✓ `einstellungen-lockdown-realistic.png` | ✓ `einstellungen-lockdown-watercolor.png` | ✓ `einstellungen-lockdown-pixel.png` |
+| EINSTELLUNGEN, Darstellung und Ton | 4 | ✓ `einstellungen-darstellung-realistic.png` | ✓ `einstellungen-darstellung-watercolor.png` | ✓ `einstellungen-darstellung-pixel.png` |
+| EINSTELLUNGEN, Rollen und Rechte, geändert | 4 | ✓ `einstellungen-rollen-realistic.png` | ✓ `einstellungen-rollen-watercolor.png` | ✓ `einstellungen-rollen-pixel.png` |
+| EINSTELLUNGEN, gespeichert | 4 | ✓ `einstellungen-realistic.png` | ✓ `einstellungen-watercolor.png` | ✓ `einstellungen-pixel.png` |
+| EINSTELLUNGEN, Laden | 4 | ✓ `einstellungen-laden-realistic.png` | ✓ `einstellungen-laden-watercolor.png` | ✓ `einstellungen-laden-pixel.png` |
+| EINSTELLUNGEN, Leer | 4 | ✓ `einstellungen-leer-realistic.png` | ✓ `einstellungen-leer-watercolor.png` | ✓ `einstellungen-leer-pixel.png` |
+| EINSTELLUNGEN, Fehler | 4 | ✓ `einstellungen-fehler-realistic.png` | ✓ `einstellungen-fehler-watercolor.png` | ✓ `einstellungen-fehler-pixel.png` |
+| ADMIN_TOOLS, Werkzeuge mit Inspect | 4 | ✓ `admin-werkzeuge-realistic.png` | ✓ `admin-werkzeuge-watercolor.png` | ✓ `admin-werkzeuge-pixel.png` |
+| ADMIN_TOOLS, Rundnachricht | 4 | ✓ `admin-rundnachricht-realistic.png` | ✓ `admin-rundnachricht-watercolor.png` | ✓ `admin-rundnachricht-pixel.png` |
+| ADMIN_TOOLS, Audit-Log | 4 | ✓ `admin-realistic.png` | ✓ `admin-watercolor.png` | ✓ `admin-pixel.png` |
+| ADMIN_TOOLS, Laden | 4 | ✓ `admin-laden-realistic.png` | ✓ `admin-laden-watercolor.png` | ✓ `admin-laden-pixel.png` |
+| ADMIN_TOOLS, Leer | 4 | ✓ `admin-leer-realistic.png` | ✓ `admin-leer-watercolor.png` | ✓ `admin-leer-pixel.png` |
+| ADMIN_TOOLS, Fehler | 4 | ✓ `admin-fehler-realistic.png` | ✓ `admin-fehler-watercolor.png` | ✓ `admin-fehler-pixel.png` |
+| ALARME, Feed | 4 | ✓ `alarme-feed-realistic.png` | ✓ `alarme-feed-watercolor.png` | ✓ `alarme-feed-pixel.png` |
+| ALARME, Test-Alarm mit Meldung | 4 | ✓ `alarme-toast-realistic.png` | ✓ `alarme-toast-watercolor.png` | ✓ `alarme-toast-pixel.png` |
+| ALARME, Kanal #combat-log | 4 | ✓ `alarme-kanal-realistic.png` | ✓ `alarme-kanal-watercolor.png` | ✓ `alarme-kanal-pixel.png` |
+| ALARME, alles gelesen | 4 | ✓ `alarme-realistic.png` | ✓ `alarme-watercolor.png` | ✓ `alarme-pixel.png` |
+| ALARME, Laden | 4 | ✓ `alarme-laden-realistic.png` | ✓ `alarme-laden-watercolor.png` | ✓ `alarme-laden-pixel.png` |
+| ALARME, Leer | 4 | ✓ `alarme-leer-realistic.png` | ✓ `alarme-leer-watercolor.png` | ✓ `alarme-leer-pixel.png` |
+| ALARME, Fehler | 4 | ✓ `alarme-fehler-realistic.png` | ✓ `alarme-fehler-watercolor.png` | ✓ `alarme-fehler-pixel.png` |
+| FORUM, Startseite | 4 | ✓ `forum-start-realistic.png` | ✓ `forum-start-watercolor.png` | ✓ `forum-start-pixel.png` |
+| FORUM, Bereich Allgemeines, Seite 2 | 4 | ✓ `forum-bereich-realistic.png` | ✓ `forum-bereich-watercolor.png` | ✓ `forum-bereich-pixel.png` |
+| FORUM, Thema mit Moderationsleiste | 4 | ✓ `forum-thema-realistic.png` | ✓ `forum-thema-watercolor.png` | ✓ `forum-thema-pixel.png` |
+| FORUM, eigene Antwort | 4 | ✓ `forum-antwort-realistic.png` | ✓ `forum-antwort-watercolor.png` | ✓ `forum-antwort-pixel.png` |
+| FORUM, Thema mit Bildern | 4 | ✓ `forum-bilder-realistic.png` | ✓ `forum-bilder-watercolor.png` | ✓ `forum-bilder-pixel.png` |
+| FORUM, Mitglieder | 4 | ✓ `forum-mitglieder-realistic.png` | ✓ `forum-mitglieder-watercolor.png` | ✓ `forum-mitglieder-pixel.png` |
+| FORUM, Profil | 4 | ✓ `forum-profil-realistic.png` | ✓ `forum-profil-watercolor.png` | ✓ `forum-profil-pixel.png` |
+| FORUM, Suche | 4 | ✓ `forum-suche-realistic.png` | ✓ `forum-suche-watercolor.png` | ✓ `forum-suche-pixel.png` |
+| FORUM, 404 | 4 | ✓ `forum-404-realistic.png` | ✓ `forum-404-watercolor.png` | ✓ `forum-404-pixel.png` |
+| FORUM, zurück aus der 404-Seite | 4 | ✓ `forum-realistic.png` | ✓ `forum-watercolor.png` | ✓ `forum-pixel.png` |
+| FORUM, Laden | 4 | ✓ `forum-laden-realistic.png` | ✓ `forum-laden-watercolor.png` | ✓ `forum-laden-pixel.png` |
+| FORUM, Leer | 4 | ✓ `forum-leer-realistic.png` | ✓ `forum-leer-watercolor.png` | ✓ `forum-leer-pixel.png` |
+| FORUM, Fehler | 4 | ✓ `forum-fehler-realistic.png` | ✓ `forum-fehler-watercolor.png` | ✓ `forum-fehler-pixel.png` |

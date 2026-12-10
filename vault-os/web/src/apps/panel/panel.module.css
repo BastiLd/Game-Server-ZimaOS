@@ -1,0 +1,263 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+}
+.header {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 6px 8px;
+  box-shadow: var(--bevel-thin-sunken);
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 108px;
+}
+.lamp {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--dot-radius);
+  border: 1px solid var(--c-border);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.45);
+}
+.lampOnline {
+  background: var(--lamp-online);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+.lampStarting {
+  background: var(--lamp-starting);
+}
+.lampStopping {
+  background: var(--lamp-stopping);
+}
+.lampOffline {
+  background: var(--lamp-offline);
+}
+.lampCrashed {
+  background: var(--lamp-crashed);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.serverName {
+  letter-spacing: 0.04em;
+}
+.fact {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+.actions {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.body {
+  flex: 1;
+  min-height: 0;
+}
+.hint {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-small);
+}
+.grow {
+  flex: 1;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- console ---- */
+.console,
+.files,
+.backups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+}
+.consoleBar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.paused {
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+.logWrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.log {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  background: var(--c-console-bg);
+  color: var(--c-console-text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  line-height: 1.3;
+  box-shadow: var(--bevel-thin-sunken);
+}
+.log:focus-visible {
+  outline: var(--focus-outline-field);
+  outline-offset: 2px;
+}
+.line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lineTime {
+  color: var(--c-console-dim);
+}
+.lineInfo {
+  color: var(--c-console-text);
+}
+.lineWarn {
+  color: var(--con-warn);
+}
+.lineError {
+  color: var(--con-error);
+}
+.lineChat {
+  color: var(--con-chat);
+}
+.linePlugin {
+  color: var(--con-plugin);
+}
+.lineInput {
+  color: var(--con-input);
+  font-weight: 700;
+}
+.lineEmpty {
+  color: var(--c-console-dim);
+}
+.toEnd {
+  position: absolute;
+  right: 22px;
+  bottom: 8px;
+}
+.inputRow {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.inputRow > :first-child {
+  flex: 1;
+}
+
+/* ---- resources ---- */
+.resources {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.counters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.counter {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  box-shadow: var(--bevel-thin-sunken);
+}
+.counterLabel {
+  font-size: var(--fs-small);
+  color: var(--c-text-dim);
+}
+.counterValue {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  font-weight: 700;
+}
+
+/* ---- files ---- */
+.pathBar {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pathBar > :last-child {
+  flex: 1;
+}
+.fileSplit {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 6px;
+}
+.fileTree {
+  flex: none;
+  width: 210px;
+  min-height: 0;
+  overflow: auto;
+}
+.fileList {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.fileName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* ---- backups, schedules ---- */
+.backupList {
+  flex: 1;
+  min-height: 0;
+}
+.backupProgress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-small);
+}
+.retention {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--fs-small);
+}
+.schedules {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

@@ -28,6 +28,8 @@ export const APP_IDS = [
   'help',
   'notepad',
   'taskmgr',
+  'editor',
+  'nbt',
 ] as const;
 export type AppId = (typeof APP_IDS)[number];
 export type AppGroup = 'investigation' | 'server' | 'system';
@@ -73,6 +75,17 @@ const Chat = lazy(() => import('./chat/Chat'));
 const Dna = lazy(() => import('./dna/Dna'));
 const Tracker = lazy(() => import('./tracker/Tracker'));
 const Lockdown = lazy(() => import('./lockdown/Lockdown'));
+const Panel = lazy(() => import('./panel/Panel'));
+const Players = lazy(() => import('./players/Players'));
+const Inventory = lazy(() => import('./inventory/Inventory'));
+const Editor = lazy(() => import('./panel/Editor'));
+const Nbt = lazy(() => import('./panel/Nbt'));
+const MapApp = lazy(() => import('./map/Map'));
+const Rollback = lazy(() => import('./rollback/Rollback'));
+const Settings = lazy(() => import('./settings/Settings'));
+const Admin = lazy(() => import('./admin/Admin'));
+const Alarms = lazy(() => import('./alarms/Alarms'));
+const Forum = lazy(() => import('./forum/Forum'));
 const t = de.apps;
 const l = de.appLabels;
 const sec = de.security;
@@ -164,16 +177,18 @@ const ROWS: Row[] = [
     security: 'pin',
     securityText: sec.players,
     securityAction: sec.actionPlayers,
+    component: Players,
   },
   {
     id: 'map',
     icon: 'map',
     defaultSize: { w: 1000, h: 700 },
-    minSize: { w: 600, h: 420 },
+    minSize: { w: 820, h: 520 },
     group: 'investigation',
     priority: 'P1',
     section: '9.16',
     security: 'none',
+    component: MapApp,
   },
   {
     id: 'inventory',
@@ -186,6 +201,7 @@ const ROWS: Row[] = [
     security: 'pin',
     securityText: sec.inventory,
     securityAction: sec.actionInventory,
+    component: Inventory,
   },
   {
     id: 'alarms',
@@ -196,6 +212,7 @@ const ROWS: Row[] = [
     priority: 'P1',
     section: '9.22',
     security: 'none',
+    component: Alarms,
   },
   {
     id: 'panel',
@@ -208,6 +225,7 @@ const ROWS: Row[] = [
     security: 'pin',
     securityText: sec.panel,
     securityAction: sec.actionPanel,
+    component: Panel,
   },
   {
     id: 'rollback',
@@ -220,6 +238,7 @@ const ROWS: Row[] = [
     security: 'pin+auth',
     securityText: sec.rollback,
     securityAction: sec.actionRollback,
+    component: Rollback,
   },
   {
     id: 'admin',
@@ -232,6 +251,7 @@ const ROWS: Row[] = [
     security: 'pin',
     securityText: sec.admin,
     securityAction: sec.actionAdmin,
+    component: Admin,
   },
   {
     id: 'forum',
@@ -242,6 +262,7 @@ const ROWS: Row[] = [
     priority: 'P1',
     section: '9.19',
     security: 'none',
+    component: Forum,
   },
   {
     id: 'settings',
@@ -254,6 +275,7 @@ const ROWS: Row[] = [
     security: 'pin',
     securityText: sec.settings,
     securityAction: sec.actionSettings,
+    component: Settings,
   },
   // P2 (PLAN 9.23). The trash sits on the desktop, the others in the start menu.
   {
@@ -319,6 +341,35 @@ const ROWS: Row[] = [
     section: '9.23',
     security: 'none',
     desktop: false,
+  },
+  // Opened from SERVER_PANEL (PLAN 9.14); not on the desktop and not in the start menu.
+  {
+    id: 'editor',
+    icon: 'notepad',
+    defaultSize: { w: 720, h: 520 },
+    minSize: { w: 420, h: 300 },
+    group: 'server',
+    priority: 'P1',
+    section: '9.14',
+    security: 'pin',
+    securityText: sec.panel,
+    desktop: false,
+    startMenu: false,
+    component: Editor,
+  },
+  {
+    id: 'nbt',
+    icon: 'file',
+    defaultSize: { w: 780, h: 560 },
+    minSize: { w: 520, h: 340 },
+    group: 'server',
+    priority: 'P1',
+    section: '9.14',
+    security: 'pin',
+    securityText: sec.panel,
+    desktop: false,
+    startMenu: false,
+    component: Nbt,
   },
 ];
 

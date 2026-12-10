@@ -6,6 +6,7 @@ import { getProvider, useQuery, type ChatChannel, type ChatLine, type Player } f
 import { clockSpan, fmtClock, fmtDate, tryClock } from '@/data/time';
 import { de } from '@/i18n/de';
 import { AppFrame } from '@/os/AppFrame';
+import { reducedMotion } from '@/state/prefs';
 import { openCase } from '@/os/entries';
 import { Button, Checkbox, cx, Select, TextField } from '@/ui';
 import type { AppWindowProps } from '../registry';
@@ -149,7 +150,7 @@ export default function Chat({ params }: AppWindowProps) {
   const shownHit = total === 0 ? 0 : Math.min(current, total - 1);
   useEffect(() => {
     if (!needle || total === 0) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = reducedMotion();
     logRef.current
       ?.querySelector(`[data-hit="${shownHit}"]`)
       ?.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });

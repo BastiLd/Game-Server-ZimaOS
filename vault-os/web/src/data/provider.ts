@@ -1,21 +1,38 @@
 // The one door to all data (PLAN 4). Windows only talk to a DataProvider; the prototype
 // ships the MockProvider, a later version adds an API provider with the same methods.
 import type {
+  Alarm,
+  AuditEntry,
+  Backup,
   BatchNode,
   CaseFile,
   ChatFilter,
   ChatLine,
+  FileNode,
+  ForumData,
+  InspectEntry,
+  InventoryMoment,
+  InventorySnapshot,
   ItemEventFile,
   ItemFile,
   ItemHit,
   ItemQuery,
   LockdownRecord,
+  MapData,
+  MetricPoint,
   MovementTrack,
+  NbtNode,
   OnlinePlayer,
   Place,
   Player,
+  PlayerDossier,
   PresenceDay,
   PresenceResult,
+  RollbackPreview,
+  RollbackQuery,
+  Schedule,
+  ServerInfo,
+  Vec3,
   Witness,
 } from './types';
 
@@ -40,4 +57,29 @@ export interface DataProvider {
   listChat(filter?: ChatFilter): Promise<ChatLine[]>;
   listPlaces(): Promise<Place[]>;
   listMovements(): Promise<MovementTrack[]>;
+  // SERVER_PANEL (PLAN 9.14)
+  getServerInfo(): Promise<ServerInfo>;
+  getMetricHistory(): Promise<MetricPoint[]>;
+  getFileTree(): Promise<FileNode>;
+  readTextFile(path: string): Promise<string | null>;
+  readNbt(path: string): Promise<NbtNode | null>;
+  listBackups(): Promise<Backup[]>;
+  listSchedules(): Promise<Schedule[]>;
+  // SPIELER and INVENTAR (PLAN 9.15, 9.17)
+  getDossier(uuid: string): Promise<PlayerDossier | null>;
+  listInventoryMoments(uuid: string): Promise<InventoryMoment[]>;
+  getInventory(uuid: string, momentId: string): Promise<InventorySnapshot | null>;
+  // KARTE (PLAN 9.16)
+  getMapData(): Promise<MapData>;
+  // ROLLBACK (PLAN 9.18)
+  /** The changes a rollback would undo. Answers after exactly 600 ms. */
+  previewRollback(query: RollbackQuery): Promise<RollbackPreview>;
+  // ADMIN_TOOLS and ALARME (PLAN 9.21, 9.22)
+  /** Audit rows, newest first. */
+  listAudit(): Promise<AuditEntry[]>;
+  inspectBlock(position: Vec3): Promise<InspectEntry[]>;
+  /** The alarm feed, oldest first. */
+  listAlarms(): Promise<Alarm[]>;
+  // FORUM (PLAN 9.19)
+  getForum(): Promise<ForumData>;
 }

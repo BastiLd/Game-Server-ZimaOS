@@ -75,7 +75,22 @@ for (const theme of THEMES) {
     await page.waitForSelector(`[data-window="${id}"] [data-app-ready]`, { state: 'attached' });
     const title = page.locator(`[data-window="${id}"] [class*="title"]`).first();
     await title.waitFor({ state: 'visible' });
-    const box = await title.boundingBox();
+    // The box can be missing for a moment while the window is still being laid out; a window
+    // that stays without a box is reported with its state instead of a bare TypeError.
+    let box = await title.boundingBox();
+    for (let i = 0; i < 30 && !box; i += 1) {
+      await page.waitForTimeout(100);
+      box = await title.boundingBox();
+    }
+    if (!box) {
+      const state = await page.evaluate((win) => {
+        const el = document.querySelector(`[data-window="${win}"]`);
+        return el
+          ? `display ${getComputedStyle(el).display}, style "${el.getAttribute('style')}"`
+          : 'not in the page';
+      }, id);
+      throw new Error(`title bar of "${id}" has no box: window ${state}, url ${page.url()}`);
+    }
     await page.mouse.move(box.x + 90, box.y + 9);
     await page.mouse.down();
     await page.mouse.move(box.x + 90 + dx, box.y + 9 + dy, { steps });

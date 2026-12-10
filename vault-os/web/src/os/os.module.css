@@ -734,3 +734,60 @@
   gap: 8px;
   padding-top: 4px;
 }
+
+/* ---- toasts above the tray (PLAN 9.22) ---------------------------------------- */
+.toasts {
+  position: absolute;
+  right: 8px;
+  bottom: calc(var(--taskbar-h) + 8px);
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 320px;
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 8px 8px 10px;
+  background: var(--c-face);
+  color: var(--c-text);
+  border-left: 6px solid var(--lvl-info);
+  box-shadow: var(--bevel-window);
+  border-radius: var(--radius);
+  font-size: var(--fs-small);
+}
+.toast[data-toast-level='critical'] {
+  border-left-color: var(--lvl-critical);
+}
+.toast[data-toast-level='warning'] {
+  border-left-color: var(--lvl-warning);
+}
+.toast[data-toast-level='notice'] {
+  border-left-color: var(--lvl-notice);
+}
+.toastText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.toastTitle {
+  font-size: var(--fs-ui);
+}
+.toastLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toastActions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.bellDnd {
+  opacity: 0.55;
+}

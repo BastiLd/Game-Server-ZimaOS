@@ -94,7 +94,8 @@ function buildOnline(): OnlinePlayer[] {
     const player = playerByUuid(session.playerUuid);
     if (!player) return [];
     const main = player.name === X;
-    const world = main || !rng.chance(0.2) ? 'world' : 'world_nether';
+    // Everybody is in the overworld, so that the live layer of KARTE.exe shows all five.
+    const world = 'world' as const;
     return [
       {
         player,
@@ -105,7 +106,7 @@ function buildOnline(): OnlinePlayer[] {
         // PLAN 9: SpielerX stands at 14, 70, -41 with a ping of 38 ms.
         position: main
           ? ([14, 70, -41] as Vec3)
-          : ([rng.int(-320, 320), rng.int(58, 84), rng.int(-320, 320)] as Vec3),
+          : ([rng.int(-300, 240), rng.int(58, 84), rng.int(-80, 240)] as Vec3),
         pingMs: main ? 38 : rng.int(19, 96),
       },
     ];

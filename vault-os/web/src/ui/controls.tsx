@@ -10,6 +10,7 @@ import {
   type InputHTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
   type TextareaHTMLAttributes,
 } from 'react';
 import { play, type SoundId } from '@/audio/engine';
@@ -183,9 +184,20 @@ export interface TextAreaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   label?: ReactNode;
   mono?: boolean;
   onChange?: (value: string) => void;
+  /** Gives access to the element (selection, focus). */
+  ref?: Ref<HTMLTextAreaElement>;
 }
 
-export function TextArea({ label, mono, onChange, disabled, className, rows = 3, ...rest }: TextAreaProps) {
+export function TextArea({
+  label,
+  mono,
+  onChange,
+  disabled,
+  className,
+  rows = 3,
+  ref,
+  ...rest
+}: TextAreaProps) {
   const field = (
     <span
       className={cx(
@@ -199,6 +211,7 @@ export function TextArea({ label, mono, onChange, disabled, className, rows = 3,
       )}
     >
       <textarea
+        ref={ref}
         className={s.field}
         rows={rows}
         disabled={disabled}
@@ -230,6 +243,10 @@ export interface NumberStepperProps {
   disabled?: boolean;
   width?: number | string;
   suffix?: string;
+  /** Marks the field as wrong (red frame). */
+  invalid?: boolean;
+  /** When false, typed numbers outside min and max are passed on unchanged (the caller shows the error). */
+  clampInput?: boolean;
   'aria-label'?: string;
 }
 
@@ -243,6 +260,8 @@ export function NumberStepper({
   disabled,
   width = 84,
   suffix,
+  invalid,
+  clampInput = true,
   ...rest
 }: NumberStepperProps) {
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
@@ -251,16 +270,20 @@ export function NumberStepper({
     onChange(clamp(Math.round((value + dir * step) * 1000) / 1000));
   };
   const field = (
-    <span className={cx(s.skin, s.fieldWrap, disabled && s.fieldDisabled)} style={{ width }}>
+    <span
+      className={cx(s.skin, s.fieldWrap, disabled && s.fieldDisabled, invalid && s.fieldInvalid)}
+      style={{ width }}
+    >
       <input
         className={s.field}
         inputMode="numeric"
         value={suffix ? `${value}${suffix}` : String(value)}
         disabled={disabled}
         aria-label={rest['aria-label']}
+        aria-invalid={invalid || undefined}
         onChange={(e) => {
           const parsed = Number(e.target.value.replace(/[^\d.-]/g, ''));
-          if (Number.isFinite(parsed)) onChange(clamp(parsed));
+          if (Number.isFinite(parsed)) onChange(clampInput ? clamp(parsed) : parsed);
         }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowUp') bump(1);
@@ -382,6 +405,8 @@ export function TimeField({ value, onChange, label, disabled, ...rest }: TimeFie
 export interface SelectOption<T extends string> {
   value: T;
   label: string;
+  /** Shown greyed out and cannot be chosen. */
+  disabled?: boolean;
 }
 
 export interface SelectProps<T extends string> {
@@ -429,6 +454,7 @@ export function Select<T extends string>({
   };
   const choose = (index: number) => {
     const option = options[index];
+    if (option?.disabled) return;
     if (option) onChange(option.value);
     play('click');
     setOpen(false);
@@ -465,7 +491,7 @@ export function Select<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
-        aria-label={rest['aria-label']}
+        aria-label={rest['aria-label'] ?? (typeof label === 'string' ? label : undefined)}
         disabled={disabled}
         onClick={() => {
           play('click');
@@ -486,7 +512,12 @@ export function Select<T extends string>({
               key={o.value}
               role="option"
               aria-selected={o.value === value}
-              className={cx(s.selectOpt, i === cursor && s.selectOptActive)}
+              aria-disabled={o.disabled || undefined}
+              className={cx(
+                s.selectOpt,
+                i === cursor && s.selectOptActive,
+                o.disabled && s.selectOptDisabled,
+              )}
               onPointerEnter={() => setCursor(i)}
               onPointerDown={(e) => {
                 e.preventDefault();
