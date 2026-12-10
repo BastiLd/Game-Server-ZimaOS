@@ -69,6 +69,10 @@ export interface AppDef {
 }
 
 const Placeholder = lazy(() => import('./Placeholder'));
+const Chat = lazy(() => import('./chat/Chat'));
+const Dna = lazy(() => import('./dna/Dna'));
+const Tracker = lazy(() => import('./tracker/Tracker'));
+const Lockdown = lazy(() => import('./lockdown/Lockdown'));
 const t = de.apps;
 const l = de.appLabels;
 const sec = de.security;
@@ -102,16 +106,18 @@ const ROWS: Row[] = [
     priority: 'P0',
     section: '9.9',
     security: 'none',
+    component: Dna,
   },
   {
     id: 'tracker',
     icon: 'tracker',
-    defaultSize: { w: 860, h: 600 },
+    defaultSize: { w: 860, h: 624 },
     minSize: { w: 560, h: 380 },
     group: 'investigation',
     priority: 'P0',
     section: '9.10',
     security: 'none',
+    component: Tracker,
   },
   {
     id: 'lockdown',
@@ -124,6 +130,7 @@ const ROWS: Row[] = [
     security: 'pin+auth',
     securityText: sec.lockdown,
     securityAction: sec.actionLockdown,
+    component: Lockdown,
   },
   {
     id: 'chat',
@@ -134,6 +141,7 @@ const ROWS: Row[] = [
     priority: 'P0',
     section: '9.12',
     security: 'none',
+    component: Chat,
   },
   {
     id: 'replay',

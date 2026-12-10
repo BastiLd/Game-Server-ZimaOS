@@ -708,9 +708,15 @@
 .tabPanel {
   flex: 1;
   min-height: 0;
-  padding: 10px;
+  display: flex;
+  flex-direction: column;
   margin-top: -2px;
   --skin-bevel: var(--bevel-raised);
+}
+.tabScroll {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
   overflow: auto;
 }
 

@@ -87,6 +87,8 @@ export function AppFrame({
       onTitlePointerDown={frame.onTitlePointerDown}
       onResizeStart={frame.onResizeStart}
     >
+      {/* Marks the real program (not the loading fallback of the window manager) for tests. */}
+      <span hidden data-app-ready={app.id} />
       {current === 'ready' ? children : null}
       {current === 'loading' ? (
         <div className={s.stateLoading} role="status" aria-live="polite" data-state="loading">

@@ -10,7 +10,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 0 | Fundament | Repo, Next.js, Playwright, Vitest, BUILD-LOG, CREDITS, Marke, Schriften | fertig |
 | 1 | Design-System, Themes, Sound | Abschnitte 6 und 7, `/styleguide` | fertig |
 | 2 | OS-Hülle | Boot, Login, Sicherheitsdialoge, Desktop, Taskleiste, Fenster-Manager, Registry (9.1 bis 9.7) | fertig |
-| 3 | Daten und P0-Fenster in 2D | Abschnitt 5, MockProvider, 9.9 bis 9.12 | offen |
+| 3 | Daten und P0-Fenster in 2D | Abschnitt 5, MockProvider, 9.9 bis 9.12 | fertig |
 | 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | offen |
 | 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | offen |
 | 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | offen |
@@ -223,3 +223,92 @@ Geprüft:         `npm run typecheck`, `lint`, `build`, `test` ohne Fehler. `npm
 Credits:         verbraucht 0, Rest 50
 Screenshots:     siehe docs/screenshots/INDEX.md
 Commit:          siehe `git log --grep "Etappe 2"`
+
+## Etappe 3: Daten und P0-Fenster
+Status:          fertig                          Datum: 2026-12-10
+Plan:            1. Datenschicht nach Abschnitt 5: Typen, Zeit- und Zahlenformate, `DataProvider`,
+                    `MockProvider` mit Seed, Hook `useQuery` mit den Zuständen loading, empty, error.
+                 2. Mock-Daten des Falls: Spieler, Sitzungen, Item 4827-A mit Ereignissen, Chat,
+                    Lockdown-Akte.
+                 3. Vier Fenster in 2D: DNA_SUCHE (9.9), ONLINE_TRACKER (9.10), LOCKDOWN (9.11),
+                    CHAT_INTERCEPT (9.12).
+                 4. Einstiege `openReplay`, `openCase`, `openArchiveSearch` als feste Schnittstelle
+                    für die Etappen 5 und 6.
+                 5. Prüfskript `check:p0` mit allen Fixwerten, Vitest für die Daten, Screenshots.
+Fertig:          Datenschicht in `src/data/`: Zeitstempel als Epoch-Millisekunden, Ausgabe über
+                 `fmtClock`, `fmtDate`, `fmtDateTime` (TT.MM.JJJJ, 24 h), Dezimalzahlen mit Komma,
+                 Koordinaten mit Punkt. `MockProvider` antwortet mit 150 bis 600 ms Verzögerung und
+                 liefert Kopien; Zufall kommt aus einem festen Seed (mulberry32). `useQuery` trägt
+                 die Zustände in den Fensterrahmen. DNA_SUCHE: Suche nach Nummer, Spieler oder
+                 Koordinaten, Trefferliste, Item-Karte mit Zustand und Verzauberungen, Reiter
+                 Lebenslinie (sechs Stationen plus Nebenereignisse), Karte (Wege, Orte, Legende),
+                 Charge, Ereignisakte als Dialog mit Zeugenliste, Chat-Ausschnitt und den Knöpfen
+                 „Im Replay ansehen" und „Akte öffnen". ONLINE_TRACKER: Abfrage nach Datum,
+                 Zeitpunkt oder Zeitfenster, Protokollkopf, Tabelle mit online, JOINED, LEFT,
+                 Zeitband über 24 h mit Marker (Klick und Pfeiltasten setzen die Zeit), Warnung bei
+                 ungültiger Eingabe, leerer Tag. LOCKDOWN: Zielauswahl, Auslösen und Aufheben je
+                 mit PIN und `/auth`, rotes Banner, Live-Verhör mit vorbereiteten Antworten,
+                 Reiter Verhör-Archiv, Combat-Log und Protokoll des Falls 2026-LCK-0007.
+                 CHAT_INTERCEPT: 13 Skriptzeilen wörtlich nach Bauplan plus 67 Füllzeilen, Farben
+                 je Spieler, Kanäle Chat, Voice (nur Metadaten mit Pegelbalken) und System,
+                 Filter, Suche mit Markierung, Zeitraum, Zeitstempel als Sprung in die Akte.
+Offen:           Die Einstiege ins ARCHIV und ins REPLAY öffnen bis zu den Etappen 5 und 6 die
+                 Platzhalterfenster; diese zeigen die übergebenen Angaben (Fall, Zeitraum,
+                 Zeitpunkt, Kamera), damit die Übergabe schon jetzt prüfbar ist.
+Entscheidungen:  1. **Zeit.** Alle Zeitstempel sind Epoch-Millisekunden in UTC, angezeigt mit fester
+                 Wiener Winterzeit. Kein Zugriff auf die echte Uhr, auch nicht im Chat-Kopf.
+                 2. **Ereignis #99402** ist das Ablegen; das Aufheben folgt 2,1 s später. Die
+                 Ereignisnummern des Items laufen von 99399 bis 99404.
+                 3. **Lebenslinie:** sechs Stationen als Karten, Nebenereignisse als kleine Marken
+                 dazwischen. „Anzeigen" beim Folgeereignis öffnet dessen Akte.
+                 4. **Ereignisakte als Dialog** über den Dialogdienst (`showPanel`), nicht als
+                 eigenes Fenster; so bleibt es bei einem Fenster je Programm.
+                 5. **Trefferliste zweizeilig** statt vierspaltiger Tabelle: Neben den Reitern
+                 passten bei 1000 px Breite im Aquarell- und Pixel-Theme nicht alle vier Angaben.
+                 6. **Charge:** Für ein Einzelstück zeigt der Reiter einen Hinweis und den Knopf
+                 „Charge anzeigen" (verwandte Charge aus derselben Kiste, Nummern 99311 und 99342).
+                 7. **Karte:** Ausschnitt wird aus Ereignissen und Wegen berechnet, Orte als
+                 Buchstaben mit Legende, Personen in der Legende, ADMIN_01 als „außerhalb".
+                 8. **Chat:** „etwa 60" Füllzeilen sind 67. Beitritts- und Abgangszeilen folgen aus
+                 den Sitzungen; der verschwundene Admin hinterlässt keine. Zeitstempel sind nur
+                 dort Verweise, wo es einen Fall gibt (SpielerX sonst auf 2026-PER-0031).
+                 9. **Sitzungsbeginn** von SpielerA (00:03:10) und SpielerX (00:11:48) liegt früher
+                 als zuerst angenommen, damit die Chargenzeiten 00:05:12 und 00:12:31 des Bauplans
+                 in ihre Sitzungen fallen.
+                 10. **Tracker** öffnet mit der Abfrage des Drehbuchs (07.12.2026, 17:20:00 bis
+                 17:20:59). Andere Tage sind leer.
+                 11. **Lockdown:** Auslösen und Aufheben verlangen beide PIN und `/auth`. Der
+                 Zustand liegt in einem gemeinsamen Speicher, damit spätere Fenster (Alarme,
+                 Spielerliste) ihn lesen können. Das Protokoll zeigt zuerst die historische Akte,
+                 darunter die laufende Sitzung.
+                 12. **Reiter-Baustein:** Der Inhalt eines Reiters scrollt jetzt in einer inneren
+                 Fläche. Vorher wanderte der Rahmen mit dem Inhalt, und die Scroll-Position ging
+                 von einem Reiter auf den nächsten über.
+                 13. **Prüfmarke `data-app-ready`** im Fensterrahmen zeigt den Prüfskripten, dass
+                 das nachgeladene Programm da ist. Die Sicherheitsprüfungen in `check:os` rufen
+                 den Dialogdienst jetzt direkt auf und hängen nicht mehr an Platzhalterfenstern.
+                 14. **Name „BlockBäcker"** bleibt, weil der Bauplan ihn so nennt.
+                 15. Startgröße des Trackers 860×624 statt 860×600, damit die umbrochene Zeile
+                 „Connection Lost (Timed out)" im Pixel-Theme ganz zu sehen ist.
+                 16. **Screenshots mit Farbpalette.** Die Papierkörnung des Aquarell-Themes machte
+                 jedes Bild rund 1,8 MB groß, der Ordner wäre bis Etappe 9 auf mehrere hundert MB
+                 gewachsen. `shoot.mjs` speichert die PNGs jetzt als Palettenbild
+                 (`scripts/lib/png.mjs`, über `sharp`, das Next.js ohnehin mitbringt; keine neue
+                 Abhängigkeit). Alle bisherigen Bilder wurden so neu gespeichert: 102 MB werden zu
+                 36 MB, im Vergleich nebeneinander ohne sichtbaren Unterschied.
+Geprüft:         `npm run typecheck`, `lint`, `format:check`, `build` (auch mit
+                 `VAULT_BASE_PATH=/vault`) ohne Fehler. `npm run test`: 8 Tests zur Datenschicht
+                 (Tracker-Abfrage, leerer Tag, Ereignis #99402 mit +2,1 s und Zeugen, sechs
+                 Stationen, Suche, Skriptzeilen und Zahl der Füllzeilen, fünf Spieler online,
+                 Verhör). `npm run check:p0` in allen drei Themes: Fixwerte aller vier Fenster,
+                 Ereignisakten #99401 bis #99403, Übergabe an Replay und Archiv, Karte, Charge,
+                 Suche, Tracker mit Band, Zeitpunkt, leerem Tag und ungültigem Datum, Lockdown-Kette
+                 (Abbruch, PIN, `/auth`, Banner, Antwort im Verhör, Aufheben), Chat (13 Zeilen
+                 wörtlich, Farben, Pegel, Filter, Suche, Zeitraum, Sprung in die Akte) und
+                 `?state=loading|empty|error` je Fenster. Kontrast und Schriftgröße: je Theme 2531
+                 Textstellen, keine unter 4,5:1. `check:os` und `check:styleguide` weiterhin grün
+                 (zehn Fenster beim Ziehen: Realistisch 16,7 ms, Pixel 16,7 ms, Aquarell 22,1 ms).
+                 Suche nach deutschem Klartext in JSX außerhalb von `i18n/de.ts`: kein Treffer.
+Credits:         verbraucht 0, Rest 50
+Screenshots:     siehe docs/screenshots/INDEX.md
+Commit:          siehe `git log --grep "Etappe 3"`

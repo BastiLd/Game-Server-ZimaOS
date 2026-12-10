@@ -11,8 +11,14 @@ export default async function windows(page, ctx) {
   await page.mouse.up();
   await ctx.shot('kaskade');
 
-  // Level 2 and 3 of the security chain, started from the placeholder of LOCKDOWN.exe.
-  await page.click('[data-window="lockdown"] [data-test-security="true"]');
+  // Level 2 and 3 of the security chain, started through the dialog service.
+  await page.evaluate(
+    () =>
+      void window.__vault.dialogs.secure({
+        action: 'Lockdown gegen SpielerX, Akte 2026-LCK-0007',
+        auth: true,
+      }),
+  );
   await page.waitForSelector('[data-pin="true"]');
   for (const digit of '0000') await page.keyboard.press(digit);
   await page.click('[data-pin-confirm="true"]');

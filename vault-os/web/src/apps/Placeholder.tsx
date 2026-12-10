@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { fmtClock, fmtDate } from '@/data/time';
 import { de } from '@/i18n/de';
 import { AppFrame, useFrame } from '@/os/AppFrame';
 import { secure } from '@/os/dialogs';
@@ -18,7 +19,17 @@ const GROUP_LABEL: Record<AppGroup, string> = {
  * Stand-in content until a program is built in its own stage. It shows the
  * registry data and lets the security levels of the program be tried out.
  */
-export default function Placeholder(_props: AppWindowProps) {
+/** Times arrive as epoch milliseconds; everything else is shown as it was handed over. */
+const showParam = (key: string, value: string): string =>
+  ['from', 'to', 'at'].includes(key) && /^\d{12,}$/.test(value)
+    ? `${fmtDate(Number(value))} ${fmtClock(Number(value), true)}`
+    : key === 'autoDirector'
+      ? value === '1'
+        ? de.common.on
+        : de.common.off
+      : value;
+
+export default function Placeholder({ params }: AppWindowProps) {
   const { app } = useFrame();
   const t = de.os.placeholder;
   const [result, setResult] = useState<string>(t.statusReady);
@@ -44,6 +55,20 @@ export default function Placeholder(_props: AppWindowProps) {
             <dd>{app.securityText}</dd>
           </dl>
         </Panel>
+        {Object.keys(params).length > 0 ? (
+          <Panel variant="sunken" className={s.placeholderFacts} data-params="true">
+            <dl>
+              <dt>{de.data.paramsTitle}</dt>
+              <dd />
+              {Object.entries(params).map(([key, value]) => (
+                <Fragment key={key}>
+                  <dt>{de.data.paramNames[key] ?? key}</dt>
+                  <dd>{showParam(key, value)}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          </Panel>
+        ) : null}
         {app.security !== 'none' ? (
           <Button onClick={test} data-test-security="true">
             {t.test}

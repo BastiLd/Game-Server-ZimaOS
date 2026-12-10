@@ -41,6 +41,12 @@ export const PLAYERS = {
   admin: 'ADMIN_01',
 } as const;
 
+/** The presence query of the script (PLAN 5): ONLINE_TRACKER opens with it. */
+export const TRACKER_QUERY = { from: '17:20:00', to: '17:20:59' } as const;
+
+/** Replay window around a single event in seconds (config `replay.window-before-seconds` and `-after-`). */
+export const REPLAY_WINDOW = { beforeSeconds: 60, afterSeconds: 60 } as const;
+
 /** Radar and voice ranges in blocks (PLAN 5, witness radar). */
 export const RADAR_RADIUS = 128;
 export const RADAR_HEIGHT_WINDOW = 32;

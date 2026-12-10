@@ -1,0 +1,173 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+}
+.banner,
+.lifted {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+}
+.banner {
+  background: var(--banner-bg);
+  color: var(--banner-text);
+  box-shadow: var(--bevel-thin-raised);
+}
+.banner strong {
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+.liftButton {
+  margin-left: auto;
+}
+.lifted {
+  box-shadow: var(--bevel-thin-sunken);
+}
+.top {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
+  gap: 10px;
+}
+.onlineBox {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.onlineList {
+  height: 218px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.target {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+}
+.player {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.player strong {
+  font-weight: 400;
+}
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.trigger {
+  align-self: stretch;
+  min-height: 32px;
+  letter-spacing: 0.06em;
+}
+.tabs {
+  flex: 1 1 0;
+  min-height: 150px;
+}
+.dim {
+  color: var(--c-text-dim);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+}
+.h3 {
+  margin: 0 0 6px;
+  font-size: var(--fs-ui);
+  font-weight: 400;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+}
+.chatHead {
+  flex: none;
+  margin: 0;
+  color: var(--c-text-dim);
+}
+.chatLog {
+  flex: 1 1 0;
+  min-height: 60px;
+  overflow: auto;
+  padding: 6px 8px;
+  background: var(--c-console-bg);
+  color: var(--c-console-text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  line-height: 1.25;
+  box-shadow: var(--bevel-thin-sunken);
+  white-space: pre-wrap;
+}
+.chatLog:focus-visible {
+  outline: 1px dotted var(--c-console-text);
+  outline-offset: -3px;
+}
+.chatStaff {
+  color: var(--chat-4);
+}
+.chatSystem {
+  color: var(--c-console-dim);
+}
+.chatInput {
+  flex: none;
+  display: flex;
+  gap: 6px;
+}
+.combat,
+.protocol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.protocol h3:not(:first-child) {
+  margin-top: 8px;
+}
+.flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-thin-sunken);
+  border-top: 4px solid var(--c-line);
+}
+.step strong {
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+.stepLeave {
+  border-top-color: var(--status-left);
+}
+.stepRejoin {
+  border-top-color: var(--status-online);
+}
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

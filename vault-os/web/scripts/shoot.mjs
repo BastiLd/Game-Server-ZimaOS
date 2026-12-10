@@ -27,6 +27,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
+import { writePng } from './lib/png.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = path.resolve(HERE, '..');
@@ -166,7 +167,8 @@ async function main() {
       await page.evaluate(() => document.fonts.ready);
       const shot = async (suffix = '') => {
         const file = path.join(OUT_DIR, `${args.name}${suffix ? `-${suffix}` : ''}-${theme}.png`);
-        await page.screenshot({ path: file, fullPage: Boolean(args.full), caret: 'initial' });
+        const png = await page.screenshot({ fullPage: Boolean(args.full), caret: 'initial' });
+        await writePng(file, png);
         console.log(`[shoot] ${path.relative(path.resolve(WEB_ROOT, '..'), file)}`);
       };
       if (args.waitFor) await page.waitForSelector(String(args.waitFor), { timeout: 20000 });

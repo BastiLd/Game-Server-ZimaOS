@@ -72,8 +72,10 @@ for (const theme of THEMES) {
   const taskPressed = (id) => page.getAttribute(`[data-task="${id}"]`, 'aria-pressed');
   const dragTitle = async (id, dx, dy, steps = 8) => {
     // The program code is loaded lazily; wait until its frame (not the loading fallback) is there.
-    await page.waitForSelector(`[data-window="${id}"] h2`);
-    const box = await page.locator(`[data-window="${id}"] [class*="title"]`).first().boundingBox();
+    await page.waitForSelector(`[data-window="${id}"] [data-app-ready]`, { state: 'attached' });
+    const title = page.locator(`[data-window="${id}"] [class*="title"]`).first();
+    await title.waitFor({ state: 'visible' });
+    const box = await title.boundingBox();
     await page.mouse.move(box.x + 90, box.y + 9);
     await page.mouse.down();
     await page.mouse.move(box.x + 90 + dx, box.y + 9 + dy, { steps });
@@ -139,7 +141,7 @@ for (const theme of THEMES) {
   );
   checked += await a11y('desktop');
   await page.dblclick('[data-desk-icon="tracker"]');
-  await page.waitForSelector('[data-window="tracker"] h2');
+  await page.waitForSelector('[data-window="tracker"] [data-app-ready]', { state: 'attached' });
   await page.waitForTimeout(250);
   expect((await taskPressed('tracker')) === 'true', 'taskbar button of the active window is not pressed');
   checked += await a11y('window');
@@ -282,8 +284,12 @@ for (const theme of THEMES) {
     'PIN asked twice in one session for the archive',
   );
   await page.keyboard.press('Alt+q');
-  await page.dblclick('[data-desk-icon="lockdown"]');
-  await page.click('[data-window="lockdown"] [data-test-security="true"]');
+  await page.evaluate(() => {
+    window.__secure = 'pending';
+    void window.__vault.dialogs.secure({ action: 'Prüflauf', auth: true }).then((ok) => {
+      window.__secure = ok ? 'granted' : 'denied';
+    });
+  });
   await page.waitForSelector('[data-pin="true"]');
   await page.keyboard.type('2580');
   await page.keyboard.press('Enter');
@@ -292,11 +298,11 @@ for (const theme of THEMES) {
   checked += await a11y('auth dialog');
   await page.waitForSelector('[data-auth="confirmed"]', { timeout: 7000 });
   await page.waitForSelector('[data-auth]', { state: 'detached', timeout: 4000 });
+  await page.waitForFunction(() => window.__secure !== 'pending', null, { timeout: 4000 });
   expect(
-    (await page.textContent('[data-window="lockdown"]')).includes('Freigabe erteilt.'),
+    (await page.evaluate(() => window.__secure)) === 'granted',
     'action did not continue after the confirmation',
   );
-  await page.keyboard.press('Alt+q');
 
   // ---- 11. ten windows: frame times while one of them is dragged -----------------------------------------------
   const ten = ['dna', 'chat', 'replay', 'players', 'map', 'inventory', 'alarms', 'panel', 'rollback'];
@@ -451,7 +457,12 @@ for (const theme of THEMES) {
   checked += await a11y('banner');
   await page.getByRole('button', { name: 'Erneut verbinden' }).click();
   await page.waitForSelector('[data-banner="disconnected"]', { state: 'detached', timeout: 5000 });
-  await page.click('[data-window="rollback"] [data-test-security="true"]');
+  await page.evaluate(() => {
+    window.__secure = 'pending';
+    void window.__vault.dialogs.secure({ action: 'Prüflauf', auth: true }).then((ok) => {
+      window.__secure = ok ? 'granted' : 'denied';
+    });
+  });
   await page.waitForSelector('[data-pin="true"]');
   await page.keyboard.type('1357');
   await page.keyboard.press('Enter');
@@ -463,10 +474,8 @@ for (const theme of THEMES) {
   expect((await page.textContent('[data-auth]')).includes('/auth 715204'), 'no new code after the request');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-auth]', { state: 'detached' });
-  expect(
-    (await page.textContent('[data-window="rollback"]')).includes('Freigabe abgebrochen.'),
-    'cancel did not stop the action',
-  );
+  await page.waitForFunction(() => window.__secure !== 'pending', null, { timeout: 3000 }).catch(() => {});
+  expect((await page.evaluate(() => window.__secure)) === 'denied', 'cancel did not stop the action');
   await page.setViewportSize({ width: 1100, height: 640 });
   await page.waitForSelector('[data-small-screen="true"]');
   expect(
@@ -545,7 +554,7 @@ for (const theme of THEMES) {
   await calmPage.waitForSelector('[data-screen="logo"]', { timeout: 2500 });
   await calmPage.waitForSelector('[data-screen="login"]', { timeout: 3500 });
   await calmPage.goto(`${base}/?start=desktop&open=tracker`, { waitUntil: 'networkidle' });
-  await calmPage.waitForSelector('[data-window="tracker"] h2');
+  await calmPage.waitForSelector('[data-window="tracker"] [data-app-ready]', { state: 'attached' });
   await calmPage.keyboard.press('Alt+m');
   await calmPage.waitForTimeout(60);
   expect(

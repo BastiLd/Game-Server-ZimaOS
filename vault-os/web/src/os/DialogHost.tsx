@@ -18,6 +18,7 @@ import {
   type AuthSpec,
   type DialogSpec,
   type MessageSpec,
+  type PanelSpec,
   type PinSpec,
   type ProgressSpec,
 } from './dialogs';
@@ -183,6 +184,29 @@ function ProgressDialog({ spec, onTitlePointerDown }: { spec: ProgressSpec; onTi
         <ProgressBar value={value} label={spec.label} width="100%" />
       </div>
     </Window>
+  );
+}
+
+function PanelDialog({ spec, onTitlePointerDown }: { spec: PanelSpec; onTitlePointerDown: TitleDown }) {
+  const close = (result?: string) => {
+    useDialogStore.getState().remove(spec.id);
+    spec.resolve(result ?? null);
+  };
+  return (
+    <div data-panel={spec.testId ?? 'true'}>
+      <Window
+        title={spec.title}
+        icon={spec.icon ? <Icon name={spec.icon} size={16} /> : undefined}
+        dialog
+        modal
+        role="dialog"
+        onClose={() => close()}
+        onTitlePointerDown={onTitlePointerDown}
+        style={{ width: spec.width, maxHeight: 'calc(100vh - 48px)' }}
+      >
+        {spec.render(close)}
+      </Window>
+    </div>
   );
 }
 
@@ -442,6 +466,8 @@ function renderSpec(spec: DialogSpec, onTitlePointerDown: TitleDown): ReactNode 
       return <PinDialog spec={spec} onTitlePointerDown={onTitlePointerDown} />;
     case 'auth':
       return <AuthDialog spec={spec} onTitlePointerDown={onTitlePointerDown} />;
+    case 'panel':
+      return <PanelDialog spec={spec} onTitlePointerDown={onTitlePointerDown} />;
   }
 }
 

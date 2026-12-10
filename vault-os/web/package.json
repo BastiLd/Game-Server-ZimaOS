@@ -14,7 +14,8 @@
     "check:styleguide": "node scripts/check-styleguide.mjs",
     "check:os": "node scripts/check-os.mjs",
     "format": "prettier --write src scripts",
-    "format:check": "prettier --check src scripts"
+    "format:check": "prettier --check src scripts",
+    "check:p0": "node scripts/check-p0.mjs"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

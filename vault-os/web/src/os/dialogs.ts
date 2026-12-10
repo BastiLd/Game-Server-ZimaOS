@@ -6,6 +6,7 @@ import { create } from 'zustand';
 import { play } from '@/audio/engine';
 import { de } from '@/i18n/de';
 import type { DialogKind } from '@/ui/Dialog';
+import type { IconName } from '@/ui/icons/Icon';
 import { useOsStore } from './store';
 
 export interface MessageButton {
@@ -48,9 +49,24 @@ export interface AuthSpec extends Base {
   action: string;
   resolve: (ok: boolean) => void;
 }
-export type DialogSpec = MessageSpec | ProgressSpec | PinSpec | AuthSpec;
+/** A dialog window with free content (for example the event file of DNA_SUCHE). */
+export interface PanelSpec extends Base {
+  type: 'panel';
+  title: string;
+  icon?: IconName;
+  width: number;
+  /** Marks the dialog for tests. */
+  testId?: string;
+  render: (close: (result?: string) => void) => ReactNode;
+  resolve: (result: string | null) => void;
+}
+export type DialogSpec = MessageSpec | ProgressSpec | PinSpec | AuthSpec | PanelSpec;
 type NewSpec =
-  Omit<MessageSpec, 'id'> | Omit<ProgressSpec, 'id'> | Omit<PinSpec, 'id'> | Omit<AuthSpec, 'id'>;
+  | Omit<MessageSpec, 'id'>
+  | Omit<ProgressSpec, 'id'>
+  | Omit<PinSpec, 'id'>
+  | Omit<AuthSpec, 'id'>
+  | Omit<PanelSpec, 'id'>;
 
 interface DialogState {
   stack: DialogSpec[];
@@ -83,6 +99,7 @@ export function cancelDialog(id: number): void {
   if (!spec || spec.type === 'progress') return;
   store.remove(id);
   if (spec.type === 'message') spec.resolve(spec.cancelId);
+  else if (spec.type === 'panel') spec.resolve(null);
   else spec.resolve(false);
 }
 
@@ -170,6 +187,31 @@ export function showProgress(
 ): Promise<void> {
   return new Promise((resolve) => {
     useDialogStore.getState().push({ type: 'progress', title, label, durationMs, resolve });
+  });
+}
+
+export interface PanelOptions {
+  title: string;
+  icon?: IconName;
+  width?: number;
+  testId?: string;
+  /** Content of the dialog; `close(result)` closes it and resolves the promise. */
+  render: (close: (result?: string) => void) => ReactNode;
+}
+
+/** Opens a modal window with free content. Resolves with the result passed to `close`, or null. */
+export function showPanel(options: PanelOptions): Promise<string | null> {
+  play('windowOpen');
+  return new Promise((resolve) => {
+    useDialogStore.getState().push({
+      type: 'panel',
+      title: options.title,
+      icon: options.icon,
+      width: options.width ?? 520,
+      testId: options.testId,
+      render: options.render,
+      resolve,
+    });
   });
 }
 

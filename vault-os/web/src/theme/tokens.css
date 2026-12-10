@@ -521,3 +521,110 @@ textarea {
     transition-duration: 1ms !important;
   }
 }
+
+/* ---- stage 3: investigation windows (chat colours, status dots, time band, map) ---- */
+[data-theme='realistic'] {
+  --chat-0: #55ffff;
+  --chat-1: #ff6060;
+  --chat-2: #c8d048;
+  --chat-3: #e070ff;
+  --chat-4: #ffd24a;
+  --chat-5: #ffffff;
+  --chat-6: #ff9a3c;
+  --chat-7: #7ab8ff;
+  --chat-8: #c0c0c0;
+  --chat-9: #ffaad4;
+  --c-console-mark-bg: #ffff00;
+  --c-console-mark-text: #000000;
+  --c-console-link: #ffffff;
+  --status-online: #008000;
+  --status-joined: #e0c000;
+  --status-left: #c00000;
+  --dot-radius: 50%;
+  --band-track: #ffffff;
+  --band-fill: #000080;
+  --band-fill-open: #008080;
+  --band-marker: #c00000;
+  --band-range: rgba(192, 0, 0, 0.18);
+  --map-bg: #ffffff;
+  --map-grid: #d4d4d4;
+  --map-build: #808080;
+  --map-lava: #ff8000;
+  --map-p0: #000080;
+  --map-p1: #c00000;
+  --map-p2: #006400;
+  --map-p3: #800080;
+  --map-p4: #806000;
+  --node-line: #808080;
+  --glint: #ffffff;
+}
+[data-theme='watercolor'] {
+  --chat-0: #8fd3ff;
+  --chat-1: #ff9d8f;
+  --chat-2: #c9e08a;
+  --chat-3: #c9b8ff;
+  --chat-4: #f7de87;
+  --chat-5: #7fd6d0;
+  --chat-6: #f4a6c0;
+  --chat-7: #ffc48a;
+  --chat-8: #a8e6a1;
+  --chat-9: #e6e0f5;
+  --c-console-mark-bg: #f7de87;
+  --c-console-mark-text: #2b2540;
+  --c-console-link: #fffdf7;
+  --status-online: #3fae86;
+  --status-joined: #f2cf4e;
+  --status-left: #e5604d;
+  --dot-radius: 50%;
+  --band-track: #fffdf7;
+  --band-fill: #9d8cf0;
+  --band-fill-open: #7fd6d0;
+  --band-marker: #c8402e;
+  --band-range: rgba(229, 96, 77, 0.2);
+  --map-bg: #fffdf7;
+  --map-grid: #e6dfd0;
+  --map-build: #8f88a8;
+  --map-lava: #f0a060;
+  --map-p0: #3d6fb0;
+  --map-p1: #c8402e;
+  --map-p2: #1f7a5c;
+  --map-p3: #6a55c8;
+  --map-p4: #8a6400;
+  --node-line: #8f88a8;
+  --glint: #ffffff;
+}
+[data-theme='pixel'] {
+  --chat-0: #55ffff;
+  --chat-1: #ff5555;
+  --chat-2: #00aa00;
+  --chat-3: #ff55ff;
+  --chat-4: #ffff55;
+  --chat-5: #ffffff;
+  --chat-6: #00aaaa;
+  --chat-7: #aaaaaa;
+  --chat-8: #55ff55;
+  --chat-9: #ffff55;
+  --c-console-mark-bg: #ffff55;
+  --c-console-mark-text: #000000;
+  --c-console-link: #ffffff;
+  --status-online: #00aa00;
+  --status-joined: #ffff55;
+  --status-left: #aa0000;
+  --dot-radius: 0;
+  --band-track: #ffffff;
+  --band-fill: #0000aa;
+  --band-fill-open: #00aaaa;
+  --band-marker: #aa0000;
+  --band-range: rgba(170, 0, 0, 0.25);
+  --map-bg: #ffffff;
+  --map-grid: #aaaaaa;
+  --map-build: #555555;
+  --map-lava: #aa5500;
+  --map-p0: #0000aa;
+  --map-p1: #aa0000;
+  --map-p2: #005500;
+  --map-p3: #aa00aa;
+  --map-p4: #aa5500;
+  --node-line: #000000;
+  --glint: #ffffff;
+}

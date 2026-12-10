@@ -80,9 +80,11 @@ export function Tabs({ tabs, value, onChange, className, style, flush }: TabsPro
         role="tabpanel"
         id={`${baseId}-p`}
         aria-labelledby={current ? `${baseId}-t-${current.id}` : undefined}
-        style={flush ? { padding: 3 } : undefined}
       >
-        {current?.content}
+        {/* The frame stays put while the content scrolls; a new tab starts at the top. */}
+        <div key={current?.id} className={s.tabScroll} style={flush ? { padding: 3 } : undefined}>
+          {current?.content}
+        </div>
       </div>
     </div>
   );
