@@ -4,6 +4,38 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [1.3.0] - 2026-12-10
+
+### Added
+- **Plugins & Mods neu aufgebaut**: Reiter „Entdecken" und „Installiert".
+  Entdecken zeigt Karten mit Icon, Autor, Beschreibung, Downloads und
+  Kategorien; filterbar nach Art, Kategorie, Sortierung und „nur fuer meine
+  Minecraft-Version", mit „Mehr laden". Ein Klick oeffnet die Details mit allen
+  passenden Versionen, Abhaengigkeiten und Beschreibung.
+- **Abhaengigkeiten werden mitinstalliert** (abschaltbar), bereits vorhandene
+  werden erkannt und uebersprungen.
+- **Installiert-Liste mit Namen statt Dateinamen**: Zuordnung ueber den
+  SHA1-Hash bei Modrinth, Update-Pruefung, „Alle aktualisieren", einzelne
+  Erweiterungen deaktivieren (`.jar.disabled`) statt loeschen.
+- **Neustart-Hinweis** nach jeder Aenderung an Erweiterungen, mit direktem
+  „Jetzt neu starten".
+- **Datei-Browser** fuer den ganzen Server-Ordner: Ordner durchklicken,
+  Dateien bearbeiten, anlegen, umbenennen, loeschen, hoch- und herunterladen.
+  Zugriffe ausserhalb von `/data` werden abgelehnt.
+- **Tab „Spieler & Zugriff"**: Whitelist, Operatoren und Bans als Listen mit
+  Hinzufuegen/Entfernen.
+- **Konsole**: Schnellbefehle und Befehlsverlauf (Pfeil hoch/runter).
+- **Knopf „VAULT-OS Vorschau"** in der Kopfzeile: oeffnet den klickbaren
+  Prototyp unter `/vault/` (nur Mock-Daten, keine Verbindung zum Server).
+- `dev/`: Testaufbau ohne Docker und ohne Internet.
+
+### Fixed
+- **Software / Version uebernehmen** hat bisher nur die Anzeige im Browser
+  geaendert. Jetzt wird der Container mit neuer Software, Version und RAM neu
+  erstellt; Welt, Port und Daten-Volume bleiben erhalten.
+- Bei Hybrid-Servern wird der Zielordner im Dialog gewaehlt statt ueber ein
+  Browser-Eingabefenster.
+
 ## [1.2.2] - 2026-06-01
 
 ### Fixed

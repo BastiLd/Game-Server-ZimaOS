@@ -7,3 +7,10 @@ venv/
 .idea/
 .vscode/
 node_modules/
+
+# Testaufbau / Build-Ausgaben
+.next/
+out/
+*.tsbuildinfo
+.gradle/
+build/

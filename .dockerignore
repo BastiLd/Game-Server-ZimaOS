@@ -7,3 +7,8 @@ venv
 .gitignore
 *.md
 node_modules
+dev
+**/node_modules
+**/.next
+**/out
+vault-os/docs/screenshots

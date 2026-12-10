@@ -173,7 +173,7 @@ SOFTWARE_PROFILE: Dict[str, Dict[str, Any]] = {
     "Fabric":   {"dir": "mods",    "loaders": ["fabric", "quilt"],         "kind": "mod"},
 }
 
-MODRINTH_BASE = "https://api.modrinth.com/v2"
+MODRINTH_BASE = os.getenv("CRAFTCONTROL_MODRINTH_BASE", "https://api.modrinth.com/v2").rstrip("/")
 MODRINTH_UA = "CraftControl/1.0 (+https://github.com/BastiLd/Game-Server-ZimaOS)"
 
 # ---------------------------------------------------------------------------
@@ -305,8 +305,10 @@ def _status_from_container(c: Container) -> str:
         if health == "starting":
             return "starting"
         return "running"
-    if s in ("created", "restarting"):
+    if s == "restarting":
         return "starting"
+    # v1.3.0: 'created' heisst erstellt, aber nie gestartet (z.B. nach einem
+    # Software-Wechsel bei gestopptem Server) - das ist offline, nicht startend.
     if s == "removing":
         return "stopping"
     return "offline"
@@ -560,7 +562,7 @@ async def _lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="CraftControl Backend", version="1.2.0", lifespan=_lifespan)
+app = FastAPI(title="CraftControl Backend", version="1.3.0", lifespan=_lifespan)
 
 
 # v1.2.0: Dynamisches CORS. Liest die erlaubten Origins zur Laufzeit aus der
@@ -2081,6 +2083,16 @@ def tunnel_stop(server_id: str) -> Dict[str, Any]:
     except APIError as exc:
         raise HTTPException(500, f"Tunnel konnte nicht gestoppt werden: {exc}")
     return {"ok": True, "status": "stopped", "message": "Tunnel-Sidecar entfernt."}
+
+
+# ---------------------------------------------------------------------------
+# v1.3.0: Erweiterungen (Plugins/Mods v2, Datei-Browser, Whitelist, Prototyp)
+# ---------------------------------------------------------------------------
+import sys as _sys  # noqa: E402
+
+from . import extras as _extras  # noqa: E402
+
+_extras.register(_sys.modules[__name__])
 
 
 # ---------------------------------------------------------------------------

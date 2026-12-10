@@ -11,11 +11,16 @@ stoppt und ueberwacht.
 .
 ├── backend/
 │   ├── main.py             # FastAPI-Anwendung
+│   ├── extras.py           # v1.3.0: Plugins & Mods, Datei-Browser, Zugriff, Software-Wechsel
 │   └── requirements.txt
 ├── web/
 │   ├── index.html          # Frontend-Markup (single-page)
 │   ├── style.css           # Styles (ausgelagert, v1.1.0)
-│   └── app.js              # Frontend-Logik (ausgelagert, v1.1.0)
+│   ├── app.js              # Frontend-Logik (ausgelagert, v1.1.0)
+│   ├── ext.js              # v1.3.0: Erweiterungen der Oberflaeche (laedt nach app.js)
+│   └── ext.css             # v1.3.0: Styles dazu
+├── dev/                    # Testaufbau ohne Docker und ohne Internet (siehe unten)
+├── vault-os/               # VAULT-OS 95: klickbarer Prototyp (nur Mock-Daten), eigener Bauplan in PLAN.md
 ├── Dockerfile
 ├── docker-compose.yml
 └── README.md
@@ -65,6 +70,21 @@ Anschliessend ist das Panel unter <http://HOST:8080> erreichbar.
 | GET     | `/api/servers/{id}/tunnel`        | playit.gg Tunnel-Status        |
 | POST    | `/api/servers/{id}/tunnel/start`  | playit.gg Tunnel starten       |
 | POST    | `/api/servers/{id}/tunnel/stop`   | playit.gg Tunnel stoppen       |
+| GET     | `/api/servers/{id}/ext/browse`    | v1.3.0: Modrinth durchsuchen (Kategorie, Sortierung, Seiten, nur passende Version) |
+| GET     | `/api/servers/{id}/ext/project/{project}` | v1.3.0: Details, passende Versionen, Abhaengigkeiten |
+| POST    | `/api/servers/{id}/ext/install`   | v1.3.0: Version installieren, benoetigte Abhaengigkeiten gleich mit |
+| GET     | `/api/servers/{id}/ext/installed` | v1.3.0: Installierte .jar mit Modrinth-Zuordnung und Update-Pruefung |
+| POST    | `/api/servers/{id}/ext/installed/toggle` | v1.3.0: Erweiterung deaktivieren/aktivieren (`.jar.disabled`) |
+| DELETE  | `/api/servers/{id}/ext/installed?filename=` | v1.3.0: Erweiterung entfernen |
+| POST    | `/api/servers/{id}/ext/update`    | v1.3.0: eine oder alle Erweiterungen aktualisieren |
+| PUT     | `/api/servers/{id}/config`        | v1.3.0: Software, Version und RAM aendern (Container wird neu erstellt, Welt bleibt) |
+| GET/DELETE | `/api/servers/{id}/fs?path=`   | v1.3.0: Ordner im Server-Verzeichnis auflisten / Eintrag loeschen |
+| GET/PUT | `/api/servers/{id}/fs/file`       | v1.3.0: Textdatei lesen/schreiben (bis 1 MB) |
+| POST    | `/api/servers/{id}/fs/mkdir`, `/fs/rename`, `/fs/upload` | v1.3.0: Ordner anlegen, umbenennen, hochladen |
+| GET     | `/api/servers/{id}/fs/download?path=` | v1.3.0: Datei herunterladen |
+| GET/POST | `/api/servers/{id}/access`       | v1.3.0: Whitelist, Operatoren, Bans lesen/aendern |
+| GET     | `/api/app/info`                   | v1.3.0: Version, Kategorien, ob der Prototyp enthalten ist |
+| GET     | `/vault/`                         | v1.3.0: VAULT-OS-95-Prototyp (statisch, nur Mock-Daten) |
 | GET     | `/api/stats`                      | Aggregierte Stats              |
 | GET     | `/api/minecraft/versions`         | Release-Versionen (Mojang-Manifest, 12 h gecached, mit Fallback) |
 
@@ -134,9 +154,28 @@ LAN/VPN.
 - Performance-Verlauf ist client-seitig (im Browser-State) - bei Reload des
   Tabs startet die History neu.
 
+## Entwickeln ohne Docker (v1.3.0)
+
+`dev/run.sh` startet das Panel gegen einen nachgebauten Docker-Client
+(`dev/fakedocker`, drei Beispiel-Server) und einen kleinen Modrinth-Ersatz
+(`dev/fake_modrinth.py`). So lassen sich alle Screens ohne Docker-Daemon und
+ohne Internet durchklicken:
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
+PY=.venv/bin/python dev/run.sh      # Panel: http://localhost:8899
+```
+
+Die Modrinth-Adresse ist ueber `CRAFTCONTROL_MODRINTH_BASE` einstellbar, der
+Ordner des Prototyps ueber `CRAFTCONTROL_VAULT_DIR` (Standard `/app/vault`).
+
 ## Aenderungen
 
-Versionsuebersicht in [`CHANGELOG.md`](./CHANGELOG.md). Highlights v1.2.0:
+Versionsuebersicht in [`CHANGELOG.md`](./CHANGELOG.md). Highlights v1.3.0:
+neuer Tab „Plugins & Mods" (Entdecken mit Kategorien, Details, Abhaengigkeiten,
+Updates, Deaktivieren), echter Software-/Versionswechsel, Datei-Browser fuer den
+ganzen Server-Ordner, Tab „Spieler & Zugriff" und der Knopf zum
+VAULT-OS-Prototyp. Highlights v1.2.0:
 Mehrsprachigkeit (EN/DE), Einstellungen- & Performance-Tab (mit Pro-Kern-CPU),
 playit-Secret-Key-Feld + animiertes Info-Popup, Terminal-Copy in beiden Terminals
 und konfigurierbarer externer Zugriff (Tailscale/Cross-Origin).
