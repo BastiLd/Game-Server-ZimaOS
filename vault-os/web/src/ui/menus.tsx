@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { play } from '@/audio/engine';
 import { cx } from './cx';
 import { GlyphRight } from './glyphs';
@@ -38,6 +39,19 @@ export function Menu({ items, onClose, className, style, autoFocus = true, label
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
+
+  // A menu that would leave the viewport at the bottom or right moves back in (start menu, small screens).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.marginTop = '';
+    el.style.marginLeft = '';
+    const rect = el.getBoundingClientRect();
+    const overY = rect.bottom - (window.innerHeight - 2);
+    if (overY > 0) el.style.marginTop = `${-Math.min(overY, Math.max(0, rect.top - 2))}px`;
+    const overX = rect.right - (window.innerWidth - 2);
+    if (overX > 0) el.style.marginLeft = `${-Math.min(overX, Math.max(0, rect.left - 2))}px`;
+  }, [items.length]);
 
   const step = (delta: 1 | -1) => {
     if (!actionable.length) return;
@@ -207,11 +221,21 @@ export interface ContextMenuProps {
   label?: string;
 }
 
-/** A menu at a screen position; it moves back into the viewport when it would overflow. */
+/**
+ * A menu at a screen position; it moves back into the viewport when it would overflow.
+ * It is rendered into the nearest theme scope instead of its parent, because windows are
+ * compositor layers (transformed), inside which `position: fixed` would not refer to the screen.
+ */
 export function ContextMenu({ x, y, items, onClose, label }: ContextMenuProps) {
+  const anchor = useRef<HTMLSpanElement>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const [host, setHost] = useState<Element | null>(null);
   const [pos, setPos] = useState({ left: x, top: y });
   useDismiss(true, ref, onClose);
+  useLayoutEffect(() => {
+    const scope = anchor.current?.closest('[data-theme]');
+    setHost(scope && scope !== document.documentElement ? scope : document.body);
+  }, []);
   useLayoutEffect(() => {
     const menu = ref.current?.firstElementChild;
     if (!(menu instanceof HTMLElement)) return;
@@ -220,11 +244,19 @@ export function ContextMenu({ x, y, items, onClose, label }: ContextMenuProps) {
       left: Math.max(2, Math.min(x, window.innerWidth - rect.width - 4)),
       top: Math.max(2, Math.min(y, window.innerHeight - rect.height - 4)),
     });
-  }, [x, y]);
+  }, [x, y, host]);
   return (
-    <div ref={ref} onContextMenu={(e) => e.preventDefault()}>
-      <Menu items={items} onClose={onClose} label={label} className={s.menuFixed} style={{ left: pos.left, top: pos.top }} />
-    </div>
+    <>
+      <span ref={anchor} hidden />
+      {host
+        ? createPortal(
+            <div ref={ref} onContextMenu={(e) => e.preventDefault()}>
+              <Menu items={items} onClose={onClose} label={label} className={s.menuFixed} style={{ left: pos.left, top: pos.top }} />
+            </div>,
+            host,
+          )
+        : null}
+    </>
   );
 }
 

@@ -9,7 +9,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | --- | --- | --- | --- |
 | 0 | Fundament | Repo, Next.js, Playwright, Vitest, BUILD-LOG, CREDITS, Marke, Schriften | fertig |
 | 1 | Design-System, Themes, Sound | Abschnitte 6 und 7, `/styleguide` | fertig |
-| 2 | OS-Hülle | Boot, Login, Sicherheitsdialoge, Desktop, Taskleiste, Fenster-Manager, Registry (9.1 bis 9.7) | offen |
+| 2 | OS-Hülle | Boot, Login, Sicherheitsdialoge, Desktop, Taskleiste, Fenster-Manager, Registry (9.1 bis 9.7) | fertig |
 | 3 | Daten und P0-Fenster in 2D | Abschnitt 5, MockProvider, 9.9 bis 9.12 | offen |
 | 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | offen |
 | 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | offen |
@@ -144,3 +144,82 @@ Geprüft:         `npm run typecheck`, `npm run lint`, `npm run build`, `npm tes
 Credits:         verbraucht 0, Rest 50
 Screenshots:     siehe docs/screenshots/INDEX.md
 Commit:          siehe `git log --grep "Etappe 1"`
+
+## Etappe 2: OS-Hülle
+Status:          fertig                          Datum: 2026-12-10
+Plan:            1. `apps/registry.ts` mit allen Programmen, Platzhalterfenster je Programm.
+                 2. Zustand der Hülle (`os/store.ts`): Phasen, Fenster, Fokus, Arbeitsfläche.
+                 3. Dialogdienst (`os/dialogs.ts`, `DialogHost`): Systemdialoge, Fortschritt,
+                    `notAvailable`, Sicherheits-PIN, In-Game-Bestätigung.
+                 4. Boot und Login, danach Desktop, Taskleiste, Tray, Startmenü.
+                 5. Fensterrahmen `AppFrame` mit den Zuständen loading, empty, error.
+                 6. Prüfskript `check:os`, Screenshots, Leistung mit zehn Fenstern.
+Fertig:          Boot (9.1): Startbildschirm „Beliebige Taste drücken", BIOS mit Speichertest bis
+                 640 K und Geräteliste, Startlogo mit wanderndem Blockbalken, etwa 6 s, jede Taste
+                 überspringt; je Theme eigene Gestalt (grüne Terminalschrift, verlaufende Tinte auf
+                 Papier, DOS-Prompt). Login (9.2) mit Banner, Benutzername, Passwort, sechs
+                 Einzelfeldern für den 2FA-Code, Fehlerdialog mit Wackeln und Zähler, Sperre nach
+                 drei Fehlversuchen, Fortschritt „Profil wird geladen…". Sicherheits-PIN (9.3) mit
+                 vier maskierten Feldern, Ziffernblock, rotem Blinken, Zähler und 30-Sekunden-Sperre.
+                 In-Game-Bestätigung (9.4) mit `/auth 482913`, Zeitbalken, Sanduhr, „Bestätigt" nach
+                 4 s, „Code abgelaufen" mit „Neuen Code anfordern". Desktop (9.5): 16 Symbole im
+                 90-px-Raster, Auswahl, Doppelklick, Aufziehrahmen, Ziehen mit Einrasten,
+                 Kontextmenüs, Wasserzeichen. Taskleiste (9.6): Start, Fensterknöpfe, Tray mit
+                 Theme-Schalter, Lautstärke und Stumm, Alarmglocke mit Zähler 3, „DB: ONLINE",
+                 Mock-Uhr ab 19:20. Startmenü mit Namensbalken und Untermenüs. Fenster-Manager
+                 (9.7): ziehen, acht Griffe, Mindestgrößen, minimieren mit Flug zur Taskleiste
+                 (150 ms), maximieren (auch per Doppelklick), schließen, Kaskade, Fokus;
+                 Systemdialoge Info, Warnung, Fehler, Frage, Fortschritt, „nicht verfügbar",
+                 Banner „Verbindung zum Server getrennt", Hinweis „Bildschirm zu klein".
+                 Registry mit 21 Einträgen (15 Programme, 6 P2-Fenster). Kürzel Alt+W, Alt+Q,
+                 Alt+M, F1. Zustände loading, empty, error per `?state=` (nur Entwicklung).
+Offen:           nichts aus Etappe 2. Die P2-Fenster haben Registry-Einträge und Platzhalter, ihr
+                 Inhalt folgt wie geplant in Etappe 9.
+Entscheidungen:  1. **Platzhalter mit Sicherheitsprobe.** Jedes Platzhalterfenster zeigt Gruppe,
+                 Startgröße und Absicherung aus der Registry. Programme mit Absicherung haben den
+                 Knopf „Sicherheitsabfrage zeigen", damit sich Stufe 2 und 3 schon jetzt
+                 durchklicken lassen. ARCHIV_2026.exe fragt die PIN beim Öffnen, einmal pro Sitzung.
+                 2. **Ein Fenster je Programm.** Ein zweiter Start fokussiert das vorhandene
+                 Fenster (9.24 verlangt das für ARCHIV und REPLAY, hier gilt es einheitlich).
+                 3. **Registry-Feld heißt `title`** statt `titel` (Code auf Englisch, Abschnitt 3).
+                 Die Programme werden per `React.lazy` geladen, damit später jede 3D-Szene erst
+                 beim Öffnen ins Haus kommt.
+                 4. **Startgrößen** stehen unverändert in der Registry und werden beim Öffnen auf
+                 die Arbeitsfläche begrenzt. Geprüft: alle 21 Fenster passen auf 1280×720.
+                 5. **Zusätzliche URL-Parameter:** `?start=boot|login|desktop` springt in die
+                 Abfolge, `?open=a,b` öffnet Programme, `?banner=offline` zeigt das
+                 Verbindungsbanner, `?auth=timeout` lässt den Code ablaufen. Sie dienen den
+                 Screenshots und dem schnellen Ansehen; `?state=` bleibt auf die Entwicklung
+                 beschränkt.
+                 6. **Hinweis im Login und im PIN-Dialog**, welche Eingaben die Vorschau annimmt
+                 (alles außer `falsch`, `000000` und `0000`), weil der Prototyp zum Ansehen
+                 gedacht ist. Der Benutzername ist mit ADMIN_01 vorbelegt.
+                 7. **Login-Sperre:** Nach dem dritten Fehlversuch ist die Anmeldung 30 s gesperrt
+                 (im Bauplan nur für die PIN genannt, hier gleich gehalten).
+                 8. **Herunterfahren** endet auf einem eigenen Bildschirm („VAULT-OS 95 wurde
+                 beendet."), jede Taste startet neu. Kein nachgebauter Originaltext.
+                 9. **Leistung:** Jedes Fenster ist eine eigene Compositor-Ebene
+                 (`will-change: transform`). Ohne das brauchte das Aquarell-Theme mit zehn
+                 Fenstern im Mittel 97 ms je Bild beim Ziehen (die Kantenfilter wurden ständig
+                 neu gerechnet), mit Ebene 21 ms im Software-Renderer. Kontextmenüs werden
+                 deshalb in den nächsten Theme-Bereich gehängt statt in das Fenster.
+                 10. **Escape und Tab** in Dialogen hängen am Dokument, damit sie auch gehen,
+                 wenn das fokussierte Element gerade verschwunden ist. Enter im PIN-Dialog wird
+                 abgefangen, sonst träfe der Tastendruck den Standardknopf des Folgedialogs.
+                 11. Symbol ROLLBACK im Pixel-Theme auf Hellcyan geändert (war auf dem blauen
+                 Desktop kaum zu sehen).
+Geprüft:         `npm run typecheck`, `lint`, `build`, `test` ohne Fehler. `npm run check:os` in
+                 allen drei Themes: Boot per Taste überspringbar, Login mit Fehlerfällen, Desktop
+                 mit 16 Symbolen, Fenster ziehen, Größe ändern, Mindestgröße, maximieren,
+                 minimieren, Taskleiste folgt, Kürzel, PIN einmal pro Sitzung, Sperre nach drei
+                 Fehlversuchen, `/auth`-Ablauf samt abgelaufenem Code, Theme-Wechsel mit offenen
+                 Fenstern, Symbole ziehen und einrasten, Aufziehrahmen, Kontextmenüs, Lautstärke,
+                 Tastatur im Startmenü, Abmelden, Herunterfahren, Zustände, Banner, kleiner
+                 Bildschirm, reduzierte Bewegung. Kontrast und Schriftgröße auf jedem dieser
+                 Screens gemessen (je Theme rund 410 Textstellen, keine unter 4,5:1).
+                 Zehn Fenster beim Ziehen: Realistisch 16,7 ms, Pixel 16,7 ms, Aquarell 20,8 ms je
+                 Bild im Mittel (Software-Renderer). `npm run check:styleguide` weiterhin grün.
+                 Statischer Export unter `/vault/` im Panel geöffnet, ohne Funde.
+Credits:         verbraucht 0, Rest 50
+Screenshots:     siehe docs/screenshots/INDEX.md
+Commit:          siehe `git log --grep "Etappe 2"`

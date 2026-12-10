@@ -28,18 +28,21 @@ export interface DialogProps extends Pick<WindowProps, 'onTitlePointerDown' | 'a
   onClose?: () => void;
   style?: CSSProperties;
   children?: ReactNode;
+  /** Inline dialogs (error state inside a window) do not take the focus. */
+  autoFocus?: boolean;
 }
 
 /** System dialog (info, warning, error, question). Enter triggers the default button, Escape closes. */
-export function Dialog({ kind, title, message, detail, buttons, onClose, style, children, active = true, className, onTitlePointerDown }: DialogProps) {
+export function Dialog({ kind, title, message, detail, buttons, onClose, style, children, active = true, className, onTitlePointerDown, autoFocus = true }: DialogProps) {
   const textId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const list: DialogButton[] = buttons ?? [{ id: 'ok', label: de.common.ok, isDefault: true, onClick: onClose }];
 
   useEffect(() => {
+    if (!autoFocus) return;
     const target = ref.current?.querySelector<HTMLButtonElement>('button[data-default="true"]') ?? ref.current?.querySelector<HTMLButtonElement>('button');
     target?.focus({ preventScroll: true });
-  }, []);
+  }, [autoFocus]);
 
   return (
     <div
@@ -53,7 +56,7 @@ export function Dialog({ kind, title, message, detail, buttons, onClose, style, 
         }
       }}
     >
-      <Window title={title} dialog active={active} onClose={onClose} role="alertdialog" onTitlePointerDown={onTitlePointerDown} scroll={false} style={{ minWidth: 300, maxWidth: 460 }}>
+      <Window title={title} dialog active={active} onClose={onClose} role="alertdialog" modal onTitlePointerDown={onTitlePointerDown} scroll={false} style={{ minWidth: 300, maxWidth: 460 }}>
         <div className={s.dialogBody}>
           <Icon name={KIND_ICON[kind]} size={32} />
           <div className={s.dialogText} id={textId}>

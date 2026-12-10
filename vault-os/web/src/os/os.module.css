@@ -1,0 +1,734 @@
+/* OS shell (PLAN 9.1 to 9.7). As in ui/, every rule reads theme variables only. */
+
+.root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.shell {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--desktop-bg);
+}
+
+/* ---- Desktop --------------------------------------------------------------- */
+.desktop {
+  position: absolute;
+  inset: 0 0 var(--taskbar-h) 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+.iconLayer {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.iconLayerRefresh {
+  animation: refresh var(--dur) var(--ease) 1;
+}
+@keyframes refresh {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.deskIcon {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 90px;
+  height: 84px;
+  padding: 6px 1px 0;
+  border: 0;
+  background: none;
+  color: var(--icon-label);
+  text-shadow: var(--icon-label-shadow);
+  cursor: var(--cursor-pointer);
+  touch-action: none;
+  user-select: none;
+}
+.deskIconLabel {
+  max-width: 88px;
+  padding: 1px 3px;
+  font-size: var(--fs-small);
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+.deskIcon:hover .deskIconLabel {
+  text-decoration: underline;
+}
+.deskIconSelected .deskIconLabel {
+  background: var(--c-select-bg);
+  color: var(--c-select-text);
+  text-shadow: none;
+  outline: 1px dotted var(--c-select-text);
+  outline-offset: -1px;
+}
+.deskIcon:active .deskIconLabel {
+  outline-style: solid;
+}
+.deskIcon:focus-visible {
+  outline: none;
+}
+.deskIcon:focus-visible .deskIconLabel {
+  outline: 2px dotted var(--icon-label);
+  outline-offset: 1px;
+}
+.deskIconMoving {
+  z-index: 4;
+  opacity: 0.75;
+}
+.marquee {
+  position: absolute;
+  z-index: 5;
+  border: var(--marquee-border);
+  background: var(--marquee-fill);
+  pointer-events: none;
+}
+.watermark {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  margin: 0;
+  color: var(--icon-label);
+  text-shadow: var(--icon-label-shadow);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  opacity: 0.6;
+  pointer-events: none;
+  user-select: none;
+}
+.banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 10px;
+  background: var(--banner-bg);
+  color: var(--banner-text);
+}
+
+/* ---- Windows ----------------------------------------------------------------- */
+.winHost {
+  position: absolute;
+  display: flex;
+  transform-origin: top left;
+  /* Each window is its own compositor layer: moving one does not repaint the others
+     (the edge filters of the watercolor theme are expensive to rasterise). */
+  will-change: transform;
+  animation: winOpen var(--dur) var(--ease) 1;
+}
+@keyframes winOpen {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.frame {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+.stateLoading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 14px;
+  cursor: var(--cursor-wait);
+}
+.skeletonHead,
+.skeletonRow {
+  flex: none;
+  height: 14px;
+  background: var(--skeleton);
+  border-radius: var(--radius);
+  animation: pulse 900ms var(--ease) infinite alternate;
+}
+.skeletonHead {
+  width: 38%;
+  height: 22px;
+  margin-bottom: 4px;
+}
+@keyframes pulse {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.stateText {
+  margin: 6px 0 0;
+}
+.stateEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 14px;
+  text-align: center;
+}
+.stateError {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 14px;
+}
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 22px;
+  text-align: center;
+}
+.placeholder p {
+  margin: 0;
+  max-width: 520px;
+}
+.placeholderTitle {
+  margin: 6px 0 0;
+  font-family: var(--font-title);
+  font-size: calc(var(--fs-title) * 1.25);
+  font-weight: var(--fw-title);
+  text-transform: var(--text-case-title);
+}
+.placeholderFacts {
+  max-width: 560px;
+  padding: 10px 14px;
+  text-align: left;
+}
+.placeholderFacts dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 16px;
+  margin: 0;
+}
+.placeholderFacts dt {
+  color: var(--c-text-dim);
+}
+.placeholderFacts dd {
+  margin: 0;
+}
+
+/* ---- Taskbar ------------------------------------------------------------------ */
+.taskbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--taskbar-h);
+  padding: 3px 4px 2px;
+  --tb-ctl: calc(var(--taskbar-h) - 7px);
+}
+.startWrap {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.startBtn {
+  min-width: 0;
+  height: var(--tb-ctl);
+  padding: 0 8px 0 5px;
+}
+.taskBtns {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+  padding: 1px;
+}
+.taskBtn {
+  flex: 0 1 172px;
+  min-width: 40px;
+  height: var(--tb-ctl);
+  padding: 0 6px;
+  justify-content: flex-start;
+}
+.taskBtn > span {
+  min-width: 0;
+  overflow: hidden;
+}
+.taskText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tray {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--tb-ctl);
+  padding: 0 7px 0 4px;
+}
+.trayItem {
+  position: relative;
+  display: inline-flex;
+}
+.themeSwitch {
+  display: inline-flex;
+}
+.trayBtn {
+  width: calc(var(--tb-ctl) - 2px);
+  height: calc(var(--tb-ctl) - 4px);
+}
+.bellBtn {
+  width: auto;
+  padding: 0 4px;
+}
+.bellBtn > span {
+  gap: 3px;
+}
+.bellCount {
+  font-size: var(--fs-small);
+}
+.db {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: var(--fs-small);
+}
+.db:focus-visible,
+.clock:focus-visible {
+  outline: var(--focus-outline-field);
+  outline-offset: 1px;
+}
+.clock {
+  min-width: 3.2em;
+  text-align: right;
+  white-space: nowrap;
+  font-size: var(--fs-small);
+}
+.volPop {
+  position: absolute;
+  right: -30px;
+  bottom: calc(100% + 8px);
+  z-index: 4600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 96px;
+  padding: 10px 10px 8px;
+  white-space: nowrap;
+}
+
+/* ---- Start menu ---------------------------------------------------------------- */
+.startMenu {
+  position: absolute;
+  left: -2px;
+  bottom: calc(100% + 3px);
+  z-index: 4500;
+}
+.startList {
+  position: relative;
+  min-width: 214px;
+  padding-left: 31px;
+}
+.startList > li > button {
+  min-height: calc(var(--ctl-h) + 5px);
+}
+.startSide {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  z-index: 801;
+  width: 25px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  background: var(--title-bg);
+  color: var(--c-title-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  font-weight: 700;
+  text-transform: var(--text-case-title);
+  pointer-events: none;
+  overflow: hidden;
+}
+.startSide span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+}
+
+/* ---- Modal layer and system dialogs ---------------------------------------- */
+.modalLayer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modalBox {
+  max-width: calc(100vw - 24px);
+}
+.shake {
+  animation: var(--shake-anim);
+}
+.dialogButtons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px 10px;
+}
+.progressBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 14px;
+}
+.progressLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.hourglass {
+  animation: turn 1.6s steps(4, end) infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Security PIN -------------------------------------------------------------- */
+.pinHost {
+  outline: none;
+}
+.pinFlash {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: var(--c-error);
+  opacity: 0;
+  pointer-events: none;
+  animation: var(--flash-anim);
+}
+.pinHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px 4px;
+}
+.pinHead p {
+  margin: 0;
+}
+.pinDigits {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 8px 6px;
+}
+.pinDigit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 44px;
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-sunken);
+  border-radius: var(--radius);
+  font-size: 20px;
+}
+.pinDigitSet {
+  box-shadow: var(--bevel-sunken), inset 0 0 0 3px var(--c-field);
+}
+.pinStatus {
+  width: fit-content;
+  min-height: 1.4em;
+  margin: 2px auto 0;
+  padding: 1px 8px;
+  font-size: var(--fs-small);
+  text-align: center;
+}
+.pinStatusError {
+  background: var(--c-error);
+  color: var(--c-on-error);
+}
+.pinPad {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px 8px;
+}
+.pinKey {
+  width: 58px;
+  height: 34px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+}
+.pinAction {
+  margin: 4px 14px;
+  padding: 4px 8px;
+  box-shadow: var(--bevel-thin-sunken);
+  border-radius: var(--radius);
+  font-size: var(--fs-small);
+}
+
+/* ---- In-game confirmation ------------------------------------------------------ */
+.authBody {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 14px 4px;
+}
+.authBody p {
+  margin: 0;
+}
+.authBody .pinAction {
+  margin: 0;
+}
+.authCode {
+  padding: 8px;
+  background: var(--c-console-bg);
+  color: var(--c-console-text);
+  font-family: var(--font-mono);
+  font-size: 36px;
+  line-height: 1.1;
+  text-align: center;
+  letter-spacing: 0.04em;
+  user-select: all;
+}
+.authStatus {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 22px;
+}
+.authLeft {
+  margin-left: auto;
+  color: var(--c-text-dim);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+.authOk,
+.authExpired {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+}
+
+/* ---- Boot ------------------------------------------------------------------------ */
+.boot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 30px 38px;
+  background: var(--boot-bg);
+  color: var(--boot-text);
+  font-family: var(--boot-font);
+  font-size: var(--boot-fs);
+  line-height: 1.25;
+}
+.boot p {
+  margin: 0;
+}
+.bootCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+.bootBlink {
+  animation: blink 1.2s steps(2, start) infinite;
+}
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+.bootBios {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.bootLine {
+  position: relative;
+  min-height: 1.25em;
+  white-space: pre-wrap;
+  animation: var(--boot-line-anim);
+}
+.bootLine::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin-top: -28px;
+  border-radius: 50%;
+  background: var(--boot-blot);
+  opacity: 0;
+  pointer-events: none;
+  animation: var(--boot-blot-anim);
+}
+.bootDim {
+  color: var(--boot-dim);
+}
+.bootAccent {
+  color: var(--boot-accent);
+}
+.bootCursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  background: currentColor;
+  vertical-align: text-bottom;
+  animation: blink 1s steps(2, start) infinite;
+}
+.bootSkip {
+  position: absolute;
+  right: 30px;
+  bottom: 22px;
+  color: var(--boot-dim);
+}
+.bootLogo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--logo-bg);
+  color: var(--logo-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  text-align: center;
+}
+.logoName {
+  margin: 18px 0 0;
+  font-family: var(--font-title);
+  font-size: calc(var(--fs-title) * 2.2);
+  font-weight: var(--fw-title);
+  line-height: 1.1;
+}
+.logoBar {
+  margin-top: 16px;
+}
+.logoWait {
+  color: var(--logo-text);
+}
+
+/* ---- Login ------------------------------------------------------------------------ */
+.login {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--desktop-bg);
+}
+.loginBox {
+  width: 470px;
+  max-width: calc(100vw - 24px);
+}
+.loginBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  background: var(--c-tooltip-bg);
+  color: var(--c-tooltip-text);
+  box-shadow: 0 0 0 1px var(--c-border);
+  border-radius: var(--radius);
+}
+.loginForm {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 8px 14px;
+  padding: 14px 12px 8px;
+}
+.loginLogo {
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+.loginFields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.loginRow,
+.loginCodeRow {
+  display: grid;
+  grid-template-columns: 118px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.loginCode {
+  display: flex;
+  gap: 5px;
+}
+.codeCell {
+  width: 30px;
+  height: var(--ctl-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+  text-align: center;
+}
+.codeCell:hover:not(:disabled) {
+  background: var(--c-face-hover);
+}
+.codeCell:focus-visible {
+  outline: var(--focus-outline-field);
+  outline-offset: -4px;
+}
+.codeCell:disabled {
+  color: var(--c-text-disabled);
+  background: var(--c-face);
+}
+.loginHint {
+  margin: 2px 0 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-small);
+}
+.loginButtons {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}

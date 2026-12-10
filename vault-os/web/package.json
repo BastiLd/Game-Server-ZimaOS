@@ -12,6 +12,7 @@
     "test": "vitest run --passWithNoTests",
     "shoot": "node scripts/shoot.mjs",
     "check:styleguide": "node scripts/check-styleguide.mjs",
+    "check:os": "node scripts/check-os.mjs",
     "format": "prettier --write src scripts"
   },
   "dependencies": {

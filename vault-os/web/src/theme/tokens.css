@@ -288,6 +288,85 @@
   --cursor-wait: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='24' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h20v4h-2v4h-2v2h-2v4h2v2h2v4h2v4H0v-4h2v-4h2v-2h2v-4H4V8H2V4H0z' fill='%23000'/%3E%3Cpath d='M4 2h12v2H4zM8 10h4v4H8zM4 20h12v2H4z' fill='%23ffff55'/%3E%3C/svg%3E") 10 12, wait;
 }
 
+/* ---- OS shell tokens (PLAN 9.1 to 9.7): desktop, taskbar, boot ---------- */
+[data-theme='realistic'] {
+  --desktop-bg: #008080;
+  --taskbar-h: 30px;
+  --boot-bg: #000000;
+  --boot-text: #33e05a;
+  --boot-dim: #a8a8a8;
+  --boot-accent: #ffffff;
+  --boot-font: 'VT323', 'Courier Prime', monospace;
+  --boot-fs: 22px;
+  --boot-line-anim: none;
+  --boot-blot: none;
+  --boot-blot-anim: none;
+  --logo-bg: #000000;
+  --logo-text: #c0c0c0;
+  --icon-label: #ffffff;
+  --icon-label-shadow: 1px 1px 0 #000000;
+  --marquee-border: 1px dotted #ffffff;
+  --marquee-fill: transparent;
+  --fly-ease: linear;
+  --shake-anim: vault-shake 300ms linear;
+  --flash-anim: vault-flash 480ms steps(2, end);
+  --banner-bg: #aa0000;
+  --banner-text: #ffffff;
+  --skeleton: linear-gradient(90deg, #b0b0b0 0%, #d6d6d6 50%, #b0b0b0 100%);
+}
+[data-theme='watercolor'] {
+  --desktop-bg:
+    radial-gradient(60% 50% at 18% 22%, rgba(244, 166, 192, 0.55) 0%, transparent 70%), radial-gradient(55% 55% at 84% 28%, rgba(157, 140, 240, 0.4) 0%, transparent 70%),
+    radial-gradient(70% 60% at 62% 88%, rgba(247, 222, 135, 0.5) 0%, transparent 70%), radial-gradient(circle at 2px 2px, rgba(43, 37, 64, 0.1) 1.2px, transparent 1.4px) 0 0 / 9px 9px, #bfe9e4;
+  --taskbar-h: 30px;
+  --boot-bg: #f6f0e4;
+  --boot-text: #2b2540;
+  --boot-dim: #4a4366;
+  --boot-accent: #5b49c9;
+  --boot-font: 'Special Elite', 'Courier Prime', monospace;
+  --boot-fs: 19px;
+  --boot-line-anim: vault-boot-ink 900ms ease-out both;
+  --boot-blot-anim: vault-boot-blot 1100ms ease-out both;
+  --boot-blot: radial-gradient(circle, rgba(43, 37, 64, 0.55) 0%, rgba(157, 140, 240, 0.35) 45%, transparent 70%);
+  --logo-bg: #f6f0e4;
+  --logo-text: #2b2540;
+  --icon-label: #1d1830;
+  --icon-label-shadow: 0 0 3px #fffdf7, 0 0 6px #fffdf7;
+  --marquee-border: 2px dashed #2b2540;
+  --marquee-fill: rgba(157, 140, 240, 0.18);
+  --fly-ease: ease-in-out;
+  --shake-anim: vault-shake 420ms ease-in-out;
+  --flash-anim: vault-flash 640ms ease-in-out;
+  --banner-bg: #e5604d;
+  --banner-text: #1d1830;
+  --skeleton: linear-gradient(90deg, #e6dccb 0%, #f9f3e6 50%, #e6dccb 100%);
+}
+[data-theme='pixel'] {
+  --desktop-bg: repeating-conic-gradient(#000000 0% 25%, transparent 0% 50%) 0 0 / 4px 4px, #0000aa;
+  --taskbar-h: 30px;
+  --boot-bg: #000000;
+  --boot-text: #aaaaaa;
+  --boot-dim: #aaaaaa;
+  --boot-accent: #ffff55;
+  --boot-font: 'VT323', monospace;
+  --boot-fs: 24px;
+  --boot-line-anim: none;
+  --boot-blot: none;
+  --boot-blot-anim: none;
+  --logo-bg: #0000aa;
+  --logo-text: #ffffff;
+  --icon-label: #ffffff;
+  --icon-label-shadow: 2px 2px 0 #000000;
+  --marquee-border: 2px solid #ffff55;
+  --marquee-fill: transparent;
+  --fly-ease: steps(4, end);
+  --shake-anim: vault-shake 320ms steps(6, end);
+  --flash-anim: vault-flash 480ms steps(2, end);
+  --banner-bg: #aa0000;
+  --banner-text: #ffffff;
+  --skeleton: repeating-conic-gradient(#555555 0% 25%, #aaaaaa 0% 50%) 0 0 / 4px 4px;
+}
+
 /* ---- base element styles, shared by all themes --------------------------- */
 html {
   background: var(--c-desktop);

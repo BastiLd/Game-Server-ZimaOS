@@ -957,6 +957,7 @@
 }
 .menuFixed {
   position: fixed;
+  z-index: 5000;
 }
 .menuItem {
   position: relative;
