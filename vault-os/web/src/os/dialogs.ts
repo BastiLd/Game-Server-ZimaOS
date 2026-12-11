@@ -36,6 +36,8 @@ export interface ProgressSpec extends Base {
   type: 'progress';
   title: string;
   label: string;
+  /** Stations shown one after the other in equal parts of the time, instead of `label`. */
+  steps?: readonly string[];
   durationMs: number;
   resolve: () => void;
 }
@@ -184,9 +186,10 @@ export function showProgress(
   label: string = de.os.dialogs.loadingFiles,
   durationMs = 1400,
   title: string = de.os.dialogs.progressTitle,
+  steps?: readonly string[],
 ): Promise<void> {
   return new Promise((resolve) => {
-    useDialogStore.getState().push({ type: 'progress', title, label, durationMs, resolve });
+    useDialogStore.getState().push({ type: 'progress', title, label, steps, durationMs, resolve });
   });
 }
 

@@ -84,7 +84,7 @@ export interface DataProvider {
   // FORUM (PLAN 9.19)
   getForum(): Promise<ForumData>;
   // ---- stage 5: archive (PLAN 10) ----
-  /** All folders of the cabinet without their pages, in the order they stand in the drawers. */
+  /** All folders of the cabinet in the order they stand in the drawers. */
   listArchive(): Promise<ArchiveFile[]>;
   /** One folder with all pages. */
   getArchiveFile(id: string): Promise<ArchiveFile | null>;

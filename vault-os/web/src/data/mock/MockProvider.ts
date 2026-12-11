@@ -398,7 +398,7 @@ export class MockProvider implements DataProvider {
   }
 
   listArchive(): Promise<ArchiveFile[]> {
-    return this.reply(ARCHIVE_FILES.map((file) => ({ ...file, pages: [] })));
+    return this.reply([...ARCHIVE_FILES]);
   }
 
   getArchiveFile(id: string): Promise<ArchiveFile | null> {

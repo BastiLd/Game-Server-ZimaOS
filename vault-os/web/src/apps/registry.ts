@@ -71,6 +71,7 @@ export interface AppDef {
 }
 
 const Placeholder = lazy(() => import('./Placeholder'));
+const Archive = lazy(() => import('./archive/Archive'));
 const Chat = lazy(() => import('./chat/Chat'));
 const Dna = lazy(() => import('./dna/Dna'));
 const Tracker = lazy(() => import('./tracker/Tracker'));
@@ -109,6 +110,7 @@ const ROWS: Row[] = [
     securityText: sec.archive,
     securityAction: sec.actionArchive,
     pinOnOpen: true,
+    component: Archive,
   },
   {
     id: 'dna',

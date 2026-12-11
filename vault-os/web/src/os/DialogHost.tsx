@@ -167,6 +167,8 @@ function ProgressDialog({ spec, onTitlePointerDown }: { spec: ProgressSpec; onTi
     }, 60);
     return () => window.clearInterval(id);
   }, [spec]);
+  const steps = spec.steps ?? [];
+  const label = steps[Math.min(steps.length - 1, Math.floor((value / 100) * steps.length))] ?? spec.label;
   return (
     <Window
       title={spec.title}
@@ -179,9 +181,9 @@ function ProgressDialog({ spec, onTitlePointerDown }: { spec: ProgressSpec; onTi
     >
       <div className={s.progressBody} data-progress="true">
         <p className={s.progressLabel}>
-          <Icon name="hourglass" size={16} className={s.hourglass} /> {spec.label}
+          <Icon name="hourglass" size={16} className={s.hourglass} /> {label}
         </p>
-        <ProgressBar value={value} label={spec.label} width="100%" />
+        <ProgressBar value={value} label={label} width="100%" />
       </div>
     </Window>
   );

@@ -1,5 +1,6 @@
 // The 37 folders of the filing cabinet (PLAN 10.2). The four main files of the case are
 // written out page by page (PLAN 10.5); all other files come from templates and the seed.
+import { matchArchive } from '@/data/archiveSearch';
 import { CASE_IDS, DROP_ENTITY_ID, ITEM_DNA, PLAYERS, VOICE_RANGE, WORLD_NAME } from '@/config/brand';
 import { fmtCoords, fmtCoordsAuto, fmtDecimal } from '../format';
 import { CASE_DAY_START, clock, DAY_MS, fmtClock, fmtDate, fmtDateTime, fmtDuration } from '../time';
@@ -1048,15 +1049,6 @@ export const archiveFile = (id: string): ArchiveFile | undefined =>
   ARCHIVE_FILES.find((file) => file.id === id);
 
 /** Search of the toolbar (PLAN 9.8): a file number, a part of it, or the number of an item DNA. */
-export function searchArchive(query: string): ArchiveFile[] {
-  const needle = query
-    .trim()
-    .replace(/^#?(DNA-)?/i, '')
-    .toLowerCase();
-  if (!needle) return [];
-  return ARCHIVE_FILES.filter(
-    (file) => file.id.toLowerCase().includes(needle) || file.title.toLowerCase().includes(needle),
-  );
-}
+export const searchArchive = (query: string): ArchiveFile[] => matchArchive(ARCHIVE_FILES, query);
 
 export { pad as padNumber, PLACES as ARCHIVE_PLACES };

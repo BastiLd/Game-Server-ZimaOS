@@ -1,0 +1,550 @@
+.root {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  outline: none;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search {
+  display: inline-flex;
+}
+
+.shake {
+  animation: shake 320ms ease-in-out;
+}
+
+@keyframes shake {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+.message {
+  min-height: 1em;
+  color: var(--c-error-text);
+}
+
+/* ---- scene ---------------------------------------------------------------------------- */
+
+.scene {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  transition: filter 200ms ease;
+}
+
+.canvas canvas {
+  display: block;
+}
+
+/* PIN gate: the scene steps back behind the dialog. */
+.gated .canvas {
+  filter: brightness(0.5) blur(2px);
+}
+
+.fade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: inherit;
+  animation: fadeOut 150ms linear forwards;
+}
+
+[data-theme='pixel'] .fade {
+  image-rendering: pixelated;
+}
+
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+.crumbs,
+.actions,
+.footer,
+.tooltip,
+.notice {
+  position: absolute;
+  z-index: 2;
+}
+
+.crumbs {
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  max-width: calc(100% - 16px);
+  padding: 3px 8px;
+  border: 1px solid var(--c-border);
+  background: var(--c-face);
+  color: var(--c-text);
+  cursor: default;
+}
+
+.crumbs button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.crumbs button:hover:not(:disabled) {
+  text-decoration-thickness: 2px;
+}
+
+.crumbs button:active:not(:disabled) {
+  color: var(--c-text);
+}
+
+.crumbs button:disabled {
+  color: var(--c-text);
+  text-decoration: none;
+  cursor: default;
+}
+
+.crumbs button:focus-visible {
+  outline: 1px dotted var(--c-text);
+  outline-offset: 2px;
+}
+
+.actions {
+  top: 40px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  cursor: default;
+}
+
+.footer {
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  cursor: default;
+}
+
+.footer > * {
+  pointer-events: auto;
+}
+
+.tips {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 auto 0 0;
+  padding: 3px 4px 3px 8px;
+  border: 1px solid var(--c-border);
+  background: var(--c-face);
+  color: var(--c-text);
+}
+
+.tips button {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tips button:hover {
+  border-color: var(--c-border);
+}
+
+.tips button:active {
+  background: var(--c-select-bg);
+  color: var(--c-select-text);
+}
+
+.tips button:focus-visible {
+  outline: 1px dotted var(--c-text);
+}
+
+.replay {
+  font-weight: 700;
+}
+
+.tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 280px;
+  padding: 4px 8px;
+  border: 1px solid var(--c-border);
+  background: var(--c-tooltip-bg, var(--c-face));
+  color: var(--c-tooltip-text, var(--c-text));
+  transform: translate(-50%, calc(-100% - 12px));
+  pointer-events: none;
+}
+
+.notice {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+}
+
+/* Focusable stand-ins of drawers and folders: on screen only for assistive technology. */
+.keyList {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  list-style: none;
+  white-space: nowrap;
+}
+
+/* ---- reading mode ----------------------------------------------------------------------- */
+
+.reader {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-face);
+  color: var(--c-text);
+  cursor: default;
+}
+
+.reader > header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.reader > header > span {
+  margin-right: auto;
+}
+
+.readerBody {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+}
+
+.readerBody:focus-visible,
+.listPages:focus-visible {
+  outline: 1px dotted var(--c-text);
+  outline-offset: -3px;
+}
+
+.pageText {
+  max-width: 760px;
+  margin: 0 auto 16px;
+  padding: 20px 28px;
+  border: 1px solid var(--c-border);
+  background: var(--c-paper);
+  color: var(--c-paper-text);
+  user-select: text;
+}
+
+.pageText > header {
+  margin-bottom: 12px;
+  border-bottom: 2px solid currentcolor;
+}
+
+.pageText > header span {
+  font-family: var(--font-mono);
+}
+
+.pageText h3 {
+  margin: 2px 0 6px;
+  font-size: 1.35em;
+}
+
+.pageText h4 {
+  margin: 14px 0 4px;
+  font-size: 1em;
+}
+
+.pageText p {
+  margin: 0 0 8px;
+}
+
+.pageText ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.agency {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.stampText {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 2px solid currentcolor;
+  font-weight: 700;
+  transform: rotate(-8deg);
+}
+
+.signature {
+  margin-top: 16px;
+  font-style: italic;
+}
+
+.facts {
+  display: grid;
+  gap: 2px 0;
+  margin: 0 0 10px;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: minmax(120px, 30%) 1fr;
+  gap: 12px;
+}
+
+.facts dt {
+  font-weight: 700;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.table {
+  width: 100%;
+  margin-bottom: 10px;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 3px 8px 3px 0;
+  border-bottom: 1px solid currentcolor;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table tr[data-muted] {
+  font-style: italic;
+}
+
+.nodes {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.nodes li {
+  display: grid;
+  grid-template-columns: minmax(110px, auto) 1fr;
+  gap: 0 12px;
+  padding: 4px 0 4px 10px;
+  border-left: 3px solid currentcolor;
+}
+
+.nodes li + li {
+  margin-top: 6px;
+}
+
+.nodes time {
+  grid-row: span 3;
+  font-family: var(--font-mono);
+}
+
+.nodes span,
+.nodes strong {
+  grid-column: 2;
+}
+
+.actor {
+  font-style: italic;
+}
+
+.chat {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-mono);
+  list-style: none;
+}
+
+.chat li {
+  padding: 1px 0;
+  overflow-wrap: anywhere;
+}
+
+.chat li[data-kind='system'] {
+  font-style: italic;
+}
+
+.keys {
+  margin: 12px 16px;
+  border-collapse: collapse;
+}
+
+.keys th,
+.keys td {
+  padding: 3px 12px 3px 0;
+  text-align: left;
+}
+
+.keys kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--c-border);
+  background: var(--c-field);
+  color: var(--c-field-text);
+  font: inherit;
+}
+
+/* ---- 2D list ------------------------------------------------------------------------------ */
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+}
+
+.listNotice {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--c-border);
+  background: var(--c-field);
+  color: var(--c-field-text);
+}
+
+.listTabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.listSplit {
+  display: grid;
+  grid-template-columns: minmax(300px, 46%) 1fr;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+}
+
+.listTable,
+.listPages {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--c-border);
+  background: var(--c-field);
+  color: var(--c-field-text);
+}
+
+.listPages {
+  padding: 12px;
+}
+
+.listTable table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.listTable th,
+.listTable td {
+  padding: 3px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.listTable thead th {
+  position: sticky;
+  top: 0;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-face);
+  color: var(--c-text);
+}
+
+.listTable button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-link);
+  font: inherit;
+  font-family: var(--font-mono);
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.listTable button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.listTable button:active {
+  color: var(--c-field-text);
+}
+
+.listTable button:focus-visible {
+  outline: 1px dotted currentcolor;
+  outline-offset: 2px;
+}
+
+.listSelected {
+  background: var(--c-select-bg);
+  color: var(--c-select-text);
+}
+
+.listSelected button {
+  color: inherit;
+}
+
+.listHint {
+  margin: 0;
+}
