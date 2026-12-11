@@ -86,6 +86,7 @@ function wash(
   rng: () => number,
   colors: string[],
   count: number,
+  alpha = '55',
 ): void {
   for (let i = 0; i < count; i += 1) {
     const x = rng() * size;
@@ -93,7 +94,7 @@ function wash(
     const r = size * (0.08 + rng() * 0.22);
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
     const color = colors[Math.floor(rng() * colors.length)] ?? '#ffffff';
-    gradient.addColorStop(0, `${color}55`);
+    gradient.addColorStop(0, `${color}${alpha}`);
     gradient.addColorStop(1, `${color}00`);
     ctx.fillStyle = gradient;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
@@ -141,7 +142,8 @@ const WATERCOLOR: Record<TextureName, Painter> = {
   wall: (ctx, size, rng) => {
     ctx.fillStyle = '#efe4cf';
     ctx.fillRect(0, 0, size, size);
-    wash(ctx, size, rng, ['#f4a6c0', '#f6f0e4', '#d9cff5', '#f7de87'], 22);
+    // (Opus 5.5) A tinted sheet of paper (PLAN 12.4), so the washes stay faint.
+    wash(ctx, size, rng, ['#f4a6c0', '#f6f0e4', '#d9cff5', '#f7de87'], 22, '26');
   },
   pad: (ctx, size, rng) => {
     ctx.fillStyle = '#9d8cf0';

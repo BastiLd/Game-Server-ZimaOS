@@ -115,6 +115,7 @@ function Scene({ controller, files, windowId, level, tips, onHideTips, reader, o
           level={level}
           still={still}
           visible={!minimized}
+          reading={ui.reading}
           onReady={() => setReady(true)}
           onSnapshot={(url) => setFade((before) => ({ url, id: (before?.id ?? 0) + 1 }))}
           onContext={setLost}

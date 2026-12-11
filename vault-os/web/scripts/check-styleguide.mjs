@@ -8,6 +8,7 @@
 import { existsSync } from 'node:fs';
 import { AxeBuilder } from '@axe-core/playwright';
 import { chromium } from 'playwright-core';
+import { counts } from './lib/console.mjs';
 import { measureContrast, measureFonts, MIN_FONT } from './lib/a11y.mjs';
 
 const base = process.argv.includes('--base')
@@ -26,8 +27,7 @@ for (const theme of THEMES) {
   await context.addInitScript((t) => window.localStorage.setItem('vaultos.theme', t), theme);
   const page = await context.newPage();
   page.on('console', (msg) => {
-    if (msg.type() === 'error' || msg.type() === 'warning')
-      problems.push(`[${theme}] console.${msg.type()}: ${msg.text()}`);
+    if (counts(msg)) problems.push(`[${theme}] console.${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (err) => problems.push(`[${theme}] page error: ${err.message}`));
   await page.goto(`${base}/styleguide`, { waitUntil: 'networkidle' });

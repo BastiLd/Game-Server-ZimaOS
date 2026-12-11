@@ -140,3 +140,13 @@ Bild erzeugt, angesehen und mit der Beschreibung im Bauplan verglichen.
 | FORUM, Laden | 4 | ✓ `forum-laden-realistic.png` | ✓ `forum-laden-watercolor.png` | ✓ `forum-laden-pixel.png` |
 | FORUM, Leer | 4 | ✓ `forum-leer-realistic.png` | ✓ `forum-leer-watercolor.png` | ✓ `forum-leer-pixel.png` |
 | FORUM, Fehler | 4 | ✓ `forum-fehler-realistic.png` | ✓ `forum-fehler-watercolor.png` | ✓ `forum-fehler-pixel.png` |
+| ARCHIV, Übersicht (Opus 5.5) | 5 | ✓ `archiv-realistic-uebersicht.png` | ✓ `archiv-watercolor-uebersicht.png` | ✓ `archiv-pixel-uebersicht.png` |
+| ARCHIV, Schublade 2026 offen (Opus 5.5) | 5 | ✓ `archiv-realistic-schublade-2026.png` | ✓ `archiv-watercolor-schublade-2026.png` | ✓ `archiv-pixel-schublade-2026.png` |
+| ARCHIV, Ordner im Hover mit Tooltip (Opus 5.5) | 5 | ✓ `archiv-realistic-ordner-hover.png` | ✓ `archiv-watercolor-ordner-hover.png` | ✓ `archiv-pixel-ordner-hover.png` |
+| ARCHIV, geöffneter Ordner mit Deckblatt und Stempel (Opus 5.5) | 5 | ✓ `archiv-realistic-ordner-offen.png` | ✓ `archiv-watercolor-ordner-offen.png` | ✓ `archiv-pixel-ordner-offen.png` |
+| ARCHIV, Blättern mitten in der Bewegung (Opus 5.5) | 5 | ✓ `archiv-realistic-blaettern.png` | ✓ `archiv-watercolor-blaettern.png` | ✓ `archiv-pixel-blaettern.png` |
+| ARCHIV, Seite 5 (Radar) im Lesen-Preset (Opus 5.5) | 5 | ✓ `archiv-realistic-seite5-lesen.png` | ✓ `archiv-watercolor-seite5-lesen.png` | ✓ `archiv-pixel-seite5-lesen.png` |
+| ARCHIV, Suche nach 88492 (Schublade offen, Ordner leuchtet) (Opus 5.5) | 5 | ✓ `archiv-realistic-suche-88492.png` | ✓ `archiv-watercolor-suche-88492.png` | ✓ `archiv-pixel-suche-88492.png` |
+| Seitentypen der Akten wie auf den 3D-Blättern, `npm run shoot:pages` (Opus 5.5) | 5 | ✓ `pages-realistic.png` | ✓ `pages-watercolor.png` | ✓ `pages-pixel.png` |
+
+Die Archivbilder erzeugt `npm run check:archive` (Ausschnitt: das Fenster ARCHIV_2026.exe).

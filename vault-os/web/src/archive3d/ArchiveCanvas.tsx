@@ -49,6 +49,8 @@ export interface ArchiveCanvasProps {
   still: boolean;
   /** False while the window is minimized: nothing is drawn. */
   visible: boolean;
+  /** The camera is in (or on its way to) the reading preset. */
+  reading: boolean;
   /** Reports the first finished frame. */
   onReady: () => void;
   /** A picture of the last frame for the 150 ms cross-fade. */
@@ -370,14 +372,19 @@ const BASE_POLAR = Math.atan2(
 );
 
 export default function ArchiveCanvas(props: ArchiveCanvasProps) {
-  const { theme, level, visible, onContext } = props;
+  const { theme, level, visible, reading, onContext } = props;
   const spec = QUALITY_SPECS[level];
   const profile = GFX_PROFILES[theme];
   const [epoch, setEpoch] = useState(0);
   const debug = useMemo(() => debugMode(), []);
+  // (Opus 5.5) Acceptance C3 wants the pages readable in every theme. At a third of the
+  // resolution the pixel theme turns the print into noise, so the reading preset draws at
+  // one canvas pixel per CSS pixel. The page keeps its pixel fonts and the palette.
+  const pixelFactor =
+    profile.pixelFactor === null ? null : reading ? 1 : profile.pixelFactor + spec.pixelFactorExtra;
   const dpr =
-    profile.pixelFactor !== null
-      ? 1 / (profile.pixelFactor + spec.pixelFactorExtra)
+    pixelFactor !== null
+      ? 1 / pixelFactor
       : Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, spec.dprMax);
   return (
     <Canvas

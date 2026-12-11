@@ -33,6 +33,8 @@ export const WATERCOLOR_POST = {
   offsetShift: [2.5, 1] as const,
   offsetOpacity: 0.5,
   paper: 0.08,
+  /** (Opus 5.5) Second differences of the depth below this are rounding, not edges. */
+  depthNoise: 0.00003,
 } as const;
 
 export const PIXEL_POST = {

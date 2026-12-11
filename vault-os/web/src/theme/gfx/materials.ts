@@ -63,6 +63,13 @@ interface SlotLook {
   emissiveIntensity?: number;
 }
 
+/** Base colour of the page material (the page texture is multiplied with it). */
+const PAGE_TINT: Record<ThemeName, string> = {
+  realistic: '#a6a6a6',
+  watercolor: '#c4c4c4',
+  pixel: '#ffffff',
+};
+
 const LOOKS: Record<ThemeName, Record<Exclude<Slot, 'highlight' | 'labelGlow'>, SlotLook>> = {
   realistic: {
     steel: { color: '#6B7480', texture: 'steel', vertexColors: true, metalness: 0.8, roughness: 0.45 },
@@ -137,8 +144,9 @@ export class MaterialLibrary {
   createPage(theme: ThemeName, side: Side, map: Texture | null): Material {
     // Paper under the desk lamp gets several times the light of the room. A white sheet
     // would clip and swallow the thin strokes of the print, so the realistic sheet is
-    // darker than its texture.
-    const color = theme === 'realistic' ? '#a6a6a6' : '#ffffff';
+    // darker than its texture. (Opus 5.5) The same holds for the toon sheet of the
+    // watercolor theme; the pixel theme has weak point lights and stays white.
+    const color = PAGE_TINT[theme];
     const material = this.surface(theme, { color, roughness: 0.95 }, map);
     material.side = side;
     return material;

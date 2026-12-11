@@ -12,7 +12,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 2 | OS-Hülle | Boot, Login, Sicherheitsdialoge, Desktop, Taskleiste, Fenster-Manager, Registry (9.1 bis 9.7) | fertig |
 | 3 | Daten und P0-Fenster in 2D | Abschnitt 5, MockProvider, 9.9 bis 9.12 | fertig |
 | 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | fertig |
-| 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | in Arbeit |
+| 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | fertig |
 | 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | offen |
 | 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | offen |
 | 8 | Plugin-Skelett und Doku | Abschnitt 13 | offen |
@@ -63,6 +63,19 @@ Gebaut wird mit der Standardantwort.
 - Voice-Chat-Lösung des Servers: offen, wird in `ARCHITEKTUR.md` vermerkt.
 - Datenbanksystem im Echtbetrieb: offen. Standard: SQLite für den Start.
 - Mehr als 30 der 50 Credits freigeben: offen. Standard: nein.
+
+## Modellwechsel und Kennzeichnung
+
+Etappe 0 bis 4 und Etappe 5 bis einschließlich Commit `ed07d24` hat
+**Claude Fable 5.2** gebaut. Ab dem 11.12.2026, 05:24 Uhr, arbeitet auf
+Wunsch des Auftraggebers **Claude Opus 5.5** weiter und kennzeichnet seine
+Arbeit so:
+
+- Commits von Opus 5.5 beginnen mit `[Opus 5.5]` und tragen den Trailer
+  `Co-Authored-By: Claude Opus 5.5`.
+- Einträge und Absätze in diesem Bautagebuch, die Opus 5.5 schreibt, sind mit
+  **(Opus 5.5)** markiert. Unmarkierte Einträge stammen von Fable 5.2.
+- Wer welche Datei zuletzt geändert hat, zeigt `git log --format='%h %s' -- <Datei>`.
 
 ## Etappe 0: Fundament
 Status:          fertig                          Datum: 2026-12-10
@@ -443,7 +456,9 @@ Screenshots:     siehe docs/screenshots/INDEX.md
 Commit:          siehe `git log --grep "Etappe 4"`
 
 ## Etappe 5: 3D-Archiv
-Status:          in Arbeit                       Datum: 2026-12-10
+Status:          fertig                          Datum: 2026-12-10 bis 2026-12-11
+Gebaut von:      Teile A bis E Fable 5.2 (bis Commit `ed07d24`); Fehlersuche, Prüfung in drei
+                 Themes, Teil F und alles unter „(Opus 5.5)" Opus 5.5.
 Plan:            Reihenfolge der Teilschritte (bei Neustart beim ersten offenen weitermachen):
                  A. Daten: `data/archive.ts` (Typen `ArchiveFile`, `PageSpec` mit acht Seitentypen),
                     `data/mock/archive.ts` (37 Akten, vier Hauptakten ausgearbeitet, Rest aus dem
@@ -465,3 +480,125 @@ Plan:            Reihenfolge der Teilschritte (bei Neustart beim ersten offenen 
                  `@react-three/postprocessing`; Auto-Messung der Qualität folgt in Etappe 7, hier
                  gelten Fähigkeitsprüfung, feste Stufen, die Wahl aus den Einstellungen und
                  `?quality=`.
+
+Fertig:          **Daten.** 37 Akten in vier Schubladen (2025, 2026, PERSONEN, LOCKDOWN), vier
+                 Hauptakten mit allen Seiten, acht Seitentypen (`PageSpec`), Suche über
+                 Aktenzeichen und Item-ID (`data/archiveSearch.ts`), Provider `listArchive` und
+                 `getArchiveFile`, 8 Vitest-Tests.
+                 **Seiten.** Ein Zeichner (`archive3d/pages/render.ts`) für Blätter, Rückseiten,
+                 Inhaltsverzeichnis und Stempel in drei Themes, Tokens in `theme/pageTokens.ts`,
+                 HTML-Lesemodus aus denselben Daten (`PageText.tsx`), Route `/styleguide/pages`.
+                 **Grafikschicht** `theme/gfx/`: Fähigkeitsprüfung, Qualitätsstufen (Aus,
+                 Niedrig, Mittel, Hoch, Auto als Startstufe), Kontextzähler und `window.__gfx`,
+                 MaterialLibrary (Slot × Theme), prozedurale Texturen, Post-Ketten (Realistisch:
+                 Bloom, ACES, Vignette, Rauschen; Aquarell: ein eigener Effekt mit Kanten,
+                 Wackeln, Posterize, Pigment, Halbton, Druckversatz, Papier; Pixel: Bayer und
+                 EGA-16-Palette bei einem Drittel der Auflösung).
+                 **Szene** `archive3d/`: Büro mit Schrank, vier Schubladen, Ordnern mit
+                 Reitern und Trennkarten, Schreibtisch mit Lampe, Unterlage und Stempel;
+                 Zustandsautomat aus 10.3 (Übersicht, Spähen, Schublade, Hover, Flug, Deckel,
+                 Stempel, Blättern mit Eckenziehen, Lesen-Preset, Zurück) mit Zeitwerten aus
+                 `dims.ts`; Seitenrolle im Vertex-Shader; Seiten-Cache.
+                 **Fenster** `apps/archive/`: Menü, Werkzeugleiste mit Schublade und Suche,
+                 Brotkrumen, Knöpfe, Tooltip, Tipp-Leiste, Replay-Knopf (3 s Fortschritt, dann
+                 `openReplay`), Lesemodus als HTML, PIN-Schranke für PERSONEN und LOCKDOWN,
+                 Tastatur (Tab, Pfeile, Enter, Escape, `/`), 2D-Liste bei „Aus", Hinweis bei
+                 Kontextverlust, Einstieg über `openCase` und `openArchiveSearch`.
+                 **Prüfskript** (Opus 5.5) `npm run check:archive` und `npm run shoot:pages`.
+Offen:           Auto-Messung der Qualität, `/styleguide/gfx` mit Reglern und Sound-Durchgang
+                 folgen in Etappe 7 (wie im Plan). Der Bodycam-Block der Post-Ketten gehört zum
+                 Replay (Etappe 6). Higgsfield-Texturen: siehe Entscheidung 21.
+Entscheidungen:  1. **Aufbau.** R3F-Canvas mit `frameloop="demand"`; die Rigs (Schrank, Büro,
+                 offener Ordner) sind schlichte three.js-Klassen, ein `ArchiveController` mit
+                 Zustandsautomat, zustand-Store und Zeitleiste treibt sie je Bild.
+                 2. **Ordner** stehen schräg gestaffelt von vorne links nach hinten rechts, damit
+                 „von links nach rechts sortiert" und „kippt nach vorne" beide gelten; die Reiter
+                 wechseln links, Mitte, rechts.
+                 3. **Aquarell-Kanten** aus dem Tiefenpuffer allein statt Sobel auf Tiefe und
+                 `NormalPass`: dieselben Linien ohne zweites Zeichnen der Szene, und die im
+                 Vertex-Shader gerollten Blätter wären im Normalen-Pass flach.
+                 4. **Blättern** mit einem Pool von fünf Blättern; der linke Stapel ist eine
+                 feste Fläche mit leerer Rückseite. Der Stempel fliegt beim ersten Öffnen einer
+                 Sitzung als eigene Fläche ein und steht danach in der Seitentextur.
+                 5. **Reduzierte Bewegung und Niedrig:** alle Übergänge 0 ms mit 150 ms
+                 Überblendung aus einem Bild der Leinwand.
+                 6. **Seiten-Cache:** 24 Seiten je Theme bei Mittel und Niedrig, 10 bei Hoch
+                 (2048 × 2896 px je Seite).
+                 7. **PIN** einmal je Sitzung und Schublade.
+                 8. **Schalter:** `?quality=` wirkt in jedem Build, `window.__gfx` nur mit
+                 `?debug`, `window.__archive` nur im Entwicklungsmodus.
+                 9. **Licht:** Schatten wirft eine Deckenleuchte (Spot, 1024er Karte); der Neon
+                 ist im Realistisch-Theme ein RectAreaLight; die Lampe ist ein Spot ohne
+                 Schatten; Pixel nutzt Punktlichter. Das realistische Blatt ist dunkler als seine
+                 Textur (`#a6a6a6`), sonst brennt es unter der Lampe weiß aus.
+                 10. **Zeitleiste weckt die Szene** (`Timeline(wake)`): ein Übergang, der nach
+                 einem `await` startet, kam nach dem letzten Bild und blieb sonst stehen.
+                 11. (Opus 5.5) **Trennkarten-Reiter** stehen auf der Seite, auf der der Reiter
+                 des nächsten Ordners nicht steht; vorher verdeckte ITEM-DNA den ersten Ordner.
+                 Schubladenschilder auf 0,272 × 0,068 m vergrößert (Halter mit), der Stahl
+                 bleibt bei den Werten aus 12.4.
+                 12. (Opus 5.5) **Aquarell-Kanten, Ursache der Flecken:** Der Tiefenpuffer wird
+                 ohne Filter gelesen. Ein Schritt von 1,5 px wurde links zu 1 px und rechts zu
+                 2 px, die beiden Steigungen wichen um die Hälfte ab, und das Wackeln schob das
+                 Rundungsmuster als Tintenflecken über Tischplatte, Boden und das umblätternde
+                 Blatt. Jetzt wird auf ganze Pixel gerastert, und das Maß ist pro Richtung der
+                 größere Wert aus Knick (Winkeländerung der Fläche, `atan` der Steigung) und
+                 Sprung (Verhältnis der Steigungen), mit einer Untergrenze für die Rundung des
+                 Puffers (`depthNoise`).
+                 13. (Opus 5.5) **Posterize nur auf die Helligkeit.** Je Kanal gerundet wurde das
+                 weiche Licht an der Wand zu rosa, gelben und lila Flecken. „Palette in 6 Stufen
+                 gerundet" (12.2) gilt damit für die Helligkeit, der Farbton bleibt.
+                 14. (Opus 5.5) **Wackeln langsamer im Raum:** ein Rauschtexel deckt etwa 40 px,
+                 die Linien schwingen statt auszufransen; bei 3 px je Texel war die Schrift auf
+                 den Reitern nicht mehr lesbar.
+                 15. (Opus 5.5) **Aquarell-Licht:** Umgebung 1,1 statt 1,6, Decke 20 statt 30,
+                 Lampe 0,25 statt 1,5; Wandwäschen schwächer (getöntes Papier aus 12.4). Das
+                 Aquarell-Blatt bekommt wie das realistische einen Grundton (`#c4c4c4`).
+                 16. (Opus 5.5) **Pixel-Theme im Lesen-Preset:** Abnahme C3 verlangt lesbare
+                 Seiten in allen Themes. Bei einem Drittel der Auflösung wird die Schrift zu
+                 Rauschen, darum zeichnet das Lesen-Preset mit Pixelfaktor 1; Schrift und
+                 Palette des Blatts bleiben Pixel.
+                 17. (Opus 5.5) **Tiefe Links** kommen als Fensterparameter (`openCase`,
+                 `openArchiveSearch`), nicht über die Adresse der Seite; das Prüfskript nutzt
+                 denselben Weg.
+                 18. (Opus 5.5) **`timeScale`** am Controller: Das Prüfskript hält die Zeit an,
+                 um das Bild „Blättern mitten in der Bewegung" sicher zu treffen.
+                 19. (Opus 5.5) **Fremde Konsolenmeldungen**, die das Prüfskript übergeht: „GPU
+                 stall due to ReadPixels" (nur der Software-Renderer der Bauumgebung) und die
+                 Warnung „THREE.Clock … deprecated", die react-three-fiber 9.8 selbst auslöst.
+                 Eigene Fehler und Warnungen zählen weiter.
+                 20. (Opus 5.5) **Tastatur:** Der Tastenhörer hängt am Fenster, sobald die
+                 Szene steht, und der Fokus kehrt ins Fenster zurück, wenn ein fokussierter
+                 Listeneintrag mit seiner Ebene verschwindet (vorher gingen Pfeiltasten nach
+                 dem Öffnen eines Ordners verloren). Diese beiden Korrekturen hat noch Fable 5.2
+                 gemacht, geprüft hat sie Opus 5.5.
+                 21. (Opus 5.5) **Higgsfield:** keine Erzeugung. 12.1 sagt, für die 3D-Looks
+                 entstehen alle Texturen im Code, und die prozeduralen Stahl-, Papier- und
+                 Pappe-Texturen tragen in allen drei Themes. Die Prioritäten aus Abschnitt 8
+                 werden in Etappe 7 beim Leistungs- und Look-Durchgang noch einmal abgewogen.
+Geprüft:         (Opus 5.5) `npm run typecheck`, `lint`, `format:check`, `test` (22 Tests, davon 8
+                 zum Archiv). `npm run check:archive` in allen drei Themes: sieben Zustände aus
+                 10.8 als Bilder, Tooltip, Stempel, Blättern, Lesen-Preset, Lesemodus mit Seite 5,
+                 PDF-Export „nicht verfügbar", Escape bis zur Übersicht, Suche `88492` mit
+                 Leuchten und Enter, Suche ohne Treffer, PIN für PERSONEN und LOCKDOWN, alle 37
+                 Ordner erreichbar, Replay-Knopf öffnet nach dem Fortschritt das Replay. Draw Calls
+                 bei Hoch höchstens 70 (Realistisch), 54 (Aquarell), 31 (Pixel), Budget 120.
+                 Nur im ersten Theme: alle Seiten der Hauptakten umgeblättert (auch PIN-Akten),
+                 30 schnelle Öffnen-Schließen-Durchgänge (Texturen 38 → 36, Geometrien 36 → 36,
+                 Heap 41,5 → 38,8 MB), `?quality=aus` zeigt die 2D-Liste ohne Leinwand,
+                 `niedrig` und `mittel` blättern, minimiert zeichnet die Szene kein Bild,
+                 Themewechsel bei offenem Ordner behält Zustand und Akte.
+                 `VAULT_BASE_PATH=/vault npm run build` ohne Fehler; den Export unter `/vault/`
+                 ausgeliefert und das Archiv bis zum offenen Ordner bedient: keine fehlgeschlagene
+                 Anfrage, keine Konsolenmeldung, `window.__archive` und `window.__gfx` fehlen im
+                 Build wie vorgesehen. `check:styleguide`, `check:os`, `check:p0` und `check:p1`
+                 grün (zehn Fenster beim Ziehen: Realistisch 17,0 ms, Pixel 16,9 ms, Aquarell
+                 26,3 ms; Karte 16,7 ms in allen Themes). Dafür angepasst (Opus 5.5): P0 und P1
+                 warteten noch auf den Archiv-Platzhalter aus Etappe 3 und warten jetzt, bis das
+                 echte Archiv die Akte zeigt (`scripts/lib/console.mjs`, `waitForArchiveCase`);
+                 die Liste fremder Konsolenmeldungen aus Entscheidung 19 gilt in allen
+                 Prüfskripten. Suche nach deutschem Klartext in JSX außerhalb von `i18n/`: kein
+                 Treffer. Alle 21 Archivbilder und die drei Seitenbilder angesehen.
+Credits:         verbraucht 0, Rest 50
+Screenshots:     siehe docs/screenshots/INDEX.md
+Commit:          siehe `git log --grep "Etappe 5"`

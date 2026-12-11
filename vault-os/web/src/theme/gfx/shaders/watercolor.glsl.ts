@@ -1,10 +1,22 @@
 // The watercolor chain of PLAN 12.3 in one fragment shader: ink edges, wobble, posterize,
 // pigment, halftone, print offset and paper, in this order.
 //
-// Edges come from the depth buffer alone. On a flat surface 1/z is linear across the
-// screen, so its second difference is zero; it jumps at silhouettes (depth edges) and at
-// creases (normal edges). That finds the same lines as a Sobel on depth and normals and
-// needs no second render of the scene with a normal material.
+// Edges come from the depth buffer alone. Perspective depth is affine in 1/z, and on a
+// flat surface 1/z is linear across the screen, so the second difference of the depth is
+// zero; it jumps at silhouettes (depth edges) and at creases (normal edges). That finds
+// the same lines as a Sobel on depth and normals and needs no second render of the scene
+// with a normal material.
+//
+// (Opus 5.5) A fixed scale on the second difference failed twice: at grazing angles (desk
+// top, floor, a page seen edge-on while it turns) the rounding of the depth buffer and the
+// small facets of a curved sheet read as edges and inked whole surfaces. Now each direction
+// gives two measures, and the larger one counts:
+// - crease: the change of the surface angle between the left and the right neighbour, from
+//   the slopes in units of a surface turned 45 degrees away (atan of the slope is the angle);
+//   a few degrees between facets stay below the threshold, a box corner does not;
+// - jump: one neighbour lies much further away than the other (silhouette), measured as the
+//   ratio of the steeper to the flatter slope.
+// A floor (uDepthNoise) swallows the rounding on surfaces far away.
 export const watercolorFragment = /* glsl */ `
 uniform sampler2D uNoise;
 uniform float uStep;        // floor(time * 12): the seed of everything that moves
@@ -27,20 +39,37 @@ uniform float uHalftoneOn;
 uniform vec2 uOffsetShift;
 uniform float uOffsetOpacity;
 uniform float uPaper;
+uniform float uDepthNoise; // rounding of the depth buffer that is not an edge
 
-float invZ(vec2 uv) {
-  return 1.0 / max(1e-4, -getViewZ(readDepth(uv)));
+// Edge measure along one direction (see above), comparable with uEdgeThreshold.
+float bendAlong(vec2 uv, vec2 offset, float c, float slope) {
+  float a = readDepth(uv - offset);
+  float b = readDepth(uv + offset);
+  if (abs(a + b - 2.0 * c) < uDepthNoise) return 0.0;
+  float left = (c - a) / slope;
+  float right = (b - c) / slope;
+  float crease = abs(atan(right) - atan(left));
+  float steep = max(abs(left), abs(right));
+  float gentle = max(min(abs(left), abs(right)), 1.0);
+  float jump = (steep / gentle - 1.0) * 0.25;
+  return max(crease, jump);
 }
 
 // Strength of an edge at uv, 0..1.
 float edgeAt(vec2 uv, float width) {
-  vec2 d = texelSize * width;
-  float c = invZ(uv);
-  float lx = abs(invZ(uv - vec2(d.x, 0.0)) + invZ(uv + vec2(d.x, 0.0)) - 2.0 * c);
-  float ly = abs(invZ(uv - vec2(0.0, d.y)) + invZ(uv + vec2(0.0, d.y)) - 2.0 * c);
-  float l1 = abs(invZ(uv - d) + invZ(uv + d) - 2.0 * c);
-  float l2 = abs(invZ(uv + vec2(-d.x, d.y)) + invZ(uv + vec2(d.x, -d.y)) - 2.0 * c);
-  float bend = max(max(lx, ly), max(l1, l2) * 0.5) / (c * uAngle * width);
+  // (Opus 5.5) Sample whole pixels: the depth texture has no filtering, so a step of 1.5 px
+  // became 1 px on one side and 2 px on the other, the two slopes differed by half and the
+  // pattern of that rounding (moved by the wobble) showed up as ink blots.
+  float stepPx = max(1.0, floor(width + 0.5));
+  uv = (floor(uv * resolution) + 0.5) * texelSize;
+  vec2 d = texelSize * stepPx;
+  float c = readDepth(uv);
+  // Depth change per step of a surface turned 45 degrees away from the view:
+  // d(depth) = d(1/z) * near * far / (far - near), d(1/z) = (1/z) * angle * step.
+  float invZ = (cameraFar - (cameraFar - cameraNear) * c) / (cameraNear * cameraFar);
+  float slope = max(1e-7, invZ * uAngle * stepPx * cameraNear * cameraFar / (cameraFar - cameraNear));
+  float bend = max(bendAlong(uv, vec2(d.x, 0.0), c, slope), bendAlong(uv, vec2(0.0, d.y), c, slope));
+  bend = max(bend, 0.7 * max(bendAlong(uv, d, c, slope), bendAlong(uv, vec2(-d.x, d.y), c, slope)));
   return smoothstep(uEdgeThreshold, uEdgeThreshold * 2.5, bend);
 }
 
@@ -50,18 +79,23 @@ float luma(vec3 c) {
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   // 2 wobble: the whole picture shifts by a little noise that changes 12 times a second.
+  // (Opus 5.5) One noise texel spans about 40 px, so lines sway instead of fraying: at
+  // 3 px per texel the shift scrambled thin print like the folder tabs.
   vec2 seed = vec2(uStep * 0.37, uStep * 0.61);
-  vec2 wobble = (texture2D(uNoise, uv * vec2(aspect, 1.0) * 1.7 + seed).rg - 0.5) * 2.0;
+  vec2 wobble = (texture2D(uNoise, uv * vec2(aspect, 1.0) * 0.15 + seed).rg - 0.5) * 2.0;
   vec2 p = uv + wobble * uWobble * uPixel * texelSize;
 
   vec3 color = clamp(texture2D(inputBuffer, p).rgb, 0.0, 1.0);
 
-  // 3 posterize in display space, with a soft step between the levels.
+  // 3 posterize in display space, with a soft step between the levels. (Opus 5.5) Only the
+  // brightness is rounded, the hue stays: rounding each channel on its own turned the soft
+  // light on the wall into pink, yellow and lilac patches.
   vec3 display = pow(color, vec3(1.0 / 2.2));
-  vec3 scaled = display * (uLevels - 1.0);
-  vec3 lower = floor(scaled);
-  vec3 t = smoothstep(0.5 - uSoftness, 0.5 + uSoftness, scaled - lower);
-  display = (lower + t) / (uLevels - 1.0);
+  float value = max(max(display.r, display.g), display.b);
+  float scaled = value * (uLevels - 1.0);
+  float lower = floor(scaled);
+  float t = smoothstep(0.5 - uSoftness, 0.5 + uSoftness, scaled - lower);
+  display *= ((lower + t) / (uLevels - 1.0)) / max(value, 1e-3);
 
   // 1 edges (drawn after the colour steps, so the lines stay crisp).
   float width = uEdgeWidth * uPixel;

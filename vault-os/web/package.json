@@ -22,7 +22,9 @@
     "format": "prettier --write src scripts",
     "format:check": "prettier --check src scripts",
     "check:p0": "node scripts/check-p0.mjs",
-    "check:p1": "node scripts/check-p1.mjs"
+    "check:p1": "node scripts/check-p1.mjs",
+    "check:archive": "node scripts/check-archive.mjs",
+    "shoot:pages": "node scripts/shoot-pages.mjs"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

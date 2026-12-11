@@ -80,10 +80,13 @@ export const GFX_PROFILES: Record<ThemeName, GfxProfile> = {
     background: '#e9dfcb',
     environment: 0,
     shadows: true,
-    ambient: { color: '#c9bff2', ground: '#b7a7e8', intensity: 1.6 },
+    // (Opus 5.5) Less light than before: at 1.6 and 30 the toon bands clipped to white and
+    // the grey of thin label print went with them.
+    ambient: { color: '#c9bff2', ground: '#b7a7e8', intensity: 1.1 },
     area: { color: '#ffffff', intensity: 0 },
-    key: { color: '#fff3d0', intensity: 30 },
-    lamp: { color: '#f7de87', intensity: 1.5 },
+    key: { color: '#fff3d0', intensity: 20 },
+    // (Opus 5.5) 1.5 washed the pages under the lamp out to white (acceptance C3).
+    lamp: { color: '#f7de87', intensity: 0.25 },
     pointLights: false,
     neonFlicker: false,
     onTwos: true,

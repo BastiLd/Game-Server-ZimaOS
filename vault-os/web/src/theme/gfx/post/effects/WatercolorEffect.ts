@@ -60,6 +60,7 @@ export class WatercolorEffect extends Effect {
         ['uOffsetShift', new Uniform(new Vector2(c.offsetShift[0], c.offsetShift[1]))],
         ['uOffsetOpacity', new Uniform(offset ? c.offsetOpacity : 0)],
         ['uPaper', new Uniform(pigment ? c.paper : 0)],
+        ['uDepthNoise', new Uniform(c.depthNoise)],
       ]),
     });
     this.wobbleOn = wobble;

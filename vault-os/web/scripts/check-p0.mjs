@@ -6,6 +6,7 @@
 // Needs a running dev server on http://localhost:3000 (or --base).
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { counts, waitForArchiveCase } from './lib/console.mjs';
 import { measureContrast, measureFonts, MIN_FONT } from './lib/a11y.mjs';
 
 const base = process.argv.includes('--base')
@@ -71,7 +72,7 @@ for (const theme of THEMES) {
     if (!condition) fail(message);
   };
   page.on('console', (msg) => {
-    if (msg.type() === 'error' || msg.type() === 'warning') fail(`console.${msg.type()}: ${msg.text()}`);
+    if (counts(msg)) fail(`console.${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (err) => fail(`page error: ${err.message}`));
   let checked = 0;
@@ -258,7 +259,7 @@ for (const theme of THEMES) {
   await page.waitForSelector('[data-event-file="99402"]');
   await page.click(`${panel} [data-event-case="true"]`);
   await enterPin();
-  await page.waitForSelector('[data-window="archive"] [data-params="true"]');
+  await waitForArchiveCase(page, '2026-LOG-0412');
   await has('[data-window="archive"]', ['2026-LOG-0412'], 'archive entry from the event file');
   await closeWindow('archive');
 
@@ -591,7 +592,7 @@ for (const theme of THEMES) {
   // a time stamp opens the case file
   await page.locator(`${log} button`, { hasText: '[00:33:39]' }).click();
   await enterPin();
-  await page.waitForSelector('[data-window="archive"] [data-params="true"]');
+  await waitForArchiveCase(page, '2026-LOG-0412');
   await has('[data-window="archive"]', ['2026-LOG-0412'], 'archive entry from the chat');
 
   // ---- 9. forced states ------------------------------------------------------------------------------------

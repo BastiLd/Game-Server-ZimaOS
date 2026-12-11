@@ -84,6 +84,12 @@ export function folderGeometry(drawer: DrawerId, cell: number, tabX: number): Bu
   ]);
 }
 
+/** Folder tabs cycle left, middle, right. */
+const tabXOf = (index: number): number => ((index % 3) - 1) * 0.075;
+
+/** The label plate on a drawer front (aspect 4:1 like its cell in the atlas). */
+const PLATE = { w: 0.272, h: 0.068, y: 0.07 } as const;
+
 function dividerGeometry(index: number, tabX: number): BufferGeometry {
   const { w, h, tabW, tabH } = DIVIDER;
   return merge([
@@ -122,10 +128,10 @@ function drawerGeometry(): BufferGeometry {
     box([0.17, 0.04, 0.003], [0, -0.065, frontT + 0.0012], { color: dark }),
     box([0.17, 0.009, 0.014], [0, -0.043, frontT + 0.007], { color: trim, radius: 0.003 }),
     // Label holder: a frame around the plate.
-    box([0.2, 0.008, 0.006], [0, 0.092, frontT + 0.003], { color: trim }),
-    box([0.2, 0.008, 0.006], [0, 0.036, frontT + 0.003], { color: trim }),
-    box([0.008, 0.064, 0.006], [-0.1, 0.064, frontT + 0.003], { color: trim }),
-    box([0.008, 0.064, 0.006], [0.1, 0.064, frontT + 0.003], { color: trim }),
+    box([PLATE.w + 0.016, 0.008, 0.006], [0, PLATE.y + PLATE.h / 2 + 0.004, frontT + 0.003], { color: trim }),
+    box([PLATE.w + 0.016, 0.008, 0.006], [0, PLATE.y - PLATE.h / 2 - 0.004, frontT + 0.003], { color: trim }),
+    box([0.008, PLATE.h + 0.016, 0.006], [-PLATE.w / 2 - 0.004, PLATE.y, frontT + 0.003], { color: trim }),
+    box([0.008, PLATE.h + 0.016, 0.006], [PLATE.w / 2 + 0.004, PLATE.y, frontT + 0.003], { color: trim }),
     // Lock.
     cylinder(0.013, 0.013, 0.006, [0.27, 0.11, frontT + 0.003], {
       color: trim,
@@ -176,9 +182,9 @@ export class CabinetRig {
     this.drawerGeometry = this.keep(drawerGeometry());
     const hitGeometry = this.keep(new BoxGeometry(DRAWER.frontW + 0.03, DRAWER.frontH + 0.016, 0.07));
     const plateGeometries = DRAWER_ORDER.map((_, index) =>
-      this.keep(atlasPlane(0.192, 0.048, ATLAS.drawer(index))),
+      this.keep(atlasPlane(PLATE.w, PLATE.h, ATLAS.drawer(index))),
     );
-    const glowGeometry = this.keep(new PlaneGeometry(0.2, 0.056));
+    const glowGeometry = this.keep(new PlaneGeometry(PLATE.w + 0.01, PLATE.h + 0.01));
     const folderHit = this.keep(new BoxGeometry(FOLDER.w + 0.01, 0.1, 0.03));
     const glowBox = this.keep(new BoxGeometry(FOLDER.w + 0.012, FOLDER.h + 0.012, FOLDER.t + 0.012));
 
@@ -189,9 +195,9 @@ export class CabinetRig {
       body.castShadow = true;
       body.receiveShadow = true;
       const label = new Mesh(plateGeometries[index]);
-      label.position.set(0, 0.064, DRAWER.frontT + 0.0035);
+      label.position.set(0, PLATE.y, DRAWER.frontT + 0.0035);
       const labelGlow = new Mesh(glowGeometry);
-      labelGlow.position.set(0, 0.064, DRAWER.frontT + 0.0045);
+      labelGlow.position.set(0, PLATE.y, DRAWER.frontT + 0.0045);
       labelGlow.visible = false;
       const hit = new Mesh(hitGeometry);
       hit.position.set(0, 0, 0.02);
@@ -225,9 +231,10 @@ export class CabinetRig {
         const z = -0.045 - slot * step;
         const y = DRAWER.floorY + 0.004;
         if ('divider' in entry) {
-          const mesh = new Mesh(
-            this.keep(dividerGeometry(entry.divider, entry.divider === 0 ? -0.05 : 0.05)),
-          );
+          // The divider stands just before the first folder of its group: its tab goes to
+          // the side where that folder's tab is not, so it does not cover it.
+          const nextTabX = tabXOf(folders.length);
+          const mesh = new Mesh(this.keep(dividerGeometry(entry.divider, nextTabX < 0 ? 0.065 : -0.065)));
           mesh.position.set(x, y, z);
           mesh.castShadow = true;
           folderGroup.add(mesh);
@@ -235,7 +242,7 @@ export class CabinetRig {
           return;
         }
         const cell = files.indexOf(entry.file);
-        const tabX = ((folders.length % 3) - 1) * 0.075;
+        const tabX = tabXOf(folders.length);
         const mesh = new Mesh(this.keep(folderGeometry(id, cell, tabX)));
         mesh.position.set(x, y, z);
         mesh.castShadow = true;

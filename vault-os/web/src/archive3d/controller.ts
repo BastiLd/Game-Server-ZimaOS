@@ -161,9 +161,15 @@ export class ArchiveController {
 
   // ---- frame ---------------------------------------------------------------------------------
 
+  /**
+   * (Opus 5.5) Speed of all animations. The checks set it to 0 for a picture in the middle
+   * of a movement, which a software renderer would otherwise only hit by chance.
+   */
+  timeScale = 1;
+
   /** Advances the animations by `ms` and writes them into the scene. True: draw again. */
   frame(ms: number): boolean {
-    const moving = this.tl.step(Math.min(ms, 100));
+    const moving = this.tl.step(Math.min(ms, 100) * this.timeScale);
     if (this.ui.highlight) this.pulse = (this.pulse + ms / TIMING.highlightPulse) % 1;
     this.apply();
     return moving || Boolean(this.ui.highlight && !this.reduced) || Boolean(this.drag);

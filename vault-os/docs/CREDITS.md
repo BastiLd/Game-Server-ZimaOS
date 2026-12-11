@@ -15,6 +15,11 @@ mindestens 20 bleiben Reserve.
 Kontostand bei der Abfrage am 10.12.2026: 230,89 Credits. Maßgeblich ist das
 Budget von 50, nicht der Kontostand. Erzeugt wurde noch nichts.
 
+(Opus 5.5) Etappe 5 (3D-Archiv) hat keine Credits gebraucht: Stahl, Holz, Papier,
+Pappe, Wand und Unterlage zeichnet `web/src/theme/gfx/textures.ts` im Code, die
+Beschriftungen `web/src/archive3d/labels.ts`. Begründung im BUILD-LOG, Etappe 5,
+Entscheidung 21.
+
 ## Schriften
 
 Alle Schriften stehen unter der SIL Open Font License 1.1 (Special Elite:

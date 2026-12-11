@@ -5,6 +5,7 @@
 // Needs a running dev server on http://localhost:3000 (or --base).
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { counts } from './lib/console.mjs';
 import { measureContrast, measureFonts, MIN_FONT } from './lib/a11y.mjs';
 
 const base = process.argv.includes('--base')
@@ -39,7 +40,7 @@ for (const theme of THEMES) {
     if (!condition) fail(message);
   };
   page.on('console', (msg) => {
-    if (msg.type() === 'error' || msg.type() === 'warning') fail(`console.${msg.type()}: ${msg.text()}`);
+    if (counts(msg)) fail(`console.${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (err) => fail(`page error: ${err.message}`));
   const a11y = async (where) => {

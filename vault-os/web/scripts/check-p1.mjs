@@ -6,6 +6,7 @@
 // Needs a running dev server on http://localhost:3000 (or --base).
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { counts, waitForArchiveCase } from './lib/console.mjs';
 import { measureContrast, measureFonts, MIN_FONT } from './lib/a11y.mjs';
 
 const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
@@ -68,7 +69,7 @@ for (const theme of THEMES) {
     if (!condition) fail(message);
   };
   page.on('console', (msg) => {
-    if (msg.type() === 'error' || msg.type() === 'warning') fail(`console.${msg.type()}: ${msg.text()}`);
+    if (counts(msg)) fail(`console.${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (err) => fail(`page error: ${err.message}`));
   let checked = 0;
@@ -662,7 +663,7 @@ for (const theme of THEMES) {
       // "Akte öffnen" leads into the archive.
       await page.locator(`${win} [data-alarm-case="2026-ITM-88492"]`).first().click();
       await enterPin();
-      await page.waitForSelector('[data-window="archive"] [data-params="true"]');
+      await waitForArchiveCase(page, '2026-ITM-88492');
     });
 
   // ---- 9. FORUM ------------------------------------------------------------------------------------------
@@ -754,7 +755,7 @@ for (const theme of THEMES) {
       await page.keyboard.press('Enter');
       await page.click(`${win} [data-forum-case="true"]`);
       await enterPin();
-      await page.waitForSelector('[data-window="archive"] [data-params="true"]');
+      await waitForArchiveCase(page, null);
       await page.evaluate(() => {
         const os = window.__vault.os.getState();
         os.closeWindow(os.windows.find((w) => w.appId === 'archive').id);
