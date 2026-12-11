@@ -13,7 +13,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 3 | Daten und P0-Fenster in 2D | Abschnitt 5, MockProvider, 9.9 bis 9.12 | fertig |
 | 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | fertig |
 | 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | fertig |
-| 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | offen |
+| 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | in Arbeit (Opus 5.5) |
 | 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | offen |
 | 8 | Plugin-Skelett und Doku | Abschnitt 13 | offen |
 | 9 | P2, Querschnitt, Abnahme | 9.23, 9.24, Abschnitt 15, README | offen |
@@ -602,3 +602,26 @@ Geprüft:         (Opus 5.5) `npm run typecheck`, `lint`, `format:check`, `test`
 Credits:         verbraucht 0, Rest 50
 Screenshots:     siehe docs/screenshots/INDEX.md
 Commit:          siehe `git log --grep "Etappe 5"`
+
+## Etappe 6: 3D-Replay
+Status:          in Arbeit                       Datum: 2026-12-11
+Gebaut von:      Opus 5.5 (ganze Etappe)
+Plan:            (Opus 5.5) Reihenfolge der Teilschritte (bei Neustart beim ersten offenen
+                 weitermachen):
+                 A. Daten: `getReplay(caseId)` im Provider (Fenster, Wegpunkte aus 5 und 11.5,
+                    Ereignisse, Regie, Chat), Zeit `t` in ms seit 00:00 des Falltags.
+                 B. Welt `replay3d/world/`: `generate.ts` (Voxel 68 × 68 × 88 aus Seed 88492),
+                    `mesh.ts` (16er-Chunks, AO, Blocklicht, Himmelslicht), `atlas.ts`, `sky.ts`,
+                    Hohlraumkanten für den Röntgenblick.
+                 C. Figuren und Item `replay3d/players/`: Skins je Theme, ein SkinnedMesh je
+                    Figur (sechs Knochen), prozedurale Gangarten, Schaufel als extrudierte Grafik.
+                 D. Choreografie `replay3d/choreo/`: `paths.ts`, `generate.ts` (250-ms-Samples),
+                    Zustände von Item, Tür, Lampe, Signalen, Regie und Zeugenradar, Vitest.
+                 E. Kameras `replay3d/cameras/`: POV, Bodycam (Post-Effekt), Drohne, Frei, Marker,
+                    Auto-Regie, Röntgenblick.
+                 F. Fenster: Werkzeugleiste, Zeitleiste, Transport, Seitenpanel, Ebenen, HUDs,
+                    Tasten, Töne, `window.__replay`.
+                 G. Effekte (Partikel, Käfig, Schallwelle, Etiketten), Zustände, 2D-Fallback,
+                    Kontextverlust, reduzierte Bewegung.
+                 H. Prüfskript `check:replay` (24 Bilder, Assertions, 100 Sprünge, 20 Zyklen,
+                    Budget), Stufen Hoch, Mittel, Niedrig.

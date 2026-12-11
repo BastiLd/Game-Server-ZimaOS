@@ -791,3 +791,115 @@ export interface ArchiveFile {
   hasReplay: boolean;
   pages: PageSpec[];
 }
+
+// ---------------------------------------------------------------------------------------
+// REPLAY.exe (PLAN 11). (Opus 5.5) Times inside a replay count in milliseconds since
+// 07.12.2026 00:00:00.000 (00:33:40.412 is 2020412); everywhere else times are epoch ms.
+
+export type ReplayRole = 'owner' | 'suspect' | 'accomplice' | 'listener' | 'admin';
+
+/** What a figure does at a waypoint besides standing there (PLAN 11.5, extra waypoints). */
+export type ReplayActionKind = 'open' | 'swing' | 'lever' | 'throw' | 'pickup' | 'build' | 'teleport';
+
+export interface ReplayWaypoint {
+  /** Replay time. */
+  t: number;
+  /** Null: the figure leaves the scene here (teleport). */
+  position: Vec3 | null;
+  behaviour: string;
+  /** Fixed view at the waypoint (Minecraft yaw: 0 south, 90 west, 180 north). */
+  look?: { yaw: number; pitch: number };
+  /** Looks at a place or at another figure (by name). */
+  lookAt?: Vec3 | string;
+  action?: ReplayActionKind;
+}
+
+export interface ReplayFigure {
+  name: string;
+  uuid: Uuid;
+  role: ReplayRole;
+  skin: SkinSpec;
+  /** False for ADMIN_01: vanished and outside the section, only radar and ghost marker. */
+  inScene: boolean;
+  waypoints: ReplayWaypoint[];
+}
+
+export type ReplayEventKind =
+  | 'take'
+  | 'mine'
+  | 'tripwire'
+  | 'lamp'
+  | 'lever'
+  | 'door'
+  | 'drop'
+  | 'pickup'
+  | 'pin'
+  | 'code'
+  | 'lockdown'
+  | 'server'
+  | 'teleport'
+  | 'destroy'
+  | 'chat'
+  | 'voice';
+
+export type ReplayFilter = 'item' | 'trap' | 'lockdown' | 'chat';
+
+export interface ReplayEvent {
+  id: string;
+  t: number;
+  kind: ReplayEventKind;
+  filter: ReplayFilter;
+  actor: string | null;
+  position: Vec3 | null;
+  /** Chat text; empty for every other kind (the window builds the text from i18n). */
+  text: string;
+  /** Slows the auto slow motion down (PLAN 11.7). */
+  key: boolean;
+  /** Voice lines: speaking time and the people in range. */
+  durationMs?: number;
+  listeners?: string[];
+}
+
+export type ReplayCameraName = 'pov' | 'bodycam' | 'drone' | 'free' | 'marker';
+
+/** One row of the column "Regie ab hier" (PLAN 11.5). */
+export interface DirectorCue {
+  t: number;
+  camera: ReplayCameraName;
+  /** Figure name, 'item' or 'chest'. */
+  target?: string;
+  distance?: number;
+  /** Fixed stand point of the free camera. */
+  pose?: { position: Vec3; lookAt: Vec3; fov: number };
+  xray?: boolean;
+  orbit?: { center: Vec3; radius: number; height: number; degPerSecond: number };
+}
+
+/** Where the shovel is (PLAN 11.5, "Item-Verlauf"). */
+export type ReplayItemState = 'chest' | 'held' | 'entity' | 'thrown' | 'destroyed';
+export interface ReplayItemPhase {
+  from: number;
+  state: ReplayItemState;
+  holder: string | null;
+  slot: string | null;
+}
+
+export interface ReplayData {
+  caseId: string;
+  /** Window of the case file (PLAN 11.1), already cut to the data. */
+  from: number;
+  to: number;
+  /** Positions exist only here: 00:30:00.000 to 00:38:45.000. */
+  dataFrom: number;
+  dataTo: number;
+  seed: number;
+  sampleIntervalMs: number;
+  voiceRange: number;
+  radar: { radius: number; heightWindow: number; includeStaff: boolean; markVanished: boolean };
+  figures: ReplayFigure[];
+  events: ReplayEvent[];
+  director: DirectorCue[];
+  item: { dna: string; entityId: number; label: string; phases: ReplayItemPhase[] };
+  /** The two fixed witness snapshots of PLAN 5 with their reference points. */
+  radarFixed: { id: 'take' | 'drop'; t: number; position: Vec3; rows: Witness[] }[];
+}

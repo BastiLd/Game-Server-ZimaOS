@@ -5,6 +5,7 @@ import { distance } from '../format';
 import { presenceDay, queryPresence } from '../presence';
 import type { DataProvider } from '../provider';
 import type {
+  ReplayData,
   Alarm,
   ArchiveFile,
   AuditEntry,
@@ -67,6 +68,7 @@ import { ALARMS } from './alarms';
 import { AUDIT_ROWS, inspectBlock } from './audit';
 import { FORUM_DATA } from './forum';
 import { ARCHIVE_FILES, archiveFile } from './archive';
+import { buildReplay } from './replay';
 import { createRng } from './rng';
 
 export const LATENCY_MIN_MS = 150;
@@ -403,5 +405,9 @@ export class MockProvider implements DataProvider {
 
   getArchiveFile(id: string): Promise<ArchiveFile | null> {
     return this.reply(archiveFile(id) ?? null);
+  }
+
+  getReplay(caseId: string): Promise<ReplayData> {
+    return this.reply(buildReplay(caseId));
   }
 }

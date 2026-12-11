@@ -1,6 +1,7 @@
 // The one door to all data (PLAN 4). Windows only talk to a DataProvider; the prototype
 // ships the MockProvider, a later version adds an API provider with the same methods.
 import type {
+  ReplayData,
   Alarm,
   ArchiveFile,
   AuditEntry,
@@ -88,4 +89,7 @@ export interface DataProvider {
   listArchive(): Promise<ArchiveFile[]>;
   /** One folder with all pages. */
   getArchiveFile(id: string): Promise<ArchiveFile | null>;
+  // ---- stage 6: replay (PLAN 11) ----
+  /** Script of REPLAY.exe for a case: waypoints, events, director and fixed radar rows. */
+  getReplay(caseId: string): Promise<ReplayData>;
 }
