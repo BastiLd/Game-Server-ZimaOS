@@ -172,3 +172,4 @@ Die Archivbilder erzeugt `npm run check:archive` (Ausschnitt: das Fenster ARCHIV
 Die Replay-Bilder erzeugt `npm run check:replay` (Ausschnitt: das Fenster REPLAY.exe, Qualität Hoch).
 Die Bilder der Etappe 7 erzeugen `npm run check:gfx` (Grafik-Styleguide) und `npm run check:states` (Zustände, 2D-Ansichten und Kontextverlust der beiden 3D-Fenster).
 Stand Etappe 7 (Opus 5.5): jeder Screen steht in allen drei Themes, keine Zelle ist leer.
+Etappe 8 (Opus 5.5): keine neuen Screens. Plugin-Skelett und Doku prüft `npm run check:plugin`; die beiden Mermaid-Diagramme in `docs/DB-SCHEMA.md` und `docs/ARCHITEKTUR.md` wurden einmal mit Mermaid 12.4.1 gerendert und angesehen.

@@ -15,7 +15,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | fertig |
 | 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | fertig (Opus 5.5) |
 | 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | fertig (Opus 5.5) |
-| 8 | Plugin-Skelett und Doku | Abschnitt 13 | offen |
+| 8 | Plugin-Skelett und Doku | Abschnitt 13 | fertig (Opus 5.5) |
 | 9 | P2, Querschnitt, Abnahme | 9.23, 9.24, Abschnitt 15, README | offen |
 
 Verfeinerung gegenüber Abschnitt 14: keine Etappe gestrichen. Jede Etappe
@@ -831,3 +831,84 @@ Prüfung:         typecheck, lint (`--max-warnings 0`), `format:check`, build, 3
 Credits:         verbraucht 0, Rest 50
 Screenshots:     siehe docs/screenshots/INDEX.md (Zeilen „Etappe 7")
 Commit:          siehe `git log --grep "Etappe 7"`
+
+## Etappe 8: Plugin-Skelett und Doku
+Status:          fertig                          Datum: 2026-12-11
+Gebaut von:      Opus 5.5 (ganze Etappe, Commit `[Opus 5.5] Etappe 8 …`)
+Plan:            (Opus 5.5) A. Paper-Version und Java-Version von der Seite Project setup
+                 der Paper-Doku holen. B. Gradle-Dateien, `plugin.yml`, Wrapper. C. Alle Klassen
+                 aus 13.1 als Skelett (Javadoc deutsch, Rumpf wirft „Skelett, noch nicht
+                 umgesetzt"), Records mit den Feldern aus DB-SCHEMA. D. `docs/DB-SCHEMA.md` mit
+                 Mermaid-Diagramm und `db/V001__init.sql`. E. `docs/ARCHITEKTUR.md` mit 13
+                 Entscheidungen und fünf Zusatzteilen. F. `plugin/README.md`. G. Prüfung 13.7
+                 als Skript `check:plugin`, BUILD-LOG, Commit.
+
+Fertig:          **Plugin-Ordner** nach dem Baum aus 13.1: `settings.gradle.kts`, `build.gradle.kts`
+                 (Java, `compileOnly` auf `paper-api`, Repositories `mavenCentral()` und Paper,
+                 Toolchain liest `javaVersion`), `gradle.properties`, Gradle-Wrapper 9.9.4
+                 (`gradle wrapper`), `plugin.yml` wie in 13.2, 25 Klassen in den 13 Paketen.
+                 **Versionen** von docs.papermc.io, Seite Project setup (gelesen 11.12.2026):
+                 `paperVersion=26.3.build.+`, `javaVersion=25` („Java 25 and above“); Seite
+                 plugin.yml: `api-version: '26.3'` (gültig 1.13 bis 26.3).
+                 **Klassen**: Jede beginnt mit deutschem Javadoc (Zweck, Config-Schlüssel,
+                 Tabellen), 54 öffentliche Methoden als Signaturen, deren Rumpf
+                 `UnsupportedOperationException("Skelett, noch nicht umgesetzt")` wirft.
+                 `ItemDna`, `LogEntry`, `RadarQuery` sind Records mit den Feldern aus DB-SCHEMA.
+                 `VaultLogPlugin` ist die einzige Klasse mit Verhalten: `saveDefaultConfig()`,
+                 eine Logzeile, `/vaultlog` antwortet „Skelett, noch keine Funktion.“
+                 **Schema**: `docs/DB-SCHEMA.md` (Mermaid-erDiagram der sechs Kern-Tabellen,
+                 Regeln, Übersicht, jede Tabelle mit Spalten, Typ, Schlüssel und Bedeutung,
+                 Löschreihenfolge, Zuordnung aller 66 Schnittstellen aus `types.ts`) und
+                 `plugin/src/main/resources/db/V001__init.sql` mit denselben 23 Tabellen.
+                 **Architektur**: `docs/ARCHITEKTUR.md` mit Begriffen, den 13 Entscheidungen
+                 (Entscheidung, Warum, Folge, Config, Tabellen), Datenfluss als Mermaid-Skizze,
+                 Tabelle Fenster–Paket–Tabellen (23 Zeilen wie `apps/registry.ts`), Datenschutz
+                 (mit Hinweis „keine Rechtsberatung“), Reihenfolge der Umsetzung und Offen.
+                 **README**: `plugin/README.md`, neun Zeilen Einleitung (was das Skelett ist, was
+                 fehlt, wo es weitergeht), dann Bauen, Testserver, Paketübersicht.
+                 **Prüfskript** `npm run check:plugin` (statisch, ohne Dev-Server): alle Punkte
+                 aus 13.7 plus Gleichheit von DB-SCHEMA.md und SQL, Indexregel und Fenster-Tabelle.
+Offen:           **Gradle-Build nicht gelaufen.** `repo.papermc.io` (und docs.papermc.io) sind von
+                 dieser Umgebung aus gesperrt (HTTP 403 vom Proxy), `paper-api` lässt sich nicht
+                 laden; außerdem ist nur JDK 21 installiert, die Toolchain verlangt 25. Ersatz:
+                 alle Klassen mit `javac --release 21 -Xlint:all -Werror` gegen minimale Stubs der
+                 sieben genutzten API-Typen kompiliert (fehlerfrei), Javadoc mit
+                 `-Xdoclint:all` ohne Befund außer „default constructor“. Die Stubs liegen nicht
+                 im Repository. `./gradlew help` läuft durch (Build-Skript wertet aus).
+Entscheidungen:  1. (Opus 5.5) **Versionen über die Websuche**: Der Container erreicht
+                 docs.papermc.io nicht. Die Seiten Project setup und plugin.yml wurden über das
+                 Web-Werkzeug gelesen, die Werte sind von dort übernommen, nicht geraten.
+                 2. **Gradle 9.9.4 im Wrapper** statt des installierten 8.14.3: Toolchains für
+                 Java 25 gibt es erst ab Gradle 9.1; 9.9.4 ist die aktuelle Version
+                 (services.gradle.org). Kein Toolchain-Resolver (foojay), weil 13.2 keine weiteren
+                 Plugins will; das README nennt JDK 25 als Voraussetzung. `run-paper` ist
+                 weggelassen (optional, hier nicht prüfbar).
+                 3. **`/vaultlog` ohne eigenen Executor**: Paper leitet Befehle aus der
+                 `plugin.yml` an `JavaPlugin.onCommand` weiter. So bleibt `VaultLogPlugin` die
+                 einzige Klasse mit Verhalten, `VaultLogCommand` ist nur das Gerüst der
+                 Unterbefehle. Antwort als Adventure-`Component`.
+                 4. **Javadoc auf Deutsch** (13.3) geht der Regel „Kommentare auf Englisch“ aus
+                 Abschnitt 3 vor, weil 13.3 genauer ist. Gradle-Dateien und SQL sind englisch
+                 kommentiert.
+                 5. **Drei Tabellen ergänzt**: `player_notes` (Verwarnungen, `DossierNote`),
+                 `places` (Schlüsselorte, `Place`), `alarms` (`Alarm`). Ohne sie hätten SPIELER,
+                 KARTE und ALARME Daten ohne Tabelle. Zusätzliche Spalten, wo `types.ts` sie
+                 braucht (zum Beispiel `items.durability_*`, `item_events.slot_from/slot_to`,
+                 `lockdowns.combat_*`, `cases.event_at`, `item_batches.parent_batch_id`).
+                 6. **Neutrales Schema geprüft**: `V001__init.sql` lädt in SQLite mit
+                 Fremdschlüsselprüfung ohne Verstoß und, mit den drei Typ-Ersetzungen aus
+                 DB-SCHEMA.md, in einem lokalen PostgreSQL 16 (alle 23 Tabellen). Die Tabellen
+                 stehen in einer Reihenfolge ohne Vorwärtsverweise, weil PostgreSQL das verlangt.
+                 7. **Empfehlungen 9, 10, 12, 13 übernommen**, Begründung je Eintrag in
+                 ARCHITEKTUR.md.
+                 8. **README**: 13.7 verlangt zehn Zeilen, 13.1 zusätzlich Bauen, Testserver und
+                 Paketübersicht. Die Einleitung hat neun Zeilen, die drei Abschnitte folgen kurz.
+                 9. **Mermaid**: beide Diagramme mit Mermaid 12.4.1 in Chrome gerendert und
+                 angesehen; Mermaid ist dafür nur kurz in `/tmp` installiert, keine Abhängigkeit.
+Prüfung:         `check:plugin` grün (22 Punkte, Gegenprobe: eingefügtes `runTask`, ein Rumpf
+                 ohne `throw` und eine geänderte Zahl in `config.yml` schlagen an), typecheck,
+                 lint (`--max-warnings 0`), `format:check`, 39 Vitest-Tests, build. Keine neuen
+                 Screens, die Web-App ist bis auf das npm-Skript unverändert.
+Credits:         verbraucht 0, Rest 50
+Screenshots:     keine neuen (siehe docs/screenshots/INDEX.md, Zeile „Etappe 8")
+Commit:          siehe `git log --grep "Etappe 8"`

@@ -20,6 +20,10 @@ Pappe, Wand und Unterlage zeichnet `web/src/theme/gfx/textures.ts` im Code, die
 Beschriftungen `web/src/archive3d/labels.ts`. Begründung im BUILD-LOG, Etappe 5,
 Entscheidung 21.
 
+(Opus 5.5) Etappen 6 bis 8 haben ebenfalls keine Credits gebraucht: Replay-Welt,
+Skins und Sounds entstehen im Code, Etappe 8 ist nur Plugin-Skelett und Text. Stand
+nach Etappe 8: verbraucht 0, Rest 50.
+
 ## Schriften
 
 Alle Schriften stehen unter der SIL Open Font License 1.1 (Special Elite:

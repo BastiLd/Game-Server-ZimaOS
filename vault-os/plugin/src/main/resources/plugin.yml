@@ -1,0 +1,19 @@
+name: VaultLog
+version: 0.1.0
+main: net.eichenhain.vaultlog.VaultLogPlugin
+api-version: '26.3'
+description: Protokolliert Items, Zeugen und Fälle auf dem Server EICHENHAIN (Skelett).
+author: EICHENHAIN
+commands:
+  vaultlog:
+    description: VaultLog-Hauptbefehl
+    usage: /vaultlog
+    aliases: [vl]
+    permission: vaultlog.use
+permissions:
+  vaultlog.use:      {description: Grundbefehl, default: op}
+  vaultlog.radar:    {description: Zeugenradar ansehen, default: op}
+  vaultlog.replay:   {description: Replays ansehen, default: op}
+  vaultlog.lockdown: {description: Lockdown auslösen, default: op}
+  vaultlog.vanish:   {description: Unsichtbar schalten, default: op}
+  vaultlog.admin:    {description: Alles inklusive Einstellungen, default: op}

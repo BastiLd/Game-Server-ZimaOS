@@ -29,7 +29,8 @@
     "shoot:pages": "node scripts/shoot-pages.mjs",
     "check:gfx": "node scripts/check-gfx.mjs",
     "sizes": "node scripts/sizes.mjs",
-    "check:states": "node scripts/check-states.mjs"
+    "check:states": "node scripts/check-states.mjs",
+    "check:plugin": "node scripts/check-plugin.mjs"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",
