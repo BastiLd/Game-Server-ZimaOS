@@ -72,6 +72,7 @@ export interface AppDef {
 
 const Placeholder = lazy(() => import('./Placeholder'));
 const Archive = lazy(() => import('./archive/Archive'));
+const Replay = lazy(() => import('./replay/Replay'));
 const Chat = lazy(() => import('./chat/Chat'));
 const Dna = lazy(() => import('./dna/Dna'));
 const Tracker = lazy(() => import('./tracker/Tracker'));
@@ -162,11 +163,13 @@ const ROWS: Row[] = [
     id: 'replay',
     icon: 'replay',
     defaultSize: { w: 1280, h: 760 },
-    minSize: { w: 800, h: 520 },
+    // (Opus 5.5) PLAN 11.2: the viewport adapts down to 900 x 560.
+    minSize: { w: 900, h: 560 },
     group: 'investigation',
     priority: 'P0',
     section: '9.13',
     security: 'none',
+    component: Replay,
   },
   {
     id: 'players',

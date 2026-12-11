@@ -1,0 +1,235 @@
+/* REPLAY.exe (PLAN 11.2): toolbar 36, viewport, side panel 320, timeline 96, transport 40.
+   (Opus 5.5) */
+.root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  outline: none;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sep {
+  width: 1px;
+  height: 22px;
+  margin: 0 3px;
+  background: var(--c-border);
+}
+
+.grow {
+  flex: 1;
+}
+
+.cut {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-small, 12px);
+}
+
+.cutValue {
+  min-width: 2.2em;
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.canvasWrap {
+  position: absolute;
+  inset: 0;
+}
+
+.fade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: fadeOut 250ms linear forwards;
+}
+
+:global([data-theme='pixel']) .fade {
+  image-rendering: pixelated;
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.restoring {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  margin: 0;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 18px;
+}
+
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 320px;
+  min-height: 0;
+  padding: 2px 0 2px 4px;
+}
+
+.panelOverlay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  width: 320px;
+  padding: 4px;
+  background: var(--c-face);
+  box-shadow: var(--bevel-window);
+}
+
+.skeleton {
+  flex: 1;
+  background: var(--skeleton, var(--c-face));
+  opacity: 0.7;
+}
+
+.timelineSkeleton {
+  flex: none;
+  height: 96px;
+}
+
+.transportOff {
+  flex: none;
+  height: 40px;
+}
+
+.card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 440px;
+  padding: 18px 22px;
+  transform: translate(-50%, -50%);
+  background: var(--c-face);
+  color: var(--c-text);
+  box-shadow: var(--bevel-window);
+  text-align: center;
+}
+
+.card p {
+  margin: 0;
+}
+
+.cardTitle {
+  font-family: var(--font-title);
+  font-size: 20px;
+}
+
+.cardButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.stations {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.stations li {
+  color: var(--c-text-dim);
+}
+
+.stations li::before {
+  display: inline-block;
+  width: 1.4em;
+  content: '○';
+}
+
+.stations li[data-active='true'] {
+  color: var(--c-text);
+  font-weight: 700;
+}
+
+.stations li[data-active='true']::before {
+  content: '▶';
+}
+
+.stations li[data-done='true'] {
+  color: var(--c-text);
+}
+
+.stations li[data-done='true']::before {
+  content: '✓';
+}
+
+.code {
+  padding: 2px 6px;
+  background: var(--c-field);
+  color: var(--c-error-text);
+  font-family: var(--font-mono);
+}
+
+.details {
+  max-width: 100%;
+  text-align: left;
+}
+
+.details pre {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+}
+
+.keys {
+  border-collapse: collapse;
+}
+
+.keys th,
+.keys td {
+  padding: 2px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.keys kbd {
+  font-family: var(--font-mono);
+}

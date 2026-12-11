@@ -1,0 +1,23 @@
+/* 2D fallback of REPLAY.exe (PLAN 11.9). (Opus 5.5) */
+.fallback {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--map-bg, var(--c-field));
+}
+
+.canvas {
+  display: block;
+}
+
+.banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  margin: 0;
+  padding: 3px 10px;
+  transform: translateX(-50%);
+  border: 1px solid var(--c-border);
+  background: var(--c-tooltip-bg);
+  color: var(--c-tooltip-text);
+}

@@ -1,0 +1,44 @@
+/* Timeline of REPLAY.exe (PLAN 11.7). (Opus 5.5) */
+.timeline {
+  position: relative;
+  flex: none;
+  height: 96px;
+  overflow: hidden;
+  box-shadow: var(--bevel-sunken);
+  background: var(--c-field);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.zoom {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  padding: 0 4px;
+  background: var(--c-face);
+  color: var(--c-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.tip {
+  position: absolute;
+  bottom: 2px;
+  max-width: 260px;
+  overflow: hidden;
+  padding: 1px 6px;
+  border: 1px solid var(--c-border);
+  background: var(--c-tooltip-bg);
+  color: var(--c-tooltip-text);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}

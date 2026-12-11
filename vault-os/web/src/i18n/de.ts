@@ -4,6 +4,7 @@ import { CASE_IDS, MIN_VIEWPORT, OS_NAME, OS_VENDOR, PLAYERS, SERVER_NAME } from
 import { admin, alarms } from './p1/admin';
 import { forum } from './p1/forum';
 import { archive } from './p5/archive';
+import { replay } from './p6/replay';
 import { map } from './p1/map';
 import { audit, panel } from './p1/panel';
 import { inventory, players } from './p1/players';
@@ -713,6 +714,7 @@ export const de = {
   alarms,
   forum,
   archive,
+  replay,
 } as const;
 
 export type Texts = typeof de;

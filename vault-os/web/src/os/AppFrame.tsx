@@ -44,6 +44,11 @@ export interface AppFrameProps {
   emptyIcon?: IconName;
   errorText?: string;
   onRetry?: () => void;
+  /**
+   * (Opus 5.5) The program draws its own loading, empty and error cards (REPLAY.exe, PLAN
+   * 11.9): `?state=` is then handled by the program, not by the frame.
+   */
+  ownStates?: boolean;
   children?: ReactNode;
 }
 
@@ -59,11 +64,12 @@ export function AppFrame({
   emptyIcon = 'folder',
   errorText,
   onRetry,
+  ownStates = false,
   children,
 }: AppFrameProps) {
   const frame = useFrame();
   const forced = useOsStore((os) => os.forcedState);
-  const current: FrameState = forced ?? state;
+  const current: FrameState = ownStates ? state : (forced ?? state);
   const t = de.os.frame;
   const { app } = frame;
 

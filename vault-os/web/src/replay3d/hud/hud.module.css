@@ -1,0 +1,469 @@
+/* HUD of REPLAY.exe (PLAN 11.6): HTML above the canvas, coloured by the theme. (Opus 5.5) */
+
+.hud {
+  --hud-bg: rgba(6, 10, 18, 0.62);
+  --hud-text: #e8f0ff;
+  --hud-dim: #a9b8d6;
+  --hud-accent: #4fd8ff;
+  --hud-alert: #ff4d4d;
+  --hud-line: rgba(232, 240, 255, 0.55);
+  --hud-font: var(--font-mono);
+  --hud-fs: 14px;
+  --hud-radius: 3px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--hud-text);
+  font-family: var(--hud-font);
+  font-size: var(--hud-fs);
+  line-height: 1.25;
+}
+
+:global([data-theme='watercolor']) .hud {
+  --hud-bg: rgba(246, 240, 228, 0.88);
+  --hud-text: #2b2540;
+  --hud-dim: #4a4466;
+  --hud-accent: #5a4bb8;
+  --hud-alert: #c03a28;
+  --hud-line: rgba(43, 37, 64, 0.6);
+  --hud-font: var(--font-ui);
+  --hud-fs: 16px;
+  --hud-radius: 10px 4px 12px 5px;
+}
+
+:global([data-theme='pixel']) .hud {
+  --hud-bg: #000000;
+  --hud-text: #ffffff;
+  --hud-dim: #aaaaaa;
+  --hud-accent: #55ffff;
+  --hud-alert: #ff5555;
+  --hud-line: #aaaaaa;
+  --hud-fs: 18px;
+  --hud-radius: 0;
+  -webkit-font-smoothing: none;
+}
+
+.chip {
+  padding: 2px 7px;
+  border-radius: var(--hud-radius);
+  background: var(--hud-bg);
+  white-space: nowrap;
+}
+
+:global([data-theme='watercolor']) .chip {
+  border: 1.5px solid var(--hud-text);
+}
+
+:global([data-theme='pixel']) .chip {
+  border: 2px solid var(--hud-dim);
+}
+
+.topLeft {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.topRight {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.bottomLeft {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bottomCenter {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.cross {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+}
+
+.cross::before,
+.cross::after {
+  position: absolute;
+  background: var(--hud-text);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  content: '';
+}
+
+.cross::before {
+  top: 8px;
+  left: 0;
+  width: 18px;
+  height: 2px;
+}
+
+.cross::after {
+  top: 0;
+  left: 8px;
+  width: 2px;
+  height: 18px;
+}
+
+.crossSmall {
+  composes: cross;
+  width: 10px;
+  height: 10px;
+}
+
+.crossSmall::before {
+  top: 4px;
+  width: 10px;
+}
+
+.crossSmall::after {
+  left: 4px;
+  height: 10px;
+}
+
+.hotbar {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--hud-radius);
+  background: var(--hud-bg);
+}
+
+.slot {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 2px solid var(--hud-line);
+  color: var(--hud-dim);
+  font-size: 11px;
+}
+
+.slot[data-selected='true'] {
+  border-color: var(--hud-text);
+  box-shadow: 0 0 0 2px var(--hud-accent);
+}
+
+.slotNo {
+  position: absolute;
+  top: 0;
+  left: 2px;
+}
+
+.slotItem {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+/* ---- bodycam ------------------------------------------------------------------------ */
+
+.rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--hud-alert);
+  font-weight: 700;
+}
+
+.recDot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--hud-alert);
+  animation: blink 1s steps(1, end) infinite;
+}
+
+:global([data-theme='pixel']) .recDot {
+  border-radius: 0;
+}
+
+:global([data-motion='reduced']) .recDot {
+  animation: none;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.frame {
+  position: absolute;
+  inset: 12px;
+  border: 2px solid var(--hud-line);
+  border-radius: 14px;
+  opacity: 0.6;
+}
+
+:global([data-theme='pixel']) .frame {
+  border-radius: 0;
+}
+
+.camName {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  letter-spacing: 0.12em;
+}
+
+.night {
+  color: #7dff9a;
+}
+
+.lost {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background-color: #111;
+  background-image: var(--noise);
+  background-size: 128px 128px;
+  animation: noise 0.25s steps(4) infinite;
+}
+
+:global([data-motion='reduced']) .lost {
+  animation: none;
+}
+
+@keyframes noise {
+  25% {
+    background-position: 37px 11px;
+  }
+  50% {
+    background-position: -21px 53px;
+  }
+  75% {
+    background-position: 64px -33px;
+  }
+}
+
+.lostText {
+  padding: 6px 18px;
+  background: #000;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 28px;
+  letter-spacing: 0.2em;
+}
+
+/* ---- drone ---------------------------------------------------------------------------- */
+
+.compass {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 360px;
+  height: 30px;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border-radius: var(--hud-radius);
+  background: var(--hud-bg);
+}
+
+.compassMark {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+  color: var(--hud-dim);
+  font-size: 11px;
+}
+
+.compassMark[data-major='true'] {
+  color: var(--hud-text);
+  font-size: var(--hud-fs);
+  font-weight: 700;
+}
+
+.compassNeedle {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  height: 9px;
+  background: var(--hud-accent);
+}
+
+.card {
+  composes: chip;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 9px;
+}
+
+.dim {
+  color: var(--hud-dim);
+}
+
+/* ---- notices, banners, end --------------------------------------------------------------- */
+
+.notice {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.banner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: 5px 10px;
+  background: var(--hud-alert);
+  color: #fff;
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-align: center;
+  animation: flash 1s ease-in-out infinite;
+}
+
+:global([data-motion='reduced']) .banner {
+  animation: none;
+}
+
+@keyframes flash {
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.serverBanner {
+  composes: chip;
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 2px solid var(--hud-alert);
+}
+
+.adminNotice {
+  composes: chip;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--gold, #f0c040);
+}
+
+.end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+
+.endBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 26px;
+  border-radius: var(--hud-radius);
+  background: var(--hud-bg);
+  color: var(--hud-text);
+  font-size: 22px;
+}
+
+/* ---- labels in the scene (name tags, chat bubbles, item, pins) ----------------------------- */
+
+.labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1px 6px;
+  border-left: 3px solid var(--label-color);
+  border-radius: var(--hud-radius);
+  background: var(--hud-bg);
+  color: var(--hud-text);
+  font-family: var(--hud-font);
+  font-size: 13px;
+  line-height: 1.15;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.label[hidden] {
+  display: none;
+}
+
+.labelText {
+  color: var(--label-color);
+  font-weight: 700;
+}
+
+:global([data-theme='watercolor']) .labelText {
+  color: var(--hud-text);
+}
+
+.labelSub {
+  color: var(--hud-dim);
+  font-size: 11px;
+}
+
+.label[data-kind='chat'] {
+  max-width: 260px;
+  border: 1px solid var(--label-color);
+  white-space: normal;
+}
+
+.label[data-kind='chat'] .labelText {
+  color: var(--hud-text);
+  font-weight: 400;
+}
+
+.label[data-kind='pin'] {
+  border-left-width: 0;
+  border-bottom: 3px solid var(--label-color);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.label[data-kind='effect'] {
+  border: 2px solid var(--label-color);
+}
+
+.label[data-speaker='true']::before {
+  margin-bottom: 1px;
+  color: var(--hud-accent);
+  content: '((•))';
+  font-size: 11px;
+}

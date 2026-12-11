@@ -12,6 +12,11 @@ export interface MeshData {
   kind: MeshKind;
   /** Column of chunks (x, z) the data belongs to; the roof has its own mesh. */
   column: [number, number];
+  /**
+   * (Opus 5.5) Opaque blocks are split at Y 56: only the surface band casts the moon shadow,
+   * which keeps the shadow pass inside the triangle budget of PLAN 12.8.
+   */
+  band: 'surface' | 'deep';
   positions: Float32Array;
   normals: Float32Array;
   uvs: Float32Array;
@@ -67,10 +72,11 @@ class Builder {
   indices: number[] = [];
   faces = 0;
 
-  data(kind: MeshKind, column: [number, number]): MeshData {
+  data(kind: MeshKind, column: [number, number], band: 'surface' | 'deep'): MeshData {
     return {
       kind,
       column,
+      band,
       positions: new Float32Array(this.positions),
       normals: new Float32Array(this.normals),
       uvs: new Float32Array(this.uvs),
@@ -88,6 +94,9 @@ const KIND_OF: Partial<Record<DrawKind, MeshKind>> = {
   lava: 'lava',
   roof: 'roof',
 };
+
+/** Opaque blocks below this height go into the deep meshes (no shadow casting). */
+export const SHADOW_BAND = 56;
 
 export class Mesher {
   /** Per cell: 1 opaque, 2 opaque but not hiding (roof). Outside the world everything is air. */
@@ -213,6 +222,7 @@ export class Mesher {
           cutout: new Builder(),
           lava: new Builder(),
         };
+        const deep = new Builder();
         const x0 = BOUNDS.x0 + cx * CHUNK;
         const z0 = BOUNDS.z0 + cz * CHUNK;
         const xEnd = Math.min(x0 + CHUNK, BOUNDS.x1);
@@ -227,7 +237,12 @@ export class Mesher {
               const kind = KIND_OF[BLOCKS[id].draw];
               if (!kind) continue;
               const lx = x - BOUNDS.x0;
-              const b = kind === 'roof' ? roof : builders[kind];
+              const b =
+                kind === 'roof'
+                  ? roof
+                  : kind === 'opaque' && ly + BOUNDS.y0 < SHADOW_BAND
+                    ? deep
+                    : builders[kind];
               const solidKind = kind === 'opaque' || kind === 'roof';
               for (let f = 0; f < 6; f += 1) {
                 const face = FACES[f] as Face;
@@ -247,11 +262,13 @@ export class Mesher {
           }
         }
         for (const kind of ['opaque', 'cutout', 'lava'] as const) {
-          if (builders[kind].faces > 0) out.push(builders[kind].data(kind, [cx, cz]));
+          if (builders[kind].faces > 0)
+            out.push(builders[kind].data(kind, [cx, cz], kind === 'lava' ? 'deep' : 'surface'));
         }
+        if (deep.faces > 0) out.push(deep.data('opaque', [cx, cz], 'deep'));
       }
     }
-    if (roof.faces > 0) out.push(roof.data('roof', [-1, -1]));
+    if (roof.faces > 0) out.push(roof.data('roof', [-1, -1], 'surface'));
     return out;
   }
 }
