@@ -167,7 +167,8 @@ export function fixedRadar(
       gait: pose?.gait ?? 'stand',
       vanished: row.vanished,
       status: row.status,
-      eavesdropper: false,
+      // (Opus 5.5) same rule as the computed rows: sneaking within voice range behind a wall.
+      eavesdropper: row.sneaking && row.inVoiceRange && sight !== 'clear',
       position: pose ? [pose.x, pose.y, pose.z] : fixed.position,
     };
   });

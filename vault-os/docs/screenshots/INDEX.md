@@ -148,5 +148,18 @@ Bild erzeugt, angesehen und mit der Beschreibung im Bauplan verglichen.
 | ARCHIV, Seite 5 (Radar) im Lesen-Preset (Opus 5.5) | 5 | ✓ `archiv-realistic-seite5-lesen.png` | ✓ `archiv-watercolor-seite5-lesen.png` | ✓ `archiv-pixel-seite5-lesen.png` |
 | ARCHIV, Suche nach 88492 (Schublade offen, Ordner leuchtet) (Opus 5.5) | 5 | ✓ `archiv-realistic-suche-88492.png` | ✓ `archiv-watercolor-suche-88492.png` | ✓ `archiv-pixel-suche-88492.png` |
 | Seitentypen der Akten wie auf den 3D-Blättern, `npm run shoot:pages` (Opus 5.5) | 5 | ✓ `pages-realistic.png` | ✓ `pages-watercolor.png` | ✓ `pages-pixel.png` |
+| REPLAY, POV SpielerX beim Drop 00:33:40.412 (Opus 5.5) | 6 | ✓ `replay-realistic-pov-00-33-40-412.png` | ✓ `replay-watercolor-pov-00-33-40-412.png` | ✓ `replay-pixel-pov-00-33-40-412.png` |
+| REPLAY, Bodycam SpielerY beim Drop 00:33:40.412 (Opus 5.5) | 6 | ✓ `replay-realistic-bodycam-00-33-40-412.png` | ✓ `replay-watercolor-bodycam-00-33-40-412.png` | ✓ `replay-pixel-bodycam-00-33-40-412.png` |
+| REPLAY, Drohne auf SpielerX beim Drop 00:33:40.412 (Opus 5.5) | 6 | ✓ `replay-realistic-drohne-00-33-40-412.png` | ✓ `replay-watercolor-drohne-00-33-40-412.png` | ✓ `replay-pixel-drohne-00-33-40-412.png` |
+| REPLAY, Freie Kamera in der Kammer 00:33:40.412 (Opus 5.5) | 6 | ✓ `replay-realistic-frei-00-33-40-412.png` | ✓ `replay-watercolor-frei-00-33-40-412.png` | ✓ `replay-pixel-frei-00-33-40-412.png` |
+| REPLAY, Marker-Kamera auf dem Item 00:33:40.412 (Opus 5.5) | 6 | ✓ `replay-realistic-marker-00-33-40-412.png` | ✓ `replay-watercolor-marker-00-33-40-412.png` | ✓ `replay-pixel-marker-00-33-40-412.png` |
+| REPLAY, Freie Kamera mit Röntgen am Schacht 00:33:13.000 (Opus 5.5) | 6 | ✓ `replay-realistic-frei-roentgen-00-33-13-000.png` | ✓ `replay-watercolor-frei-roentgen-00-33-13-000.png` | ✓ `replay-pixel-frei-roentgen-00-33-13-000.png` |
+| REPLAY, Marker-Kamera beim Lockdown 00:36:10.000 (Opus 5.5) | 6 | ✓ `replay-realistic-marker-00-36-10-000.png` | ✓ `replay-watercolor-marker-00-36-10-000.png` | ✓ `replay-pixel-marker-00-36-10-000.png` |
+| REPLAY, Drohne bei der Zerstörung 00:38:40.200 (Opus 5.5) | 6 | ✓ `replay-realistic-drohne-00-38-40-200.png` | ✓ `replay-watercolor-drohne-00-38-40-200.png` | ✓ `replay-pixel-drohne-00-38-40-200.png` |
+| REPLAY, Zustand Laden (`?state=loading`) (Opus 5.5) | 6 | ✓ `replay-realistic-zustand-laden.png` | ✓ `replay-watercolor-zustand-laden.png` | ✓ `replay-pixel-zustand-laden.png` |
+| REPLAY, Zustand Keine Daten (`?state=empty`) (Opus 5.5) | 6 | ✓ `replay-realistic-zustand-leer.png` | ✓ `replay-watercolor-zustand-leer.png` | ✓ `replay-pixel-zustand-leer.png` |
+| REPLAY, Zustand Fehler (`?state=error`) (Opus 5.5) | 6 | ✓ `replay-realistic-zustand-fehler.png` | ✓ `replay-watercolor-zustand-fehler.png` | ✓ `replay-pixel-zustand-fehler.png` |
+| REPLAY, 2D-Ansicht ohne WebGL (`?quality=aus`) (Opus 5.5) | 6 | ✓ `replay-realistic-zustand-2d.png` | – | – |
 
 Die Archivbilder erzeugt `npm run check:archive` (Ausschnitt: das Fenster ARCHIV_2026.exe).
+Die Replay-Bilder erzeugt `npm run check:replay` (Ausschnitt: das Fenster REPLAY.exe, Qualität Hoch).

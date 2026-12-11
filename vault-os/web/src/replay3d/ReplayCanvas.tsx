@@ -25,6 +25,8 @@ export interface ReplayCanvasProps {
   still: boolean;
   /** False while the window is minimized or the tab is hidden: nothing is drawn. */
   visible: boolean;
+  /** (Opus 5.5) The window is the active one: only then does the idle watercolor wobble run. */
+  active: boolean;
   /** Element that holds the label pool (above the canvas). */
   labels: RefObject<HTMLDivElement | null>;
   onReady: (info: { meshMs: number; triangles: number }) => void;
@@ -292,7 +294,7 @@ interface StageProps extends Omit<ReplayCanvasProps, 'visible' | 'onContext'> {
   spec: QualitySpec;
 }
 
-function Stage({ engine, theme, level, spec, still, labels, onReady, onSnapshot }: StageProps) {
+function Stage({ engine, theme, level, spec, still, active, labels, onReady, onSnapshot }: StageProps) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
@@ -433,12 +435,14 @@ function Stage({ engine, theme, level, spec, still, labels, onReady, onSnapshot 
   }, [gl, engine, driver, invalidate]);
 
   // Watercolor poses run on twos: twelve frames a second also while nothing else moves.
+  // (Opus 5.5) Only in the active window: ten open windows with a replay in the background
+  // made dragging stutter on a software renderer, and a covered window should not draw.
   const profile = GFX_PROFILES[theme];
   useEffect(() => {
-    if (!profile.onTwos || still) return;
+    if (!profile.onTwos || still || !active) return;
     const timer = window.setInterval(() => invalidate(), 1000 / 12);
     return () => window.clearInterval(timer);
-  }, [profile.onTwos, still, invalidate]);
+  }, [profile.onTwos, still, active, invalidate]);
 
   useFrame((state, delta) => {
     if (driver.before(state.camera as PerspectiveCamera, delta, { still, theme, level })) state.invalidate();

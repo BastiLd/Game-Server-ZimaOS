@@ -324,6 +324,15 @@ for (const theme of THEMES) {
   const ten = ['dna', 'chat', 'replay', 'players', 'map', 'inventory', 'alarms', 'panel', 'rollback'];
   await os((state, ids) => ids.forEach((id) => state.openWindow(id)), ten);
   await page.waitForTimeout(900);
+  // (Opus 5.5) Since stage 6 REPLAY.exe builds its block world once after loading (about 1.5 s
+  // on a software renderer); the drag is measured after that, it is about moving windows.
+  await page.waitForSelector(
+    '[data-window="replay"] [data-scene-ready], [data-window="replay"] div[data-replay-fallback] [data-replay-fallback]',
+    {
+      timeout: 120000,
+    },
+  );
+  await page.waitForTimeout(500);
   expect((await page.locator('[data-window]').count()) === 10, 'ten windows are not open');
   expect((await page.locator('[data-task]').count()) === 10, 'taskbar does not list ten windows');
   await page.evaluate(() => {

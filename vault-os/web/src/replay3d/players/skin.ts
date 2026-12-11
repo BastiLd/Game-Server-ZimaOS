@@ -6,6 +6,16 @@ import type { SkinSpec } from '@/data/types';
 import { faceGrid } from '@/lib/skin';
 import { egaDither } from '../world/atlas';
 
+/**
+ * (Opus 5.5) Brighter and more saturated before the EGA snap: muted clothes (the green-brown
+ * jacket of SpielerY) otherwise all land on dark grey, the colour of the stone around them.
+ */
+function vivid(c: readonly [number, number, number, number]): [number, number, number, number] {
+  const mean = (c[0] + c[1] + c[2]) / 3;
+  const push = (v: number): number => Math.max(0, Math.min(255, (mean + (v - mean) * 1.6) * 1.2));
+  return [push(c[0]), push(c[1]), push(c[2]), c[3]];
+}
+
 type Rgba = [number, number, number, number];
 
 const hex = (value: string): Rgba => {
@@ -190,7 +200,7 @@ export function drawSkin(theme: ThemeName, spec: SkinSpec): HTMLCanvasElement {
           c[2] + (PAPER[2] - c[2]) * lift,
           c[3],
         ];
-      } else if (c[3] > 0 && theme === 'pixel') c = egaDither(c, x, y);
+      } else if (c[3] > 0 && theme === 'pixel') c = egaDither(vivid(c), x, y);
       image.data[i] = c[0];
       image.data[i + 1] = c[1];
       image.data[i + 2] = c[2];

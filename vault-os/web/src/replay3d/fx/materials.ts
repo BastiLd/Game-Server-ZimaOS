@@ -64,7 +64,8 @@ export const SHIELD: Record<ThemeName, Record<string, string>> = {
 const XRAY_LOOK: Record<ThemeName, { ghost: string; lines: string; cavity: string; ink: string }> = {
   realistic: { ghost: '#9fe8ff', lines: '#9fe8ff', cavity: '#4fd8ff', ink: '#9fe8ff' },
   watercolor: { ghost: '#e9dfcb', lines: '#2b2540', cavity: '#7fd6d0', ink: '#2b2540' },
-  pixel: { ghost: '#55ffff', lines: '#55ffff', cavity: '#55ffff', ink: '#55ffff' },
+  // (Opus 5.5) a blue screen door with cyan lines: cyan on cyan read as one flat area.
+  pixel: { ghost: '#5555ff', lines: '#55ffff', cavity: '#55ffff', ink: '#55ffff' },
 };
 
 const BAYER_GLSL = `
@@ -253,10 +254,16 @@ export class ReplayMaterials {
 
   figure(theme: ThemeName, name: string, spec: SkinSpec): Material {
     return this.cached(`figure:${name}:${theme}`, () => {
-      const material = this.lit(theme, { map: this.skin(theme, name, spec), roughness: 0.85 });
+      const map = this.skin(theme, name, spec);
+      const material = this.lit(theme, { map, roughness: 0.85 });
       material.alphaTest = 0.5;
-      if (theme === 'pixel')
+      if (theme === 'pixel') {
         addShaderPatch(material, 'snap-affine', (shader) => pixelSnap(shader, this.shared.snap, true));
+        // (Opus 5.5) a little own light: after dither and palette the figures read against the stone.
+        material.emissiveMap = map;
+        material.emissive = new Color('#ffffff');
+        material.emissiveIntensity = 0.8;
+      }
       return material;
     });
   }
@@ -326,6 +333,9 @@ export class ReplayMaterials {
               if ( w.x > 1e-5 ) line = max( line, 1.0 - clamp( d.x, 0.0, 1.0 ) );
               if ( w.y > 1e-5 ) line = max( line, 1.0 - clamp( d.y, 0.0, 1.0 ) );
               if ( w.z > 1e-5 ) line = max( line, 1.0 - clamp( d.z, 0.0, 1.0 ) );
+              // (Opus 5.5) the block grid fades out where a block is only a few pixels wide;
+              // far away the lines filled every pixel (in the pixel theme the whole view).
+              line *= 1.0 - smoothstep( 0.12, 0.3, max( w.x, max( w.y, w.z ) ) );
               outgoingLight = mix( outgoingLight, uLine, line * 0.6 );
               diffuseColor.a = mix( diffuseColor.a, 0.35, line * 0.5 ) * uXray;
               ${theme === 'pixel' ? 'if ( rvBayer( gl_FragCoord.xy ) >= 0.12 * uXray && line < 0.5 ) discard;' : ''}

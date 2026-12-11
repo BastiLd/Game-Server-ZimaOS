@@ -114,7 +114,12 @@ export function Hud({ engine, still }: { engine: ReplayEngine; still: boolean })
   const hotbarItem = item.holder === target && item.state === 'held' && item.slot?.startsWith('Hotbar');
 
   return (
-    <div className={h.hud} data-hud-camera={camera} data-hud={hud ? 'on' : 'off'}>
+    <div
+      className={h.hud}
+      data-hud-camera={camera}
+      data-hud={hud ? 'on' : 'off'}
+      data-banner={(hud && showLockdown) || undefined}
+    >
       {hud && camera === 'pov' && !lost && (
         <>
           <div className={h.topLeft}>

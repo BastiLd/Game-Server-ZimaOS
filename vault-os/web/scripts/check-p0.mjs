@@ -248,11 +248,13 @@ for (const theme of THEMES) {
     for (const cell of row) expect(text.includes(cell), `event 99401 witness ${row[0]}: missing "${cell}"`);
   }
   await page.click(`${panel} [data-event-replay="true"]`);
-  await page.waitForSelector('[data-window="replay"] [data-params="true"]');
-  await has(
-    '[data-window="replay"]',
-    ['2026-ITM-88492', '07.12.2026 00:29:12.337', '07.12.2026 00:31:12.337', '07.12.2026 00:30:12.337'],
-    'replay entry from the event file',
+  // (Opus 5.5) REPLAY.exe of stage 6: event ± 60 s, cut to the data (from 00:30:00), playhead on the event.
+  await page.waitForSelector('[data-window="replay"] [data-replay-state="ready"]', { timeout: 90000 });
+  await has('[data-window="replay"]', ['2026-ITM-88492'], 'replay entry from the event file');
+  const replayTime = await page.getAttribute('[data-window="replay"] [data-replay-time]', 'data-replay-time');
+  expect(
+    replayTime === '1812337',
+    `replay from the event file starts at t = ${replayTime} (want 00:30:12.337)`,
   );
   await closeWindow('replay');
   await page.click(`${dna} [data-station="99402"]`);

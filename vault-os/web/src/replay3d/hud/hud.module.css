@@ -1,6 +1,8 @@
 /* HUD of REPLAY.exe (PLAN 11.6): HTML above the canvas, coloured by the theme. (Opus 5.5) */
 
-.hud {
+.hud,
+.labels {
+  /* (Opus 5.5) the label layer is a sibling of the HUD and needs the same variables. */
   --hud-bg: rgba(6, 10, 18, 0.62);
   --hud-text: #e8f0ff;
   --hud-dim: #a9b8d6;
@@ -20,7 +22,8 @@
   line-height: 1.25;
 }
 
-:global([data-theme='watercolor']) .hud {
+:global([data-theme='watercolor']) .hud,
+:global([data-theme='watercolor']) .labels {
   --hud-bg: rgba(246, 240, 228, 0.88);
   --hud-text: #2b2540;
   --hud-dim: #4a4466;
@@ -32,7 +35,8 @@
   --hud-radius: 10px 4px 12px 5px;
 }
 
-:global([data-theme='pixel']) .hud {
+:global([data-theme='pixel']) .hud,
+:global([data-theme='pixel']) .labels {
   --hud-bg: #000000;
   --hud-text: #ffffff;
   --hud-dim: #aaaaaa;
@@ -342,6 +346,16 @@
   letter-spacing: 0.24em;
   text-align: center;
   animation: flash 1s ease-in-out infinite;
+}
+
+/* (Opus 5.5) while the lockdown banner runs, the top row of the HUD moves below it. */
+.hud[data-banner] .topLeft,
+.hud[data-banner] .topRight {
+  transform: translateY(40px);
+}
+
+.hud[data-banner] .compass {
+  transform: translate(-50%, 40px);
 }
 
 :global([data-motion='reduced']) .banner {

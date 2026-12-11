@@ -178,6 +178,7 @@ export const replay = {
       `Im Fenster: ${inWindow.length}${inWindow.length ? ` (${inWindow.join(', ')})` : ''} · In Hörweite: ${inRange.length}${inRange.length ? ` (${inRange.join(', ')})` : ''}`,
     radarAria: 'Radarscheibe, Norden oben',
     muted: 'außerhalb des Höhenfensters',
+    mutedNote: 'außerhalb des Höhenfensters, gedämpft gelistet, zählt nicht als Zeuge',
     none: 'Niemand im Radius.',
   },
   players: {

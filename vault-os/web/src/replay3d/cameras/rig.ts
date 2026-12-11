@@ -171,6 +171,52 @@ function collide(world: World, focus: Vec3, wanted: Vec3): Vec3 {
   return wanted;
 }
 
+/** Yaw offsets tried when the wanted spot is walled in (Opus 5.5). */
+const SIDE_OFFSETS = [0, 30, -30, 60, -60, 90, -90, 135, -135, 180] as const;
+
+interface Placement {
+  position: Vec3;
+  offset: number;
+}
+
+/**
+ * Where the drone or marker camera goes (Opus 5.5). PLAN 11.4 wants it to bounce off walls and
+ * move closer; in a corner that ends up inside the back of the target. So when the wanted spot
+ * is walled in, the camera first looks for more room at other angles around the target and only
+ * then moves closer. The last offset is kept while it still has room, so the camera does not hop.
+ */
+function place(
+  world: World,
+  focus: Vec3,
+  distance: number,
+  wantedAt: (offset: number) => Vec3,
+  keep: number,
+): Placement {
+  const tryOffset = (offset: number): Placement & { room: number } => {
+    const position = collide(world, focus, wantedAt(offset));
+    const room = Math.hypot(position[0] - focus[0], position[1] - focus[1], position[2] - focus[2]);
+    return { position, offset, room };
+  };
+  const enough = distance * 0.9;
+  const straight = tryOffset(0);
+  if (straight.room >= enough) return straight;
+  const kept = keep === 0 ? straight : tryOffset(keep);
+  if (kept.room >= enough) return kept;
+  let best = kept;
+  let bestScore = kept.room;
+  for (const offset of SIDE_OFFSETS) {
+    if (offset === keep) continue;
+    const candidate = tryOffset(offset);
+    // A small bias towards the wanted angle, and a margin against hopping between two spots.
+    const score = candidate.room - Math.abs(offset) / 180 - 0.4;
+    if (score > bestScore) {
+      best = candidate;
+      bestScore = candidate.room;
+    }
+  }
+  return best;
+}
+
 const ease = (f: number): number => (f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2);
 
 function blendPose(a: CameraPose, b: CameraPose, f: number): CameraPose {
@@ -209,6 +255,9 @@ export class CameraRig {
   /** Last pose handed out (the free camera starts there). */
   last: CameraPose = { position: [150, 30, -40], yaw: 0, pitch: 30, roll: 0, fov: 70 };
   private droneAt: Vec3 | null = null;
+  /** Side offsets found by `place` (Opus 5.5). */
+  private droneSide = 0;
+  private markerSide = 0;
   private fly: Fly | null = null;
   /** True when the target of the camera is not in the scene. */
   lost = false;
@@ -218,6 +267,8 @@ export class CameraRig {
   /** Forget the spring state: after a jump the drone is in place at once. */
   snap(): void {
     this.droneAt = null;
+    this.droneSide = 0;
+    this.markerSide = 0;
   }
 
   /** The focus point of the marker camera. */
@@ -438,13 +489,19 @@ export class CameraRig {
     const d = this.drone;
     const h = heading(track.samples, t) + d.yaw;
     const focus: Vec3 = [pose.x, pose.y + 1.2, pose.z];
-    const back = facing(h, 0);
     const horizontal = Math.cos(d.pitch * RAD) * d.distance;
-    const wanted: Vec3 = [
-      pose.x - back[0] * horizontal,
-      pose.y + 0.05 + Math.sin(d.pitch * RAD) * d.distance,
-      pose.z - back[2] * horizontal,
-    ];
+    const wantedAt = (offset: number): Vec3 => {
+      const back = facing(h + offset, 0);
+      return [
+        pose.x - back[0] * horizontal,
+        pose.y + 0.05 + Math.sin(d.pitch * RAD) * d.distance,
+        pose.z - back[2] * horizontal,
+      ];
+    };
+    // (Opus 5.5) look for room around the target before moving closer.
+    const placed = place(this.scene.world, focus, d.distance, wantedAt, this.droneSide);
+    this.droneSide = placed.offset;
+    const wanted = placed.position;
     let at = wanted;
     if (this.droneAt && dtMs > 0 && dtMs < 500) {
       // Spring: most of the way within 0.35 s.
@@ -467,13 +524,18 @@ export class CameraRig {
     const focus = this.markerFocus(t);
     let yaw = m.yaw;
     if (m.orbit) yaw = m.orbit.yaw0 + (still ? 0 : ((t - m.orbit.t0) / 1000) * m.orbit.degPerSecond);
-    const dir = facing(yaw, m.pitch);
-    const wanted: Vec3 = [
-      focus[0] - dir[0] * m.distance,
-      focus[1] - dir[1] * m.distance,
-      focus[2] - dir[2] * m.distance,
-    ];
-    const position = m.orbit ? wanted : collide(this.scene.world, focus, wanted);
+    const wantedAt = (offset: number): Vec3 => {
+      const dir = facing(yaw + offset, m.pitch);
+      return [focus[0] - dir[0] * m.distance, focus[1] - dir[1] * m.distance, focus[2] - dir[2] * m.distance];
+    };
+    let position: Vec3;
+    if (m.orbit) position = wantedAt(0);
+    else {
+      // (Opus 5.5) same search for room as the drone.
+      const placed = place(this.scene.world, focus, m.distance, wantedAt, this.markerSide);
+      this.markerSide = placed.offset;
+      position = placed.position;
+    }
     const look = lookAngles(position, focus);
     return { position, yaw: look.yaw, pitch: look.pitch, roll: 0, fov: FOV.marker };
   }

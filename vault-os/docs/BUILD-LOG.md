@@ -13,7 +13,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 3 | Daten und P0-Fenster in 2D | Abschnitt 5, MockProvider, 9.9 bis 9.12 | fertig |
 | 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | fertig |
 | 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | fertig |
-| 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | in Arbeit (Opus 5.5) |
+| 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | fertig (Opus 5.5) |
 | 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | offen |
 | 8 | Plugin-Skelett und Doku | Abschnitt 13 | offen |
 | 9 | P2, Querschnitt, Abnahme | 9.23, 9.24, Abschnitt 15, README | offen |
@@ -604,8 +604,8 @@ Screenshots:     siehe docs/screenshots/INDEX.md
 Commit:          siehe `git log --grep "Etappe 5"`
 
 ## Etappe 6: 3D-Replay
-Status:          in Arbeit                       Datum: 2026-12-11
-Gebaut von:      Opus 5.5 (ganze Etappe)
+Status:          fertig                          Datum: 2026-12-11
+Gebaut von:      Opus 5.5 (ganze Etappe, alle Commits `[Opus 5.5] Etappe 6 …`)
 Plan:            (Opus 5.5) Reihenfolge der Teilschritte (bei Neustart beim ersten offenen
                  weitermachen):
                  A. Daten: `getReplay(caseId)` im Provider (Fenster, Wegpunkte aus 5 und 11.5,
@@ -625,3 +625,94 @@ Plan:            (Opus 5.5) Reihenfolge der Teilschritte (bei Neustart beim erst
                     Kontextverlust, reduzierte Bewegung.
                  H. Prüfskript `check:replay` (24 Bilder, Assertions, 100 Sprünge, 20 Zyklen,
                     Budget), Stufen Hoch, Mittel, Niedrig.
+
+Fertig:          **Daten und Welt.** `getReplay` liefert Fenster, Wegpunkte, Ereignisse, Regie,
+                 Chat, Stimmen und die beiden festen Radartabellen. Die Blockwelt (Hütte mit
+                 Truhe, Mine, Rampe, Tunnel, Kolbentür, Stolperdraht, Kammer mit Lava, Lauscher-
+                 Nische, Redstone-Schacht) entsteht aus Seed 88492, 16er-Chunks mit AO,
+                 Blocklicht und Himmelslicht, Atlas je Theme, Himmel, Hohlraumkanten.
+                 **Figuren und Item.** Fünf Skins nach Abschnitt 5 je Theme, ein SkinnedMesh je
+                 Figur, Gangarten (Stehen, Gehen, Sprinten, Schleichen, Eingefroren), Gesten,
+                 Schaufel mit Effizienz-Schimmer, Spurenobjekte (Truhe, Hebel, Lampe, Leitung,
+                 Draht, Kolben, Schild), Effekte (Funken, Staub, Rauch, Käfig, Auflösen, Wellen).
+                 **Choreografie.** 250-ms-Samples aus den Wegpunkten, Zustände von Item, Tür,
+                 Lampe, Signalen und Käfig als reine Funktionen der Zeit, Zeugenradar, 9 Tests.
+                 **Engine und Kameras.** `ReplayEngine` mit Store, Wiedergabe (Tempi,
+                 Auto-Zeitlupe, Schleife), Auto-Regie nach der Tabelle aus 11.5, fünf Kameras
+                 (POV mit Arm und Hotbar, Bodycam als eigener Post-Pass, Drohne mit Feder und
+                 Kugeltest, Freie Kamera mit Capture-Modus, Marker-Kamera mit Orbit und Anflug),
+                 Röntgenblick in fünf Schritten mit Schnitt Y, Ebenen N T C V E I R S G H,
+                 eigene Marker (höchstens 20), Tastatur nach 11.7.
+                 **Fenster** `apps/replay/`: Werkzeugleiste, Zeitleiste (Spuren, Rauten,
+                 Sprechblasen, Stimmbalken, Lockdown-Band, Zoom, Schleife), Transport,
+                 Seitenpanel (Ereignisse, Zeugen mit Radarscheibe, Spieler, Marker, Info), HUDs je
+                 Kamera, Zustände Laden, Keine Daten und Fehler, 2D-Ansicht ohne WebGL,
+                 Wiederherstellen nach Kontextverlust, Pause bei minimiertem Fenster oder
+                 verborgenem Tab, `window.__replay` mit `?debug`.
+                 **Prüfskript** `npm run check:replay`: die 24 Bilder aus 11.10 plus Zustände und
+                 2D-Ansicht, alle Zusicherungen aus 11.10 (Tür, Item, Halter, Lockdown,
+                 Zerstörung, beide Zeugentabellen im Textvergleich, Länge 08:45, „Keine Daten"),
+                 100 zufällige Sprünge mit Kamera- und Röntgenwechsel ohne Konsolenfehler,
+                 20 Zyklen Öffnen und Schließen (Geometrien und Texturen gleich, ein Kontext),
+                 Budget bei Hoch (höchstens 98.574 Dreiecke und 118 Draw Calls gemessen, erlaubt
+                 150.000 und 250), Pixel-Theme 100 % EGA-Farben im 3D-Bild.
+Offen:           Auto-Messung der Qualität, `/styleguide/gfx` und der Sound-Durchgang gehören zu
+                 Etappe 7 (wie im Plan). Die Stufen Mittel und Niedrig sind gebaut (Lichter,
+                 Partikel, Chunks um die Kamera), ihr Feinschliff folgt mit der Auto-Messung.
+Entscheidungen:  (alle Opus 5.5)
+                 1. **Wegpunkte** bekommen zusätzliche Samples genau zu den Wegpunkt- und
+                 Ereigniszeiten, damit die Prüfung auf 0,05 Blöcke ohne Rundung hält.
+                 2. **Geometrie** frei nach 11.3, Orte aus Abschnitt 5 verbindlich: Torpfosten bei
+                 Z -24, versenkter Weg, Kolbentür als Durchgang 1 × 2 mit zwei Kolben. Figuren bei
+                 Z -14,0 berühren die Tunnelwand (die Daten verlangen genau diese Linie).
+                 3. **Chunk-Meshes** je Spalte; opake Blöcke unter Y 56 liegen in einem eigenen
+                 Mesh („deep"), nur die Oberfläche wirft den Mondschatten (Dreiecksbudget). Das
+                 Meshing (rund 265 ms) läuft einmal nach dem Laden im Hauptthread; `check:os`
+                 misst das Fensterziehen deshalb erst, wenn REPLAY.exe fertig gebaut hat.
+                 4. **Lampe** als echtes Punktlicht im Pool der acht Lichter. Eigenlicht der
+                 Figuren 2,6 Blöcke über dem Boden und weich (1,6), damit der Kopf nicht
+                 ausbrennt.
+                 5. **Röntgen**: Silhouetten mit abgeschaltetem Tiefentest und einem CPU-Sichttest
+                 je Figur statt `GreaterDepth`, denn im Röntgenblick ist das deckende Gelände
+                 ausgeblendet und der Tiefenpuffer leer. Der Schnitt Y wirkt nur bei
+                 eingeschaltetem Röntgen. Das Blockraster der Geisterflächen blendet aus, wo ein
+                 Block nur wenige Pixel breit ist; im Pixel-Theme ist die Screen-Door blau
+                 (`#5555FF`) mit cyanfarbenen Linien.
+                 6. **Regie**: ein Regiepunkt setzt das Röntgen auf seinen Wert oder auf aus.
+                 7. **Drohne und Marker-Kamera** suchen in einer Ecke zuerst Platz unter anderen
+                 Winkeln um das Ziel (bis 180°) und rücken erst dann näher; der gefundene Winkel
+                 bleibt, solange er Platz hat. Eine Figur, in der die Kamera steckt, wird
+                 ausgeblendet.
+                 8. **Beschriftungen**: N an zeigt Namensschilder durch Wände, N aus nur
+                 unverdeckte. Ereignis-Pins nur in Marker- und Freier Kamera und nur ±10 s um den
+                 Playhead, durch Wände nur im Röntgenblick; eigene Marker immer.
+                 9. **Bodycam** als eigener `EffectPass` am Ende jeder Kette; Realistisch
+                 Niedrig behält einen Composer für ACES und Bodycam. Der Pass läuft auch bei
+                 anderen Kameras mit (ausgeschaltet ist er ein Kopierpass), weil ein deaktivierter
+                 letzter Pass nicht mehr auf den Bildschirm zeichnet.
+                 10. **Qualität** gilt je Fenster (Start aus den Einstellungen).
+                 11. **Laden**: aus einer Akte geöffnet (Fall ohne Zeitangaben) entfällt die
+                 Ladekarte, wie 11.9 es verlangt.
+                 12. **„Gesamten Fall zeigen"** erweitert das Fenster auf die Daten, ohne den Fall
+                 zu wechseln.
+                 13. **Inventar**: das Item von SpielerY liegt in „Inventar-Slot 12" und erscheint
+                 deshalb nicht in der Hotbar der POV.
+                 14. **AppFrame** bekam `ownStates`: REPLAY.exe zeichnet `?state=` selbst (Karten
+                 im Viewport, Skelette für Panel und Zeitleiste). Registry: Mindestgröße
+                 900 × 560.
+                 15. **Pixel-Theme lesbar**: Atlas in 2 × 2-Texel-Zellen gedithert (ein Schachbrett
+                 pro Texel wurde in der Ferne zu Rauschen), Fackel- und Blocklicht blassgelb statt
+                 EGA-Gelb, Skins vor dem EGA-Schnitt kräftiger, Figuren mit etwas Eigenleuchten.
+                 16. **Aquarell**: die Posen auf Zwei laufen mit 12 Bildern je Sekunde nur im
+                 aktiven Fenster; ein Replay im Hintergrund zeichnet nur bei Änderungen.
+                 17. **Zeugentabelle**: Status wie in Abschnitt 5 („SNEAKING, [IN HÖRWEITE –
+                 POTENZIELLER LAUSCHER]", Hinweis zum Höhenfenster in Klammern).
+                 18. **Choreografie** entsteht im Browser aus den Wegpunkten (kein Datenblob),
+                 die Sichtlinie zählt ab 8 Erdblöcken als „Erde dazwischen".
+                 19. **HUD**: während des Lockdown-Banners rückt die obere HUD-Zeile darunter.
+Prüfung:         typecheck, lint (`--max-warnings 0`), build, 31 Vitest-Tests, `check:replay`,
+                 `check:p0` (Einstieg aus der Ereignisakte prüft jetzt das echte Replay),
+                 `check:os` grün. Alle 24 Replay-Bilder und die Zustandsbilder angesehen.
+Credits:         verbraucht 0, Rest 50
+Screenshots:     siehe docs/screenshots/INDEX.md (Zeilen „REPLAY")
+Commit:          siehe `git log --grep "Etappe 6"`

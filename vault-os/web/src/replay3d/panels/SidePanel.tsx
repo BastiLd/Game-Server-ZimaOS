@@ -185,8 +185,10 @@ function Witnesses({ engine, theme }: { engine: ReplayEngine; theme: ThemeName }
               <td>{t.witnesses.blocks(fmt(row.distance))}</td>
               <td>{sightText(row)}</td>
               <td>
+                {/* (Opus 5.5) wording of the PLAN 5 tables: ", [IN HÖRWEITE …]" and the note in brackets */}
                 {row.status}
-                {row.eavesdropper && <span className={s.flag}> {t.witnesses.eavesdropper}</span>}
+                {row.eavesdropper && <span className={s.flag}>, {t.witnesses.eavesdropper}</span>}
+                {row.muted && ` (${t.witnesses.mutedNote})`}
               </td>
             </tr>
           ))}

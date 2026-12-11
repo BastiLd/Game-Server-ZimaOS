@@ -131,6 +131,7 @@ function Viewport({ engine, windowId, level, fallback, onContextFail }: ViewProp
   const theme = useTheme();
   const still = usePrefsStore((prefs) => prefs.motionReduced);
   const minimized = useOsStore((os) => os.windows.find((win) => win.id === windowId)?.minimized ?? false);
+  const active = useOsStore((os) => os.activeId === windowId);
   const [hidden, setHidden] = useState(false);
   const [lost, setLost] = useState(false);
   const [fade, setFade] = useState<{ url: string; ms: number; id: number } | null>(null);
@@ -170,6 +171,7 @@ function Viewport({ engine, windowId, level, fallback, onContextFail }: ViewProp
         level={level}
         still={still}
         visible={visible}
+        active={active}
         labels={labels}
         onReady={() => setReady(true)}
         onSnapshot={(url, ms) => setFade((before) => ({ url, ms, id: (before?.id ?? 0) + 1 }))}

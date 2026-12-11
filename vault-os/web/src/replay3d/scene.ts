@@ -26,6 +26,7 @@ import { de } from '@/i18n/de';
 import type { QualitySpec } from '@/theme/gfx/quality';
 import { bodyYaw, type CameraPose, facing } from './cameras/rig';
 import { actionProgress, EYE, poseAt, type Sample } from './choreo/generate';
+import { lineOfSight } from './choreo/radar';
 import { itemAt, itemDrawPos, type SceneState } from './choreo/state';
 import type { LayerKey, ReplayEngine, ReplayUi } from './engine';
 import { EffectsRig } from './fx/effects';
@@ -88,8 +89,9 @@ const LOOK: Record<ThemeName, Look> = {
     moon: '#aaaaff',
     moonIntensity: 0.7,
     fog: { kind: 'linear', color: '#000000', near: 40, far: 80 },
-    blockTint: '#ffff55',
-    torch: '#ffff55',
+    // (Opus 5.5) pale warm light: pure EGA yellow speckled every lit wall after the palette snap.
+    blockTint: '#ffeeaa',
+    torch: '#ffeeaa',
     lava: '#ff5555',
     self: '#ffffff',
   },
@@ -333,7 +335,7 @@ export class ReplayScene {
     this.blobMaterial.color.set('#000000');
     for (const blob of this.blobs.values()) blob.visible = theme === 'pixel';
     m.shared.blockTint.value.set(look.blockTint);
-    m.shared.blockGain.value = theme === 'watercolor' ? 0.9 : theme === 'pixel' ? 1 : 1.2;
+    m.shared.blockGain.value = theme === 'watercolor' ? 0.9 : theme === 'pixel' ? 0.85 : 1.2; // (Opus 5.5) pixel 0.85
 
     this.hemi.color.set(look.hemiSky);
     this.hemi.groundColor.set(look.hemiGround);
@@ -431,7 +433,11 @@ export class ReplayScene {
       poses.set(name, p);
       const own = ownView && ui.target === name;
       const dissolving = state.dissolve?.name === name ? state.dissolve : null;
-      const shown = (p.inScene || dissolving !== null) && !ui.hidden.includes(name) && !own;
+      // (Opus 5.5) a figure the camera is right inside of would fill the view: it steps aside.
+      const [cx, cy, cz] = pose.position;
+      const closest = Math.min(Math.max(cy, p.y), p.y + 1.8);
+      const tooClose = !ownView && Math.hypot(cx - p.x, cy - closest, cz - p.z) < 0.7;
+      const shown = (p.inScene || dissolving !== null) && !ui.hidden.includes(name) && !own && !tooClose;
       rig.root.visible = shown;
       const blob = this.blobs.get(name);
       if (blob) {
@@ -448,7 +454,10 @@ export class ReplayScene {
       });
       const s = dissolving ? Math.max(0.02, 1 - dissolving.f) : 1;
       rig.root.scale.set(s, s, s);
-      rig.silhouette.visible = xray > 0.01;
+      // (Opus 5.5) silhouettes only where something lies in front (PLAN 12.6, step 4): a CPU
+      // sight test instead of GreaterDepth, because the X-ray hides the opaque terrain.
+      rig.silhouette.visible =
+        xray > 0.01 && lineOfSight(this.engine.world, pose.position, [p.x, p.y + 1, p.z]) !== 'clear';
       const silhouette = rig.silhouette.material as MeshBasicMaterial;
       silhouette.opacity = (theme === 'pixel' ? 1 : theme === 'watercolor' ? 0.6 : 0.5) * xray;
     }
@@ -487,8 +496,9 @@ export class ReplayScene {
       const track = engine.tracks.get(ui.target);
       this.arm.material = rig ? (rig.mesh.material as Material) : this.blobMaterial;
       const f = facing(pose.yaw, pose.pitch);
-      const right = facing(pose.yaw - 90, 0);
-      const down = new Vector3().crossVectors(new Vector3(...right), new Vector3(...f));
+      // (Opus 5.5) yaw + 90 is the right hand (yaw 0 faces south, west is on the right).
+      const right = facing(pose.yaw + 90, 0);
+      const down = new Vector3().crossVectors(new Vector3(...f), new Vector3(...right));
       const action = track ? actionProgress(track.actions, t) : null;
       const swing = action ? Math.sin(action.f * Math.PI) : 0;
       const walk =
@@ -497,15 +507,15 @@ export class ReplayScene {
           : 0;
       const p = pose.position;
       this.arm.position.set(
-        p[0] + f[0] * 0.42 + right[0] * 0.3 + down.x * 0.34,
-        p[1] + f[1] * 0.42 + down.y * 0.34 + walk,
-        p[2] + f[2] * 0.42 + right[2] * 0.3 + down.z * 0.34,
+        p[0] + f[0] * 0.45 + right[0] * 0.48 + down.x * 0.4,
+        p[1] + f[1] * 0.45 + down.y * 0.4 + walk,
+        p[2] + f[2] * 0.45 + right[2] * 0.48 + down.z * 0.4,
       );
       this.arm.rotation.set(0, 0, 0);
       this.arm.rotation.order = 'YXZ';
       this.arm.rotation.y = Math.PI - pose.yaw * RAD;
       this.arm.rotation.x = -pose.pitch * RAD + 1.15 - swing * 0.9;
-      this.arm.rotation.z = 0.12;
+      this.arm.rotation.z = -0.12;
       this.armItem.visible = item.state === 'held' && item.holder === ui.target;
     }
 
@@ -552,7 +562,8 @@ export class ReplayScene {
       // A hidden own figure (POV) still lights its surroundings.
       for (const p of poses.values()) {
         if (!p.inScene) continue;
-        candidates.push({ position: [p.x, p.y + 1.9, p.z], color: 'self', intensity: 2.2, distance: 8 });
+        // (Opus 5.5) above the head and soft (PLAN 11.3), so the top of the head is not blown out.
+        candidates.push({ position: [p.x, p.y + 2.6, p.z], color: 'self', intensity: 1.6, distance: 8 });
       }
     }
     const [cx, cy, cz] = pose.position;
@@ -660,9 +671,11 @@ export class ReplayScene {
           position: [state.cage.at[0], state.cage.at[1] + 3.4, state.cage.at[2]],
           through: true,
         });
-      if (ui.camera === 'marker' || ui.camera === 'free' || ui.camera === 'drone') {
+      // (Opus 5.5) pins belong to the marker camera (PLAN 11.4) and the free camera; event pins
+      // only within 10 s of the playhead, own markers always.
+      if (ui.camera === 'marker' || ui.camera === 'free') {
         for (const pin of engine.allMarkers()) {
-          if (Math.abs(pin.t - t) > 30_000 && !pin.own) continue;
+          if (Math.abs(pin.t - t) > 10_000 && !pin.own) continue;
           out.push({
             id: `pin:${pin.id}`,
             kind: 'pin',
@@ -670,7 +683,8 @@ export class ReplayScene {
             sub: clockShort(pin.t),
             color: pin.color,
             position: [pin.position[0], pin.position[1] + 1.2, pin.position[2]],
-            through: true,
+            // (Opus 5.5) behind walls only in the X-ray view.
+            through: pin.own || engine.xrayShown,
             pin: pin.id,
           });
         }

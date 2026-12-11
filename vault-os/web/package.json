@@ -24,6 +24,7 @@
     "check:p0": "node scripts/check-p0.mjs",
     "check:p1": "node scripts/check-p1.mjs",
     "check:archive": "node scripts/check-archive.mjs",
+    "check:replay": "node scripts/check-replay.mjs",
     "shoot:pages": "node scripts/shoot-pages.mjs"
   },
   "dependencies": {

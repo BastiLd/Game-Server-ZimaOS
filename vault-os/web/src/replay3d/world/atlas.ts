@@ -226,7 +226,15 @@ function tilePixels(tile: number, theme: ThemeName, seed: number): Uint8ClampedA
         const d = raw[Math.min(15, y + 1) * 16 + x] as Rgba;
         c = [(c[0] * 2 + r[0] + d[0]) / 4, (c[1] * 2 + r[1] + d[1]) / 4, (c[2] * 2 + r[2] + d[2]) / 4, c[3]];
         c = wash(c, x, y, seed, tile);
-      } else if (theme === 'pixel') c = egaDither(c, x, y);
+      } else if (theme === 'pixel' && c[3] > 0) {
+        // (Opus 5.5) dithered in 2 × 2 texel cells of the averaged colour: a texel-wide
+        // checkerboard turned every distant wall into noise once the screen was dithered again.
+        const bx = x & ~1;
+        const by = y & ~1;
+        const cell = [0, 1, 16, 17].map((o) => raw[by * 16 + bx + o] as Rgba);
+        const mean = (k: 0 | 1 | 2): number => cell.reduce((sum, e) => sum + e[k], 0) / 4;
+        c = egaDither([mean(0), mean(1), mean(2), c[3]], bx >> 1, by >> 1);
+      }
       const i = (y * 16 + x) * 4;
       out[i] = c[0];
       out[i + 1] = c[1];
