@@ -8,8 +8,9 @@ plugins {
 group = "net.eichenhain"
 version = "0.1.0"
 
-val paperVersion: String by project
-val javaVersion: String by project
+// Gradle 9.6 deprecates the "by project" delegate; read the properties explicitly. (Opus 5.5)
+val paperVersion = providers.gradleProperty("paperVersion").get()
+val javaVersion = providers.gradleProperty("javaVersion").get()
 
 repositories {
     mavenCentral()
