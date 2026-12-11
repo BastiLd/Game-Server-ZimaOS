@@ -1061,7 +1061,7 @@ Abnahme (15):    (Opus 5.5) Jeder Punkt geprüft am Endstand der Etappe 9. Alle 
 | H1 | erfüllt mit Abweichung | `check:plugin` grün (alle Punkte aus 13.7). Der Gradle-Build selbst lief nicht: `repo.papermc.io` ist aus dieser Umgebung gesperrt und nur JDK 21 installiert (siehe Etappe 8). Plan: in einer Umgebung mit JDK 25 und Zugriff auf PaperMC `./gradlew build` ausführen |
 | H2 | erfüllt | Jede Etappe mit Status, Entscheidungen, Prüfung und Credits; Modellwechsel vermerkt |
 | H3 | erfüllt | `README.md` mit Start, Struktur, Themes, bekannten Lücken und dem Rundgang als nummerierte Liste |
-| H4 | läuft | frischer Klon nach dem Commit, Ergebnis folgt im nächsten Commit |
+| H4 | erfüllt | frischer Klon von Commit `4a383c3` nach `/tmp`: `npm install` in 25 s ohne Fehler (nur eine Veraltet-Warnung zu eslint 9), `npm run dev` antwortet sofort mit 200, `?state=error` zeigt dort den Fehlerzustand; `generated/` umbenannt, `npm run build` ohne Warnung (7 statische Routen, `out/` 3,9 MB), `npm run start` liefert 200, `?state=error` bleibt dort ohne Wirkung, ARCHIV und REPLAY laden im Produktionsbuild auf „Hoch“; keine externen Anfragen, in der Konsole nur die bekannten Fremdwarnungen von three.js und dem Software-Renderer (Opus 5.5) |
 | H5 | erfüllt | `git log`: Etappe 0 bis 9 je mit mindestens einem Commit `… Etappe N: Titel` |
 
 Credits:         verbraucht 0, Rest 50 (Endstand des Prototyps)
