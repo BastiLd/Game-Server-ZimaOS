@@ -4,9 +4,16 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
-## [1.3.0] - 2026-12-10
+## [1.3.0] - 2026-12-11
+
+Enthaelt alle Aenderungen aus 1.2.4 und 1.2.5 (Render-/Simulationsdistanz,
+Rechte-Fix fuer `server.properties`, RAM/CPU-Rechner).
 
 ### Added
+- **VAULT-OS 95 Vorschau komplett**: alle zehn Etappen aus `vault-os/PLAN.md`
+  (Desktop, Akten, 3D-Archiv, 3D-Replay, drei Themes, Sound, Hilfe,
+  Task-Manager, Bildschirmschoner). Weiter nur Mock-Daten, siehe
+  `vault-os/README.md` und `vault-os/docs/BUILD-LOG.md`. (Opus 5.5)
 - **Plugins & Mods neu aufgebaut**: Reiter „Entdecken" und „Installiert".
   Entdecken zeigt Karten mit Icon, Autor, Beschreibung, Downloads und
   Kategorien; filterbar nach Art, Kategorie, Sortierung und „nur fuer meine
@@ -35,6 +42,35 @@ nach [SemVer](https://semver.org/lang/de/).
   erstellt; Welt, Port und Daten-Volume bleiben erhalten.
 - Bei Hybrid-Servern wird der Zielordner im Dialog gewaehlt statt ueber ein
   Browser-Eingabefenster.
+
+## [1.2.5] - 2026-12-10
+
+### Fixed
+- **Server startete nach „Einstellungen speichern" in einer Schleife neu**
+  (`AccessDeniedException: /data/server.properties`): Das Panel hat Dateien
+  als `root` in den Container gelegt, der Minecraft-Server läuft aber als
+  UID 1000 und konnte `server.properties` danach nicht mehr schreiben. Dateien
+  (Einstellungen, Datei-Editor, Plugins) gehören jetzt dem Server-User
+  (`UID`/`GID` aus dem Container, Standard 1000). Einmal neu speichern repariert
+  einen betroffenen Server.
+- Speichern klappt jetzt auch, wenn der Server gestoppt ist oder hängt.
+
+### Added
+- **„Was brauche ich dafür?"** im Einstellungen-Tab: zeigt geschätzten RAM-
+  und CPU-Bedarf für Render-/Simulationsdistanz und Spielerzahl. Der Regler
+  lässt sich nur so weit hochziehen, wie der zugewiesene RAM reicht (10 %
+  Puffer). Zu hohe gespeicherte Werte werden angezeigt und beim Speichern
+  gesenkt. Simulations-Distanz ist auf die Render-Distanz begrenzt.
+
+## [1.2.4] - 2026-12-10
+
+### Added
+- **Render-Distanz und Simulations-Distanz einstellbar**: Im Tab
+  „Einstellungen" gibt es zwei Schieberegler (3 bis 32 Chunks, Standard 10),
+  die `view-distance` und `simulation-distance` in `server.properties`
+  schreiben. Werte werden auf den gültigen Bereich begrenzt.
+- Button **„Speichern & neu starten"**: speichert die Einstellungen und startet
+  einen laufenden Server direkt neu, damit die Änderung sofort greift.
 
 ## [1.2.3] - 2026-12-10
 

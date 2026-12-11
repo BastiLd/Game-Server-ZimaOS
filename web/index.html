@@ -647,7 +647,10 @@
                                     <h3 style="font-size: 1.25rem; margin-bottom: 0.25rem;" data-i18n="set.title">Server-Einstellungen</h3>
                                     <p style="color: var(--text-muted); font-size: 0.85rem;" data-i18n="set.desc">Aternos-artige Optionen, die in server.properties geschrieben werden.</p>
                                 </div>
-                                <button class="btn btn-primary" id="btn-settings-save" onclick="app.saveSettings()" data-i18n="set.save">Einstellungen speichern</button>
+                                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                                    <button class="btn btn-primary" id="btn-settings-save" onclick="app.saveSettings()" data-i18n="set.save">Einstellungen speichern</button>
+                                    <button class="btn" id="btn-settings-save-restart" onclick="app.saveSettings(true)" data-i18n="set.save_restart">Speichern &amp; neu starten</button>
+                                </div>
                             </div>
                             <p class="file-hint-banner" style="margin-top:0.75rem;" data-i18n="set.restart_hint">Änderungen erfordern einen Server-Neustart.</p>
 
@@ -678,6 +681,31 @@
                                 <div class="setting-card"><span class="setting-label" data-i18n="set.nether">Nether</span><label class="toggle-switch"><input type="checkbox" id="set-allow-nether"><span class="toggle-slider"></span></label></div>
                                 <div class="setting-card"><span class="setting-label" data-i18n="set.forcegm">Spielmodus erzwingen</span><label class="toggle-switch"><input type="checkbox" id="set-force-gamemode"><span class="toggle-slider"></span></label></div>
                                 <div class="setting-card"><span class="setting-label" data-i18n="set.spawnprot">Spawn-Schutz</span><input type="number" min="0" max="1000" id="set-spawn-protection"></div>
+                                <!-- v1.2.4: Render-/Simulationsdistanz -->
+                                <div class="setting-card full"><span class="setting-label"><span data-i18n="set.viewdist">Render-Distanz (Sichtweite)</span></span>
+                                    <div class="range-container"><input type="range" class="range-slider" min="3" max="32" value="10" id="set-view-distance" oninput="app.updateDistanceLabel('set-view-distance')"><span class="range-value" id="set-view-distance-label">10 Chunks</span></div>
+                                    <small class="setting-help" data-i18n="set.viewdist_desc">Wie weit Spieler die Welt sehen. Standard 10. Höhere Werte kosten deutlich mehr RAM und CPU.</small>
+                                </div>
+                                <div class="setting-card full"><span class="setting-label"><span data-i18n="set.simdist">Simulations-Distanz</span></span>
+                                    <div class="range-container"><input type="range" class="range-slider" min="3" max="32" value="10" id="set-simulation-distance" oninput="app.updateDistanceLabel('set-simulation-distance')"><span class="range-value" id="set-simulation-distance-label">10 Chunks</span></div>
+                                    <small class="setting-help" data-i18n="set.simdist_desc">Bis wohin Mobs, Pflanzen und Redstone aktiv sind. Standard 10. Darf kleiner als die Render-Distanz sein.</small>
+                                </div>
+                                <!-- v1.2.4: Ressourcen-Rechner (RAM/CPU fuer die gewaehlten Distanzen) -->
+                                <div class="setting-card full res-calc" id="res-calc">
+                                    <div class="res-calc-head">
+                                        <span class="setting-label"><span data-i18n="res.title">Was brauche ich dafür?</span></span>
+                                        <label class="res-players"><span data-i18n="res.players">Spieler gleichzeitig</span>
+                                            <input type="number" min="1" max="100" value="3" id="res-players" oninput="app.updateResourceEstimate()"></label>
+                                    </div>
+                                    <div class="res-bar"><div class="res-bar-fill" id="res-bar-fill"></div></div>
+                                    <div class="res-rows">
+                                        <div><span class="res-k" data-i18n="res.ram">RAM</span><span class="res-v" id="res-ram">-</span></div>
+                                        <div><span class="res-k" data-i18n="res.cpu">CPU</span><span class="res-v" id="res-cpu">-</span></div>
+                                        <div><span class="res-k" data-i18n="res.limit">Maximum mit deinem RAM</span><span class="res-v" id="res-limit">-</span></div>
+                                    </div>
+                                    <p class="res-warn" id="res-warn" style="display:none;"></p>
+                                    <small class="setting-help" data-i18n="res.note">Schätzung. Mods brauchen zusätzlich RAM. Mehr RAM gibst du dem Server im Tab Software / Version.</small>
+                                </div>
                                 <div class="setting-card full"><span class="setting-label" data-i18n="set.motd">MOTD (Server-Beschreibung)</span><input type="text" id="set-motd" maxlength="200"></div>
                                 <div class="setting-card full"><span class="setting-label" data-i18n="set.resourcepack">Ressourcenpaket-URL</span><input type="text" id="set-resource-pack" placeholder="https://..."></div>
                             </div>

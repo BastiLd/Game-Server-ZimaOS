@@ -219,6 +219,26 @@
                 'set.desc': 'Aternos-style options written to server.properties. A server restart is required to apply them.',
                 'set.restart_hint': 'Changes require a server restart.',
                 'set.save': 'Save settings',
+                'set.save_restart': 'Save & restart',
+                'set.viewdist': 'Render distance (view distance)',
+                'set.viewdist_desc': 'How far players can see the world. Default 10. Higher values cost noticeably more RAM and CPU.',
+                'set.simdist': 'Simulation distance',
+                'set.simdist_desc': 'How far mobs, crops and redstone stay active. Default 10. May be lower than the render distance.',
+                'set.chunks': '{n} chunks',
+                'res.title': 'What do I need for this?',
+                'res.players': 'Players at once',
+                'res.ram': 'RAM',
+                'res.cpu': 'CPU',
+                'res.limit': 'Maximum with your RAM',
+                'res.ram_val': 'approx. {need} GB of {have} GB',
+                'res.ram_val_nohave': 'approx. {need} GB',
+                'res.cpu_low': 'Low (2 cores are enough)',
+                'res.cpu_mid': 'Medium (4 cores recommended)',
+                'res.cpu_high': 'High (6+ fast cores recommended)',
+                'res.limit_val': '{n} chunks at {ram} GB RAM',
+                'res.clamped': 'Saved render distance {file} is too high for your RAM. It will be set to {n} when you save.',
+                'res.note': 'Estimate. Mods need extra RAM. Give the server more RAM in the Software / Version tab.',
+                'toast.settings_saved_restart': 'Settings saved. Restarting server...',
                 'set.maxplayers': 'Max players', 'set.gamemode': 'Game mode', 'set.difficulty': 'Difficulty',
                 'set.whitelist': 'Whitelist', 'set.cracked': 'Cracked (offline mode)', 'set.pvp': 'PvP',
                 'set.cmdblock': 'Command blocks', 'set.flight': 'Allow flight', 'set.monsters': 'Monsters',
@@ -412,6 +432,26 @@
                 'set.desc': 'Aternos-artige Optionen, die in server.properties geschrieben werden. Zum Übernehmen ist ein Server-Neustart nötig.',
                 'set.restart_hint': 'Änderungen erfordern einen Server-Neustart.',
                 'set.save': 'Einstellungen speichern',
+                'set.save_restart': 'Speichern & neu starten',
+                'set.viewdist': 'Render-Distanz (Sichtweite)',
+                'set.viewdist_desc': 'Wie weit Spieler die Welt sehen. Standard 10. Höhere Werte kosten deutlich mehr RAM und CPU.',
+                'set.simdist': 'Simulations-Distanz',
+                'set.simdist_desc': 'Bis wohin Mobs, Pflanzen und Redstone aktiv sind. Standard 10. Darf kleiner als die Render-Distanz sein.',
+                'set.chunks': '{n} Chunks',
+                'res.title': 'Was brauche ich dafür?',
+                'res.players': 'Spieler gleichzeitig',
+                'res.ram': 'RAM',
+                'res.cpu': 'CPU',
+                'res.limit': 'Maximum mit deinem RAM',
+                'res.ram_val': 'ca. {need} GB von {have} GB',
+                'res.ram_val_nohave': 'ca. {need} GB',
+                'res.cpu_low': 'Niedrig (2 Kerne reichen)',
+                'res.cpu_mid': 'Mittel (4 Kerne empfohlen)',
+                'res.cpu_high': 'Hoch (6+ schnelle Kerne empfohlen)',
+                'res.limit_val': '{n} Chunks bei {ram} GB RAM',
+                'res.clamped': 'Die gespeicherte Render-Distanz {file} ist zu hoch für deinen RAM. Beim Speichern wird sie auf {n} gesetzt.',
+                'res.note': 'Schätzung. Mods brauchen zusätzlich RAM. Mehr RAM gibst du dem Server im Tab Software / Version.',
+                'toast.settings_saved_restart': 'Einstellungen gespeichert. Server startet neu...',
                 'set.maxplayers': 'Maximale Spieler', 'set.gamemode': 'Spielmodus', 'set.difficulty': 'Schwierigkeit',
                 'set.whitelist': 'Whitelist', 'set.cracked': 'Gecrackt (Offline-Modus)', 'set.pvp': 'PvP',
                 'set.cmdblock': 'Befehlsblöcke', 'set.flight': 'Fliegen erlauben', 'set.monsters': 'Monster',
@@ -814,6 +854,8 @@
                 localStorage.setItem(LANG_KEY, lang);
                 this._applyLanguageUI();
                 applyTranslations();
+                this.updateDistanceLabel('set-view-distance');
+                this.updateDistanceLabel('set-simulation-distance');
                 // Dynamisch gerenderte Bereiche neu aufbauen, damit auch sie uebersetzt sind.
                 try {
                     this.renderServerGrid();
@@ -1827,7 +1869,94 @@
                     'spawn-protection':    { id: 'set-spawn-protection', type: 'int' },
                     'motd':                { id: 'set-motd', type: 'str' },
                     'resource-pack':       { id: 'set-resource-pack', type: 'str' },
+                    // v1.2.4: Render-/Simulationsdistanz (Chunks, 3-32, Standard 10)
+                    'view-distance':       { id: 'set-view-distance', type: 'int', min: 3, max: 32, def: 10 },
+                    'simulation-distance': { id: 'set-simulation-distance', type: 'int', min: 3, max: 32, def: 10 },
                 };
+            }
+
+            updateDistanceLabel(inputId) {
+                const el = document.getElementById(inputId);
+                const lbl = document.getElementById(`${inputId}-label`);
+                if (el && lbl) lbl.innerText = t('set.chunks', { n: el.value });
+                this.updateResourceEstimate();
+            }
+
+            /* v1.2.4: grobe RAM-/CPU-Schaetzung fuer Render-/Simulationsdistanz.
+               Pro Spieler werden (2d+1)^2 Chunks geladen, ~0,55 MB pro Chunk,
+               plus Grundbedarf des Servers (mit Mod-Loader mehr). */
+            _estimateRamGb(viewDist, players, software) {
+                const sw = (software || '').toLowerCase();
+                const modded = ['fabric', 'forge', 'neoforge', 'quilt'].some(k => sw.includes(k));
+                const base = modded ? 2.2 : 1.2;
+                const chunks = Math.pow(2 * viewDist + 1, 2);
+                return base + players * chunks * 0.55 / 1024;
+            }
+
+            updateResourceEstimate() {
+                const vdEl = document.getElementById('set-view-distance');
+                const sdEl = document.getElementById('set-simulation-distance');
+                if (!vdEl || !sdEl) return;
+                const server = this.getServer(this.activeServerId) || {};
+                const ramMax = Number(server.ramMax) || 0;
+                const plEl = document.getElementById('res-players');
+                let players = parseInt(plEl && plEl.value, 10);
+                if (isNaN(players) || players < 1) players = 1;
+                if (server.id && plEl) localStorage.setItem(`cc_res_players_${server.id}`, String(players));
+
+                // Hoechste Render-Distanz, die in den zugewiesenen RAM passt.
+                let maxVd = 32;
+                if (ramMax > 0) {
+                    maxVd = 3;
+                    for (let d = 3; d <= 32; d++) {
+                        if (this._estimateRamGb(d, players, server.software) <= ramMax * 0.9) maxVd = d; // 10 % Puffer
+                    }
+                }
+                const prevVd = parseInt(vdEl.value, 10);
+                vdEl.max = String(maxVd);
+                if (prevVd > maxVd) vdEl.value = String(maxVd);
+                const vd = parseInt(vdEl.value, 10);
+                // Simulation ueber die Sichtweite hinaus bringt nichts -> begrenzen.
+                const prevSd = parseInt(sdEl.value, 10);
+                sdEl.max = String(Math.max(3, vd));
+                if (prevSd > vd) sdEl.value = String(vd);
+                const sd = parseInt(sdEl.value, 10);
+                const vdLbl = document.getElementById('set-view-distance-label');
+                const sdLbl = document.getElementById('set-simulation-distance-label');
+                if (vdLbl) vdLbl.innerText = t('set.chunks', { n: vd });
+                if (sdLbl) sdLbl.innerText = t('set.chunks', { n: sd });
+
+                const need = this._estimateRamGb(vd, players, server.software);
+                const needR = Math.ceil(need * 10) / 10;
+                const ramTxt = document.getElementById('res-ram');
+                if (ramTxt) ramTxt.innerText = ramMax > 0
+                    ? t('res.ram_val', { need: needR.toFixed(1), have: ramMax })
+                    : t('res.ram_val_nohave', { need: needR.toFixed(1) });
+                const fill = document.getElementById('res-bar-fill');
+                if (fill) {
+                    const pct = ramMax > 0 ? Math.min(100, need / ramMax * 100) : 0;
+                    fill.style.width = `${pct}%`;
+                    fill.classList.toggle('warn', pct >= 80 && pct < 100);
+                    fill.classList.toggle('over', pct >= 100);
+                }
+                const simLoad = Math.pow(2 * sd + 1, 2) * players;
+                const cpuKey = simLoad < 1500 ? 'res.cpu_low' : (simLoad < 5000 ? 'res.cpu_mid' : 'res.cpu_high');
+                const cpuTxt = document.getElementById('res-cpu');
+                if (cpuTxt) cpuTxt.innerText = t(cpuKey);
+                const lim = document.getElementById('res-limit');
+                if (lim) lim.innerText = ramMax > 0 ? t('res.limit_val', { n: maxVd, ram: ramMax }) : '-';
+
+                // Hinweis, wenn der gespeicherte Wert zu hoch fuer den RAM war.
+                const warn = document.getElementById('res-warn');
+                const fileVd = this._distFromFile;
+                if (warn) {
+                    if (fileVd && fileVd > maxVd) {
+                        warn.style.display = '';
+                        warn.innerText = t('res.clamped', { file: fileVd, n: maxVd });
+                    } else {
+                        warn.style.display = 'none';
+                    }
+                }
             }
 
             async loadSettings(serverId) {
@@ -1849,13 +1978,19 @@
                         if (f.type === 'bool') el.checked = (val === 'true');
                         else if (f.type === 'boolinv') el.checked = (val === 'false');
                         else if (val !== undefined) el.value = val;
+                        else if (f.def !== undefined) el.value = f.def;
                     }
+                    this._distFromFile = parseInt(props['view-distance'], 10) || 0;
+                    const plEl = document.getElementById('res-players');
+                    if (plEl) plEl.value = localStorage.getItem(`cc_res_players_${id}`) || '3';
+                    this.updateDistanceLabel('set-view-distance');
+                    this.updateDistanceLabel('set-simulation-distance');
                 } catch (err) {
                     this.showToast(t('toast.settings_load_fail'), 'warn');
                 }
             }
 
-            async saveSettings() {
+            async saveSettings(restart = false) {
                 const id = this.activeServerId;
                 if (!id) return;
                 const fields = this._settingsFields();
@@ -1865,7 +2000,13 @@
                     if (!el) continue;
                     if (f.type === 'bool') updates[key] = el.checked ? 'true' : 'false';
                     else if (f.type === 'boolinv') updates[key] = el.checked ? 'false' : 'true';
-                    else if (f.type === 'int') updates[key] = String(parseInt(el.value, 10) || 0);
+                    else if (f.type === 'int') {
+                        let n = parseInt(el.value, 10);
+                        if (isNaN(n)) n = (f.def !== undefined) ? f.def : 0;
+                        if (f.min !== undefined) n = Math.max(f.min, n);
+                        if (f.max !== undefined) n = Math.min(f.max, n);
+                        updates[key] = String(n);
+                    }
                     else updates[key] = el.value;
                 }
                 // Bestehende Datei zeilenweise mergen (unbekannte Zeilen erhalten).
@@ -1884,7 +2025,15 @@
                 try {
                     await API.writeFile(id, 'server.properties', content);
                     this._settingsRaw = content;
-                    this.showToast(t('toast.settings_saved'), 'success');
+                    this._distFromFile = parseInt(updates['view-distance'], 10) || 0;
+                    this.updateResourceEstimate();
+                    const server = this.getServer(id);
+                    if (restart && server && server.status === 'running') {
+                        this.showToast(t('toast.settings_saved_restart'), 'success');
+                        await this._powerAction(id, 'restart');
+                    } else {
+                        this.showToast(t('toast.settings_saved'), 'success');
+                    }
                 } catch (err) {
                     this.showToast('Error: ' + err.message, 'error');
                 }

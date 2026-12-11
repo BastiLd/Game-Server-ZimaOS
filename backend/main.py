@@ -1030,13 +1030,36 @@ def _ensure_plugin_dir(container: Container, plugin_dir: str) -> None:
         raise HTTPException(500, f"Konnte Verzeichnis {plugin_dir} nicht anlegen")
 
 
+def _container_uid_gid(container: Container) -> tuple[int, int]:
+    """
+    v1.2.4: UID/GID, unter der der Minecraft-Prozess im Container laeuft.
+    itzg/minecraft-server nutzt standardmaessig 1000:1000 (per ENV UID/GID
+    aenderbar). Dateien, die das Panel per put_archive ablegt, muessen diesem
+    User gehoeren - sonst landen sie als root:root im Volume und der Server
+    kann sie beim Start nicht mehr schreiben (AccessDeniedException auf
+    server.properties -> Container startet in Schleife neu).
+    """
+    uid, gid = 1000, 1000
+    try:
+        env_list = (container.attrs.get("Config") or {}).get("Env") or []
+        env = dict(e.split("=", 1) for e in env_list if "=" in e)
+        uid = int(env.get("UID", uid))
+        gid = int(env.get("GID", gid))
+    except (ValueError, AttributeError):
+        pass
+    return uid, gid
+
+
 def _put_file_into_container(container: Container, target_dir: str, filename: str, payload: bytes) -> None:
     """Packt den Bytes-Inhalt als tar und legt ihn im Container ab."""
+    uid, gid = _container_uid_gid(container)
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tar:
         info = tarfile.TarInfo(name=filename)
         info.size = len(payload)
         info.mode = 0o644
+        info.uid = uid
+        info.gid = gid
         info.mtime = int(time.time())
         tar.addfile(info, io.BytesIO(payload))
     buf.seek(0)
@@ -1687,7 +1710,12 @@ def _read_file_from_container(container: Container, path: str) -> str:
 def _write_file_into_container(container: Container, full_path: str, content: str) -> None:
     parent = full_path.rsplit("/", 1)[0]
     filename = full_path.rsplit("/", 1)[1]
-    _ensure_plugin_dir(container, parent)  # mkdir -p (Helper passt - macht keine Annahmen)
+    # mkdir -p geht nur per exec, also nur bei laufendem Container. /data gibt
+    # es immer; so klappt Speichern auch bei gestopptem/haengendem Server.
+    if parent != "/data":
+        container.reload()
+        if (container.status or "").lower() == "running":
+            _ensure_plugin_dir(container, parent)
     payload = content.encode("utf-8")
     _put_file_into_container(container, parent, filename, payload)
 
