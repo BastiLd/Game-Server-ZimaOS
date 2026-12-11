@@ -1001,9 +1001,8 @@ Entscheidungen:  (alle Opus 5.5)
                  11. **Ladetitel des Replays** zeigt nur das Aktenzeichen, bis die Daten da sind.
                  Vorher stand dort kurz das volle Zeitfenster, auch bei LOG-0412 und LCK-0007
                  (gefunden mit der Probe zu D3).
-Offen:           Der Gradle-Build des Plugins (H1, siehe Etappe 8). robert hat am 11.12.2026 den
-                 Netzzugang erweitert; diese Sitzung lief noch mit den alten Regeln
-                 (`repo.papermc.io` weiter 403), eine neue Sitzung mit JDK 25 holt ihn nach.
+Offen:           nichts. Der Gradle-Build des Plugins (H1) lief am 11.12.2026 auf der
+                 Cloud-Umgebung `game-server-zimaos` erfolgreich durch (Opus 5.5, siehe H1).
 Prüfung:         typecheck, lint (`--max-warnings 0`), `format:check`, 39 Vitest-Tests,
                  `check:plugin`, alle zehn browserbasierten Prüfskripte und `npm run tour` in allen
                  drei Themes grün am Endstand (Laufzeiten: archive 12 min, replay 12 min, die
@@ -1058,7 +1057,7 @@ Abnahme (15):    (Opus 5.5) Jeder Punkt geprüft am Endstand der Etappe 9. Alle 
 | G2 | erfüllt | `docs/CREDITS.md`: keine generierten oder importierten Dateien, Higgsfield 0 von 50 Credits, Schriften mit Lizenz |
 | G3 | erfüllt | `web/public/assets/generated/` enthält nur `.gitkeep`; im frischen Klon umbenannt, dann Build und die Screens Desktop, ARCHIV und REPLAY aus dem Produktionsbuild ohne Befund (siehe H4) |
 | G4 | erfüllt, eine Abweichung | Suche nach Schlüsseln und Tokens ohne Treffer. Alle Schriften lokal über `@fontsource`; acht unter OFL 1.1, Special Elite unter Apache 2.0 (ebenfalls frei, von PLAN 6 ausdrücklich genannt, in CREDITS vermerkt) |
-| H1 | erfüllt mit Abweichung | `check:plugin` grün (alle Punkte aus 13.7). Der Gradle-Build selbst lief nicht: `repo.papermc.io` ist aus dieser Umgebung gesperrt und nur JDK 21 installiert (siehe Etappe 8). Nachtrag 11.12.2026 (Opus 5.5): JDK 25 per apt installiert, Gradle 9.9.4 lädt und `./gradlew help` läuft ohne Warnung (veraltete `by project`-Delegates ersetzt); `./gradlew build` scheitert nur noch an `repo.papermc.io` (403). Eine Cloud-Umgebung `game-server-zimaos` mit genau diesem Host und JDK 25 im Setup-Skript ist angelegt; der Build folgt in einer Sitzung auf dieser Umgebung |
+| H1 | erfüllt | `check:plugin` grün (alle Punkte aus 13.7). Nachtrag 11.12.2026 (Opus 5.5): `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew build` in `plugin/` auf der Cloud-Umgebung `game-server-zimaos` (OpenJDK 25.0.5.1, Gradle 9.9.4, Paper-API von `repo.papermc.io`): BUILD SUCCESSFUL ohne Compile-Fehler und ohne Warnung (`--warning-mode all`), `build/libs/VaultLog-0.1.0.jar` (43 KB, 62 Einträge mit `plugin.yml`, `config.yml`, `db/V001__init.sql`). Die Jar ist nicht eingecheckt |
 | H2 | erfüllt | Jede Etappe mit Status, Entscheidungen, Prüfung und Credits; Modellwechsel vermerkt |
 | H3 | erfüllt | `README.md` mit Start, Struktur, Themes, bekannten Lücken und dem Rundgang als nummerierte Liste |
 | H4 | erfüllt | frischer Klon von Commit `4a383c3` nach `/tmp`: `npm install` in 25 s ohne Fehler (nur eine Veraltet-Warnung zu eslint 9), `npm run dev` antwortet sofort mit 200, `?state=error` zeigt dort den Fehlerzustand; `generated/` umbenannt, `npm run build` ohne Warnung (7 statische Routen, `out/` 3,9 MB), `npm run start` liefert 200, `?state=error` bleibt dort ohne Wirkung, ARCHIV und REPLAY laden im Produktionsbuild auf „Hoch“; keine externen Anfragen, in der Konsole nur die bekannten Fremdwarnungen von three.js und dem Software-Renderer (Opus 5.5) |

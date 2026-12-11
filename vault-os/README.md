@@ -119,8 +119,8 @@ bleiben frei. Die Tasten im Archiv und im Replay stehen in der Hilfe
   „Diese Funktion ist in der Vorschau nicht verfügbar.“
 - **Plugin ohne Logik.** `plugin/` ist ein Skelett mit Paketen, Klassen,
   Javadoc und SQL-Schema. Der Gradle-Build braucht JDK 25 und Zugriff auf
-  `repo.papermc.io`; in der Bauumgebung war beides nicht vorhanden, geprüft
-  wurde mit `javac` gegen Stubs (siehe BUILD-LOG, Etappe 8).
+  `repo.papermc.io`; `./gradlew build` läuft damit ohne Fehler und Warnung
+  (siehe BUILD-LOG, Abnahme H1).
 - **Keine generierten Assets.** Texturen, Skins und Bilder entstehen prozedural
   zur Laufzeit, Higgsfield wurde nicht genutzt (0 von 50 Credits, siehe
   `docs/CREDITS.md`).
