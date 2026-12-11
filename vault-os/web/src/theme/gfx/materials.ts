@@ -237,36 +237,38 @@ export class MaterialLibrary {
       return new MeshToonMaterial({ ...common, gradientMap: this.ramp });
     }
     const material = new MeshLambertMaterial({ ...common, flatShading: true });
-    addShaderPatch(material, map ? 'snap-affine' : 'snap', (shader) => this.patchPixel(shader, Boolean(map)));
+    addShaderPatch(material, map ? 'snap-affine' : 'snap', (shader) =>
+      pixelSnap(shader, this.snap, Boolean(map)),
+    );
     return material;
   }
+}
 
-  /** Vertex snapping and, for textured furniture, affine texture mapping (PLAN 12.2). */
-  private patchPixel(shader: Shader, affine: boolean): void {
-    shader.uniforms.uSnap = this.snap;
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        'void main() {',
-        `uniform vec2 uSnap;\n${affine ? 'varying float vAffine;\n' : ''}void main() {`,
-      )
-      .replace(
-        '#include <project_vertex>',
-        `#include <project_vertex>
-        {
-          vec3 ndc = gl_Position.xyz / max(gl_Position.w, 1e-4);
-          ndc.xy = floor(ndc.xy * uSnap + 0.5) / uSnap;
-          gl_Position.xyz = ndc * gl_Position.w;
-        }
-        ${affine ? '#ifdef USE_MAP\n vAffine = gl_Position.w; vMapUv *= vAffine;\n#endif' : ''}`,
-      );
-    if (!affine) return;
-    shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'varying float vAffine;\nvoid main() {')
-      .replace(
-        '#include <map_fragment>',
-        `#ifdef USE_MAP
-          diffuseColor *= texture2D( map, vMapUv / vAffine );
-        #endif`,
-      );
-  }
+/**
+ * Vertex snapping and, for textured furniture and figures, affine texture mapping (PLAN
+ * 12.2). (Opus 5.5) Shared with the replay, which snaps its chunk meshes without the affine part.
+ */
+export function pixelSnap(shader: Shader, snap: { value: Vector2 }, affine: boolean): void {
+  shader.uniforms.uSnap = snap;
+  shader.vertexShader = shader.vertexShader
+    .replace('void main() {', `uniform vec2 uSnap;\n${affine ? 'varying float vAffine;\n' : ''}void main() {`)
+    .replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      {
+        vec3 ndc = gl_Position.xyz / max(gl_Position.w, 1e-4);
+        ndc.xy = floor(ndc.xy * uSnap + 0.5) / uSnap;
+        gl_Position.xyz = ndc * gl_Position.w;
+      }
+      ${affine ? '#ifdef USE_MAP\n vAffine = gl_Position.w; vMapUv *= vAffine;\n#endif' : ''}`,
+    );
+  if (!affine) return;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('void main() {', 'varying float vAffine;\nvoid main() {')
+    .replace(
+      '#include <map_fragment>',
+      `#ifdef USE_MAP
+        diffuseColor *= texture2D( map, vMapUv / vAffine );
+      #endif`,
+    );
 }
