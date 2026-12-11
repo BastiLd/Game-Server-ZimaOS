@@ -16,7 +16,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | fertig (Opus 5.5) |
 | 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | fertig (Opus 5.5) |
 | 8 | Plugin-Skelett und Doku | Abschnitt 13 | fertig (Opus 5.5) |
-| 9 | P2, Querschnitt, Abnahme | 9.23, 9.24, Abschnitt 15, README | offen |
+| 9 | P2, Querschnitt, Abnahme | 9.23, 9.24, Abschnitt 15, README | fertig (Opus 5.5) |
 
 Verfeinerung gegenüber Abschnitt 14: keine Etappe gestrichen. Jede Etappe
 folgt dem Rhythmus aus 14.2 (Plan, Bau, typecheck/lint/build, Screenshots in
@@ -912,3 +912,158 @@ Prüfung:         `check:plugin` grün (22 Punkte, Gegenprobe: eingefügtes `run
 Credits:         verbraucht 0, Rest 50
 Screenshots:     keine neuen (siehe docs/screenshots/INDEX.md, Zeile „Etappe 8")
 Commit:          siehe `git log --grep "Etappe 8"`
+
+## Etappe 9: P2, Querschnitt und Abnahme
+Status:          fertig                          Datum: 2026-12-11
+Gebaut von:      Opus 5.5 (ganze Etappe, Commits `[Opus 5.5] Etappe 9 …`)
+Plan:            (Opus 5.5) Teilschritte, bei Neustart beim ersten offenen weitermachen:
+                 A. Kleinfenster aus 9.23: PAPIERKORB, EIGENSCHAFTEN, ÜBER (Lizenzliste aus
+                 `package.json` erzeugt), HILFE.hlp mit F1, NOTIZBLOCK, TASK-MANAGER.
+                 B. Bildschirmschoner (120 s, Schalter), Blauer Bildschirm (`crash`, fünf Klicks
+                 aufs Logo), Desktop-Widget Server-Status. C. CRT-Monitor im Archiv, Minikarte im
+                 Replay (Taste K). D. Querschnitt 9.24 über alle Fenster. E. `scripts/tour.mjs`
+                 und README im Stamm. F. Abnahme-Checkliste 15 Punkt für Punkt, frischer Klon,
+                 BUILD-LOG, Commit.
+
+Fertig:          **Kleinfenster (9.23)** in `web/src/apps/system/`: PAPIERKORB (drei Mock-Dateien,
+                 Wiederherstellen und Endgültig löschen über `notAvailable`, „Papierkorb leeren“
+                 mit Rückfrage, danach Leerzustand und leeres Desktop-Symbol), EIGENSCHAFTEN
+                 (Reiter Allgemein und Details für ein Programm oder den Desktop), ÜBER VAULT-OS 95
+                 (Logo, Version, Server, Hinweis, Lizenzliste aus `package.json` und
+                 `node_modules`), HILFE.hlp (sieben Themen im Baum, Bildplatzhalter, F1 öffnet das
+                 Thema des aktiven Fensters), NOTIZBLOCK (Menüs Datei, Bearbeiten, Format, Text
+                 bleibt für die Sitzung, Speichern führt zu `notAvailable`), TASK-MANAGER
+                 (Rechtsklick auf die Taskleiste; Anwendungen mit Status und Mock-Speicher, „Task
+                 beenden“ schließt; Leistung mit vier Kurzdiagrammen, davon Bildrate und
+                 3D-Auslastung gemessen).
+                 **Extras**: Bildschirmschoner nach 120 s ohne Eingabe auf dem Desktop, drei eigene
+                 Entwürfe (schwebende Ordner, Tintentropfen, wandernde Schlüssel), Schalter im
+                 Reiter Darstellung und Ton (Standard an), bei reduzierter Bewegung ein Standbild.
+                 Blauer Bildschirm mit Code `0xE1C4E488` über den Konsolenbefehl `crash` oder
+                 fünf Klicks auf das Logo in 2 s, je Theme gestaltet, jede Taste startet neu
+                 (Boot). Desktop-Widget Server-Status (Lampe, Spieler, TPS, Alarme), Rechtsklick
+                 auf den Desktop blendet es ein und aus.
+                 **CRT-Monitor (10.1, P2)** auf dem Archiv-Schreibtisch hinter der Unterlage. Das
+                 beige Gehäuse gehört zum zusammengefassten Deko-Mesh, der Bildschirm ist eine
+                 Fläche mit Canvas-Textur (256×192, im Theme Pixel 128×96 mit Nearest-Filter), die
+                 den Bildschirmschoner des Themes mit Zeilenraster zeigt.
+                 **Minikarte (11.7, P2)**: 160 × 160 px unten rechts im Replay, Draufsicht der
+                 KARTE mit allen Figuren als Punkte zur Replay-Zeit, Taste K oder Menü Ebenen.
+                 **Querschnitt 9.24**: Fenster öffnen nach dem Schließen wieder an Position und in
+                 Größe wie zuletzt (pro Sitzung, Neuladen und neue Anmeldung stellen den Standard
+                 her), ein gemerktes Rechteck wird in eine kleinere Arbeitsfläche eingepasst.
+                 Reiter-Knöpfe tragen kein `aria-pressed` mehr (axe-Regel aria-allowed-attr).
+                 Audit-Texte von ROLLBACK und EINSTELLUNGEN liegen jetzt in `de.audit` (offener
+                 Punkt aus Etappe 4).
+                 **Rundgang** `web/scripts/tour.mjs` (npm `tour`, `--theme`) mit den zehn
+                 Schritten aus 15.2, 21 Bilder je Theme, Exitcode 1 bei Konsolenfehlern, Anfragen
+                 nach außen oder einem verfehlten Schritt; prüft zusätzlich F5 (der Desktop lädt
+                 kein three.js). **README** im Stamm mit Start, Skripten, Struktur, Themes,
+                 Rundgang, Tastenkürzeln und bekannten Lücken.
+                 **Prüfskript** `npm run check:p2`: die sechs Kleinfenster mit Inhalt, Kontrast und
+                 Schriftgröße, Papierkorb mit Rückfrage, Alt+W/M/Q, F1 mit Thema, Esc auf Menü und
+                 Dialog, Fensterposition pro Sitzung, `role="dialog"` mit Titel, Namen aller
+                 Knöpfe, axe-core (WCAG 2 A und AA ohne Kontrast), Widget, Schoner, Bluescreen.
+Entscheidungen:  (alle Opus 5.5)
+                 1. **Widget standardmäßig aus.** 9.23 nennt es optional; der Desktop bleibt beim
+                 Start wie in den Screens der Etappe 2, der Rechtsklick blendet es ein.
+                 2. **Lizenzliste erzeugt** wie die `config.yml`: `scripts/sync-licenses.mjs`
+                 schreibt vor dev, build, lint, typecheck und test die nicht eingecheckte Datei
+                 `src/data/licenses.generated.ts`. Zur Laufzeit wird nichts nachgeladen.
+                 3. **Kein F5 im Notizblock** für Uhrzeit/Datum: F5 gehört dem Browser (9.24), der
+                 Eintrag steht nur im Menü Bearbeiten.
+                 4. **`crash`** schreibt zuerst eine Fehlerzeile in die Konsole, nach 700 ms kommt
+                 der Bluescreen; ein Tastendruck führt zum Boot, alle Fenster sind danach zu.
+                 5. **Bildschirmschoner nicht in automatisierten Browsern** (`navigator.webdriver`):
+                 Die Prüfskripte warten oft länger als 120 s ohne Eingabe auf 3D-Szenen, der
+                 Schoner deckte dann den Desktop zu (so beim ersten Aquarell-Rundgang gesehen).
+                 Die Skripte starten ihn von Hand; für Menschen gilt 9.23 unverändert.
+                 6. **Fensterposition pro Sitzung** heißt pro Anmeldung: Abmelden, Neustart über
+                 den Bluescreen und Neuladen stellen die Standardrechtecke her. Ein gemerktes
+                 Rechteck wird beim Öffnen vollständig in die Arbeitsfläche eingepasst (sonst
+                 passte ROLLBACK nach dem Wechsel auf 1280×720 nicht mehr, `check:os`).
+                 7. **Minikarte**: Taste K wirkt nur mit 3D (die 2D-Ansicht ist schon eine Karte)
+                 und außerhalb des Capture-Modus; Umschalt+H blendet sie mit dem übrigen HUD aus;
+                 ausgeblendete Figuren fehlen auch auf ihr. `drawMap` hat dafür die Option
+                 `compact` (Punkte ohne Spurlinien, Marken, Randbeschriftung und Nordpfeil).
+                 8. **CRT**: Gehäuse im Deko-Mesh (kein zusätzlicher Draw Call), nur der
+                 Bildschirm kostet einen. Fünf Bilder pro Sekunde; bei reduzierter Bewegung ein
+                 Standbild, im Lese-Preset (Bildschirm außer Sicht) kein Neuzeichnen.
+                 9. **`?state=` gilt auch für die Kleinfenster**, 9.24 sagt „aller geöffneten
+                 Fenster“; im Produktionsbuild bleibt der Parameter ohne Wirkung.
+                 10. **Rundgang**: „Sicherheitsstufe bestätigen“ in Schritt 1 ist der 2FA-Code
+                 (Stufe 1); die PIN (Stufe 2) kommt beim Öffnen des Archivs in Schritt 2.
+                 „Auf den Mineneingang zentrieren“ ist der Doppelklick aus 9.13, das Skript
+                 rechnet die Stelle aus der Kartenansicht aus. Schritt 6 fotografiert die beiden
+                 anderen Themes und kehrt ins Start-Theme zurück. Vor jedem Doppelklick auf ein
+                 Desktop-Symbol minimiert das Skript die offenen Fenster, damit das Symbol frei
+                 liegt.
+                 11. **Ladetitel des Replays** zeigt nur das Aktenzeichen, bis die Daten da sind.
+                 Vorher stand dort kurz das volle Zeitfenster, auch bei LOG-0412 und LCK-0007
+                 (gefunden mit der Probe zu D3).
+Offen:           Der Gradle-Build des Plugins (H1, siehe Etappe 8). robert hat am 11.12.2026 den
+                 Netzzugang erweitert; diese Sitzung lief noch mit den alten Regeln
+                 (`repo.papermc.io` weiter 403), eine neue Sitzung mit JDK 25 holt ihn nach.
+Prüfung:         typecheck, lint (`--max-warnings 0`), `format:check`, 39 Vitest-Tests,
+                 `check:plugin`, alle zehn browserbasierten Prüfskripte und `npm run tour` in allen
+                 drei Themes grün am Endstand (Laufzeiten: archive 12 min, replay 12 min, die
+                 übrigen 15 s bis 5 min). Zwei Proben ohne eigenes Skript: D3 (die drei Zeitfenster
+                 aus 11.1 im Fenstertitel) und F6 im Archiv (mit reduzierter Bewegung kein Bild
+                 mitten im Umblättern, nur Überblendung). Neue Screens in allen drei Themes
+                 fotografiert und angesehen (Kleinfenster, Extras, CRT, Minikarte, Rundgang).
+
+Abnahme (15):    (Opus 5.5) Jeder Punkt geprüft am Endstand der Etappe 9. Alle Prüfskripte der
+                 Etappen 1 bis 9 liefen dafür noch einmal gegen diesen Stand, in allen drei
+                 Themes: check:styleguide, check:os, check:p0, check:p1, check:p2, check:gfx,
+                 check:states, check:themes, check:archive, check:replay, check:plugin, dazu
+                 `npm run tour` je Theme und die Vitest-Suite. Alle grün.
+
+| Nr. | Ergebnis | Nachweis |
+| --- | --- | --- |
+| A1 | erfüllt | `npm run tour` Schritt 1 in allen drei Themes (Boot per Taste übersprungen, Login, 2FA, Desktop), dazu `check:os` |
+| A2 | erfüllt | `check:os`: leeres Feld und `falsch` zeigen den Fehlerdialog mit Zähler, `000000` den 2FA-Fehler, alles andere lässt durch |
+| A3 | erfüllt | `check:os` (alle Programme der Registry öffnen, ziehen, Größe, minimieren, maximieren, schließen, fokussieren; passen auf 1280×720), `check:p2` (Position und Größe pro Sitzung, Neuladen stellt den Standard her). Die Registry hat 23 Programme, alle 15 aus P0 und P1 sind darunter |
+| A4 | erfüllt | Probe mit Playwright: zweimal `openWindow('archive')` und `openWindow('replay')` ergibt je ein Fenster, ein dritter Versuch fokussiert das Archiv; `check:replay` (20 Öffnen-Schließen-Durchläufe, WebGL-Kontexte) |
+| A5 | erfüllt | Suche nach leeren Klick-Handlern (`onClick={() => {}}`, `onSelect: () => {}` und ähnliche) ohne Treffer; `check:p0`, `check:p1`, `check:p2` und `check:archive` drücken zusammen weit über 20 Schaltflächen und prüfen die sichtbare Antwort (Dialog, PIN, `/auth`, „nicht verfügbar“, Zustandswechsel) |
+| A6 | erfüllt | Probe mit Viewport 1024×600 in allen drei Themes: Hinweisdialog „Bildschirm zu klein“ im Theme-Stil, „Trotzdem fortfahren“ schließt ihn; `check:os` mit 1100×640 |
+| A7 | erfüllt | `check:p2` (Alt+W, Alt+M, Alt+Q, F1 mit Thema des aktiven Fensters, Esc auf Menü und Dialog), `check:os` (Tab-Reihenfolge, sichtbarer Fokus je Theme, Pfeiltasten in Menüs) |
+| B1 | erfüllt | `check:p0` und `check:p1` (Aktenzeichen, Item-IDs, Zeiten, Entfernungen, Zeugenzeilen als Assertions), `check:replay` (Zeugentabellen an beiden Fixzeitpunkten) |
+| B2 | erfüllt | `check:p0`, `check:p1`, `check:states`: Laden, Leer, Fehler über `?state=` für alle datengetriebenen Fenster; frischer Klon: `npm run build` und `npm run start`, dort bleibt `?state=error` ohne Wirkung (siehe H4) |
+| B3 | erfüllt | `check:p0` und `check:p1` vergleichen PIN- und `/auth`-Dialoge Zeile für Zeile mit der Spalte Absicherung der Registry; Rundgang Schritte 2 und 7 |
+| B4 | erfüllt | `check:p1` (KARTE mit allen Orten aus Abschnitt 5, EINSTELLUNGEN zeigt die `config.yml` aus `plugin/`, gesperrte Schalter deaktiviert), Rundgang Schritte 8 und 9 |
+| B5 | erfüllt | Suche nach deutschem Klartext in JSX und Attributen außerhalb von `i18n/`: kein Treffer. Deutsche Zeichenketten außerhalb stehen nur in Mock-Daten (`data/mock`), in `config/brand.ts` (Behördenname) und in den Beispielzeilen des Styleguides. Komma und Punkt: Stichproben in `check:p0`/`check:p1` („19,9 TPS“, „1,84 GB“, Koordinaten und Zeiten mit Punkt) |
+| C1 | erfüllt | `check:archive`: sieben Zustände je Theme fotografiert, 37 Ordner, alle Seiten der vier Hauptakten, 30 Öffnen-Schließen-Durchläufe ohne Speicherzuwachs (Texturen 39→38, Geometrien 37→37) |
+| C2 | erfüllt | `check:archive` (Suche `88492`), Rundgang Schritt 2 |
+| C3 | erfüllt | Seiten in allen drei Themes lesbar (Bilder `archiv-*-seite5-lesen`), Überblendung beim Themewechsel in `check:archive` |
+| C4 | erfüllt | `check:archive` und Rundgang Schritt 4: Fortschrittsdialog, dann REPLAY.exe mit dem Fall |
+| C5 | erfüllt | `check:archive` und `check:states` mit `?quality=aus`: 2D-Liste, alle Ordner erreichbar |
+| D1 | erfüllt | `check:replay` (24 Bilder, alle Assertions aus 11.10, 100 Zufallssprünge), Vitest (Choreografie, Engine) |
+| D2 | erfüllt | `check:replay`, Rundgang Schritt 5 (fünf Kameras, Röntgen an und aus, Zeitleiste) |
+| D3 | erfüllt | `check:replay` (drei Zeitfenster, Fenster außerhalb der Daten zeigt „Keine Daten“) |
+| D4 | erfüllt | `check:replay` (Zeugenzeilen an beiden Fixzeitpunkten) |
+| D5 | erfüllt | `check:replay` und `check:states` mit `?quality=aus` (2D-Karte mit Hinweis) |
+| E1 | erfüllt | Skript über `docs/screenshots/INDEX.md`: 201 Zeilen, jede verlinkte Datei vorhanden, keine leere Zelle; alle Bilder der Etappe 9 angesehen |
+| E2 | erfüllt | `check:themes`: zehn Wechsel bei offenem ARCHIV und REPLAY, Kamera, Zeit, Schublade, Ordner und Seite unverändert, Speicher ab dem zweiten Besuch gleich, keine Fehler |
+| E3 | erfüllt | Bilder der drei Themes; EGA-Anteil im Pixel-Theme 100,00 % (`check:gfx`) und mindestens 98 % in `check:replay` |
+| E4 | erfüllt | Suche nach jedem der 20 Sound-Namen: jeder hat mindestens einen Aufruf außerhalb von `src/audio/` |
+| E5 | erfüllt | Probe: vor der ersten Eingabe entsteht kein AudioContext, nach der ersten Taste genau einer, keine AudioContext-Warnung; `check:styleguide` misst, dass kein Rezept übersteuert |
+| F1 | erfüllt | `window.__gfx.info()` bei Hoch: Archiv höchstens 70 Draw Calls (Budget 120, mit CRT), Replay innerhalb 150.000 Dreiecken und 250 Draw Calls (`check:replay`) |
+| F2 | erfüllt | `check:archive` (Hoch, Mittel, Niedrig, Aus), `check:replay` und `check:states` (`?quality=aus`) |
+| F3 | erfüllt | `shoot.mjs` ohne Befund für alle neuen Screens, `npm run tour` ohne Konsolenfehler in allen drei Themes. Ausgenommen sind nur die zwei bekannten Fremdmeldungen aus `scripts/lib/console.mjs` (SwiftShader „GPU stall due to ReadPixels“, THREE.Clock in R3F 9.8) |
+| F4 | erfüllt | `shoot.mjs` und `npm run tour` melden jede Anfrage an einen anderen Host als localhost: keine |
+| F5 | erfüllt | Rundgang Schritt 1: bis zum Desktop keine Anfrage nach three.js, R3F oder den 3D-Modulen |
+| F6 | erfüllt | `check:os` (Boot als Standbilder, Fenster ohne Flug), `check:states` (keine Bewegung im ruhenden Aquarell-Replay), `check:archive` (Überblendungen statt Flügen) |
+| F7 | erfüllt | `check:p2` mit `@axe-core/playwright` (WCAG 2 A und AA, Kontrast gesondert) ohne Verstoß, `role="dialog"` mit `aria-labelledby` an jedem Fenster, jeder Knopf mit Namen; Kontrast und Schriftgröße misst `scripts/lib/a11y.mjs` in allen Prüfskripten (4,5:1, 12 px, Pixel 14 px) |
+| G1 | erfüllt | Suche nach Markennamen: keine Mojang- oder Microsoft-Assets und keine echten Marken. `minecraft:`-Kennungen stehen nur als Text in den NBT-Mockdaten (technische Namensräume, keine Assets). Kamera-Marke `BC-04 // VAULT-CAM` |
+| G2 | erfüllt | `docs/CREDITS.md`: keine generierten oder importierten Dateien, Higgsfield 0 von 50 Credits, Schriften mit Lizenz |
+| G3 | erfüllt | `web/public/assets/generated/` enthält nur `.gitkeep`; im frischen Klon umbenannt, dann Build und die Screens Desktop, ARCHIV und REPLAY aus dem Produktionsbuild ohne Befund (siehe H4) |
+| G4 | erfüllt, eine Abweichung | Suche nach Schlüsseln und Tokens ohne Treffer. Alle Schriften lokal über `@fontsource`; acht unter OFL 1.1, Special Elite unter Apache 2.0 (ebenfalls frei, von PLAN 6 ausdrücklich genannt, in CREDITS vermerkt) |
+| H1 | erfüllt mit Abweichung | `check:plugin` grün (alle Punkte aus 13.7). Der Gradle-Build selbst lief nicht: `repo.papermc.io` ist aus dieser Umgebung gesperrt und nur JDK 21 installiert (siehe Etappe 8). Plan: in einer Umgebung mit JDK 25 und Zugriff auf PaperMC `./gradlew build` ausführen |
+| H2 | erfüllt | Jede Etappe mit Status, Entscheidungen, Prüfung und Credits; Modellwechsel vermerkt |
+| H3 | erfüllt | `README.md` mit Start, Struktur, Themes, bekannten Lücken und dem Rundgang als nummerierte Liste |
+| H4 | läuft | frischer Klon nach dem Commit, Ergebnis folgt im nächsten Commit |
+| H5 | erfüllt | `git log`: Etappe 0 bis 9 je mit mindestens einem Commit `… Etappe N: Titel` |
+
+Credits:         verbraucht 0, Rest 50 (Endstand des Prototyps)
+Screenshots:     siehe docs/screenshots/INDEX.md, Zeilen „Etappe 9“
+Commit:          siehe `git log --grep "Etappe 9"`

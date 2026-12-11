@@ -46,7 +46,7 @@ export default function Settings({ params }: AppWindowProps) {
       );
       if (needsPin && !(await secure({ action: t.bar.pinAction }))) return;
       state.commit();
-      logAudit(t.bar.audit, t.bar.auditTarget(pending.count));
+      logAudit(de.audit.settingsSaved, de.audit.settingsTarget(pending.count));
     } finally {
       setSaving(false);
     }

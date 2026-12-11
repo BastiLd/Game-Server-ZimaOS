@@ -69,6 +69,8 @@ export interface ReplayUi {
   auto: boolean;
   night: boolean;
   hud: boolean;
+  /** (Opus 5.5) Mini map at the bottom right (P2, key K). */
+  minimap: boolean;
   layers: Record<LayerKey, boolean>;
   markers: Marker[];
   hidden: string[];
@@ -227,6 +229,7 @@ export class ReplayEngine {
       auto,
       night: false,
       hud: true,
+      minimap: false,
       layers: { ...DEFAULT_LAYERS },
       markers: [],
       hidden: [],
@@ -627,6 +630,11 @@ export class ReplayEngine {
 
   toggleHud(): void {
     this.set({ hud: !this.ui.hud });
+  }
+
+  /** (Opus 5.5) Shows or hides the mini map (PLAN 11.7, P2). */
+  toggleMinimap(): void {
+    this.set({ minimap: !this.ui.minimap });
   }
 
   toggleFigure(name: string): void {

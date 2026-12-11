@@ -42,6 +42,11 @@ interface OsState {
   /** Scopes whose PIN was already entered in this session (e.g. "archive"). */
   pinScopes: string[];
   iconPos: Record<string, IconPos>;
+  /**
+   * (Opus 5.5) Last place of every closed window (PLAN 9.24): a window opens where it was
+   * closed. Kept in memory only, so a reload or a new login restores the defaults.
+   */
+  lastRects: Record<string, Rect & { maximized: boolean }>;
 
   setPhase: (phase: Phase) => void;
   setArea: (w: number, h: number) => void;
@@ -75,6 +80,18 @@ export function clampRect(rect: Rect, area: { w: number; h: number }, min: { w: 
   return { x, y, w: Math.round(w), h: Math.round(h) };
 }
 
+/**
+ * (Opus 5.5) A remembered window rect, fitted completely into a work area that may have
+ * shrunk since the window was closed (PLAN 9.24 and the 1280x720 rule of PLAN 9).
+ */
+function fitRect(rect: Rect, area: { w: number; h: number }, min: { w: number; h: number }): Rect {
+  const w = Math.max(min.w, Math.min(rect.w, area.w));
+  const h = Math.max(min.h, Math.min(rect.h, area.h));
+  const x = Math.max(0, Math.min(rect.x, area.w - w));
+  const y = Math.max(0, Math.min(rect.y, area.h - h));
+  return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+}
+
 const topVisible = (windows: WindowState[], except?: string): string | null => {
   let best: WindowState | null = null;
   for (const win of windows) {
@@ -95,6 +112,7 @@ export const useOsStore = create<OsState>((set, get) => ({
   disconnected: false,
   pinScopes: [],
   iconPos: {},
+  lastRects: {},
 
   setPhase: (phase) => set({ phase, startOpen: false }),
   setArea: (w, h) => {
@@ -133,7 +151,22 @@ export const useOsStore = create<OsState>((set, get) => ({
       return existing.id;
     }
     const app = getApp(appId);
-    const { area, windows, topZ } = get();
+    const { area, windows, topZ, lastRects } = get();
+    const saved = lastRects[appId];
+    if (saved) {
+      const win: WindowState = {
+        id: appId,
+        appId,
+        ...fitRect(saved, area, app.minSize),
+        z: topZ + 1,
+        minimized: false,
+        maximized: saved.maximized,
+        params,
+      };
+      set({ windows: [...windows, win], activeId: win.id, topZ: topZ + 1, startOpen: false });
+      play('windowOpen');
+      return win.id;
+    }
     const w = Math.min(app.defaultSize.w, area.w);
     const h = Math.min(app.defaultSize.h, area.h);
     // New windows cascade (PLAN 9.7); a window that would leave the area starts at the origin again.
@@ -158,10 +191,16 @@ export const useOsStore = create<OsState>((set, get) => ({
     return win.id;
   },
   closeWindow: (id) => {
-    if (!get().windows.some((win) => win.id === id)) return;
+    const closing = get().windows.find((win) => win.id === id);
+    if (!closing) return;
     set((s) => {
       const windows = s.windows.filter((win) => win.id !== id);
-      return { windows, activeId: s.activeId === id ? topVisible(windows) : s.activeId };
+      const { x, y, w, h, maximized } = closing;
+      return {
+        windows,
+        activeId: s.activeId === id ? topVisible(windows) : s.activeId,
+        lastRects: { ...s.lastRects, [closing.appId]: { x, y, w, h, maximized } },
+      };
     });
     play('windowClose');
   },
@@ -215,7 +254,15 @@ export const useOsStore = create<OsState>((set, get) => ({
     else s.focusWindow(id);
   },
   endSession: (next) =>
-    set({ windows: [], activeId: null, startOpen: false, phase: next, pinScopes: [], disconnected: false }),
+    set({
+      windows: [],
+      activeId: null,
+      startOpen: false,
+      phase: next,
+      pinScopes: [],
+      disconnected: false,
+      lastRects: {},
+    }),
 }));
 
 export const useWindow = (id: string): WindowState | undefined =>

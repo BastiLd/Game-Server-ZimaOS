@@ -64,8 +64,5 @@ export const rollback = {
   undo: 'Rückgängig machen',
   undoLeft: (seconds: number) => `noch ${seconds} s`,
   undone: 'Rollback rückgängig gemacht (Vorschau).',
-  auditRun: 'Rollback ausgeführt (Vorschau)',
-  auditUndo: 'Rollback rückgängig gemacht (Vorschau)',
-  auditTarget: (n: number, region: string) => `${n} Blöcke, ${region}`,
   regionText: (min: string, max: string) => `(${min}) bis (${max})`,
 } as const;

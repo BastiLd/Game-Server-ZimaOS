@@ -14,6 +14,8 @@ interface Stored {
   /** null: follow the system setting. */
   reducedMotion: boolean | null;
   fontScale: FontScale;
+  /** (Opus 5.5) Screensaver after 120 s without input (PLAN 9.23), on by default. */
+  screensaver: boolean;
 }
 
 interface PrefsState extends Stored {
@@ -22,6 +24,7 @@ interface PrefsState extends Stored {
   setQuality: (quality: Quality) => void;
   setReducedMotion: (on: boolean) => void;
   setFontScale: (scale: FontScale) => void;
+  setScreensaver: (on: boolean) => void;
   hydrate: () => void;
 }
 
@@ -36,8 +39,11 @@ function apply(state: Pick<PrefsState, 'motionReduced' | 'fontScale'>): void {
 
 function save(state: Stored): void {
   try {
-    const { quality, reducedMotion, fontScale } = state;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ quality, reducedMotion, fontScale }));
+    const { quality, reducedMotion, fontScale, screensaver } = state;
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ quality, reducedMotion, fontScale, screensaver }),
+    );
   } catch {
     /* blocked storage: the values hold until the page is reloaded */
   }
@@ -55,6 +61,7 @@ function load(): Partial<Stored> {
     if (typeof record.reducedMotion === 'boolean') out.reducedMotion = record.reducedMotion;
     if ((FONT_SCALES as readonly unknown[]).includes(record.fontScale))
       out.fontScale = record.fontScale as FontScale;
+    if (typeof record.screensaver === 'boolean') out.screensaver = record.screensaver;
     return out;
   } catch {
     return {};
@@ -65,6 +72,7 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
   quality: 'auto',
   reducedMotion: null,
   fontScale: 100,
+  screensaver: true,
   motionReduced: false,
   setQuality: (quality) => {
     set({ quality });
@@ -78,6 +86,10 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
   setFontScale: (fontScale) => {
     set({ fontScale });
     apply(get());
+    save(get());
+  },
+  setScreensaver: (screensaver) => {
+    set({ screensaver });
     save(get());
   },
   hydrate: () => {

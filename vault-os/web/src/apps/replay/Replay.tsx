@@ -19,6 +19,7 @@ import { clockText } from '@/replay3d/choreo/time';
 import { resolveWindow } from '@/replay3d/choreo/window';
 import { CAMERAS, CUT_RANGE, LAYER_KEYS, type LayerKey, ReplayEngine } from '@/replay3d/engine';
 import { Fallback2D } from '@/replay3d/fallback2d/Fallback2D';
+import { Minimap } from '@/replay3d/hud/Minimap';
 import { Hud } from '@/replay3d/hud/Hud';
 import h from '@/replay3d/hud/hud.module.css';
 import { SidePanel } from '@/replay3d/panels/SidePanel';
@@ -194,6 +195,7 @@ function Viewport({ engine, windowId, level, meter, fallback, onContextFail }: V
       )}
       <div ref={labels} className={h.labels} />
       <Hud engine={engine} still={still} />
+      <Minimap engine={engine} />
       {lost && <p className={s.restoring}>{t.states.restoring}</p>}
     </div>
   );
@@ -217,6 +219,7 @@ function Toolbar({
   const auto = useStore(engine.store, (ui) => ui.auto);
   const layers = useStore(engine.store, (ui) => ui.layers);
   const hud = useStore(engine.store, (ui) => ui.hud);
+  const minimap = useStore(engine.store, (ui) => ui.minimap);
   const keys = (): void =>
     void showPanel({
       title: t.keys.title,
@@ -304,6 +307,14 @@ function Toolbar({
                 shortcut: 'Umschalt+H',
                 checked: hud,
                 onSelect: () => engine.toggleHud(),
+              },
+              {
+                id: 'minimap',
+                label: de.minimap.label,
+                shortcut: 'K',
+                checked: minimap,
+                disabled: disabled3d,
+                onSelect: () => engine.toggleMinimap(),
               },
             ],
           },
@@ -547,6 +558,12 @@ export default function Replay({ windowId, params }: AppWindowProps) {
       engine.toggleAuto();
       return;
     }
+    // (Opus 5.5) Mini map (P2); the 2D fallback already is a map.
+    if (lower === 'k' && three) {
+      handled();
+      engine.toggleMinimap();
+      return;
+    }
     const layer = key.toUpperCase() as LayerKey;
     if (!event.shiftKey && (LAYER_KEYS as readonly string[]).includes(layer) && key === key.toLowerCase()) {
       handled();
@@ -593,7 +610,7 @@ export default function Replay({ windowId, params }: AppWindowProps) {
   const title =
     data && window0
       ? t.title(data.caseId, clockText(window0.from, false), clockText(window0.to, false))
-      : t.title(caseId, '00:30:00', '00:38:45');
+      : t.titleLoading(caseId);
   const live = useStore(engine?.live ?? fallbackLive, (value) => value);
   const status = [
     t.status.camera(t.cameras[ui.camera]),

@@ -1,0 +1,26 @@
+/* (Opus 5.5) Mini map of REPLAY.exe (PLAN 11.7, P2). */
+.minimap {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+  padding: 2px;
+  border: 2px solid var(--c-border);
+  background: var(--map-bg, var(--c-field));
+  box-shadow: 2px 2px 0 rgb(0 0 0 / 35%);
+  pointer-events: none;
+}
+
+.canvas {
+  display: block;
+}
+
+:global([data-theme='watercolor']) .minimap {
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(40 30 60 / 30%);
+}
+
+:global([data-theme='pixel']) .minimap {
+  box-shadow: none;
+  image-rendering: pixelated;
+}

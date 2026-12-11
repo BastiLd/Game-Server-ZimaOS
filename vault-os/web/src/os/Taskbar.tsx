@@ -24,6 +24,7 @@ import { formatLongDate, formatTime, useMockNow } from './clock';
 import { ask, showProgress } from './dialogs';
 import { launch } from './launch';
 import s from './os.module.css';
+import { AppIcon } from './AppIcon';
 import { unreadCount, useAlarmStore } from '@/state/alarms';
 import { useOsStore } from './store';
 import { useServerStore } from '@/state/server';
@@ -247,7 +248,7 @@ export function Taskbar() {
                 onClick={() => useOsStore.getState().taskClick(win.id)}
                 data-task={win.id}
               >
-                <Icon name={app.icon} size={16} />
+                <AppIcon appId={app.id} icon={app.icon} size={16} />
                 <span className={s.taskText}>{app.title}</span>
               </Button>
             );

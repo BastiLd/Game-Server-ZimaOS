@@ -12,10 +12,13 @@ import {
 import { desktopApps, type AppDef, type AppId } from '@/apps/registry';
 import { play } from '@/audio/engine';
 import { de } from '@/i18n/de';
+import { useSystemStore } from '@/state/system';
 import { Button, ContextMenu, cx, Icon, type MenuEntry } from '@/ui';
 import { notAvailable, showProgress } from './dialogs';
 import { launch } from './launch';
 import s from './os.module.css';
+import { AppIcon } from './AppIcon';
+import { StatusWidget } from './StatusWidget';
 import { useOsStore, type IconPos } from './store';
 import { WindowManager } from './WindowManager';
 
@@ -72,6 +75,7 @@ export function Desktop() {
   const area = useOsStore((os) => os.area);
   const stored = useOsStore((os) => os.iconPos);
   const disconnected = useOsStore((os) => os.disconnected);
+  const widget = useSystemStore((state) => state.widget);
   const ref = useRef<HTMLDivElement>(null);
   const apps = useMemo(() => desktopApps(), []);
   const [selected, setSelected] = useState<string[]>([]);
@@ -240,6 +244,12 @@ export function Desktop() {
             },
           },
           { id: 'refresh', label: t.refresh, onSelect: () => setRefresh((value) => value + 1) },
+          {
+            id: 'widget',
+            label: de.widget.show,
+            checked: widget,
+            onSelect: () => useSystemStore.getState().toggleWidget(),
+          },
           { id: 'sep', separator: true },
           {
             id: 'properties',
@@ -283,7 +293,7 @@ export function Desktop() {
                 if (!selected.includes(app.id)) setSelected([app.id]);
               }}
             >
-              <Icon name={app.icon} size={32} />
+              <AppIcon appId={app.id} icon={app.icon} size={32} />
               <span className={s.deskIconLabel}>{app.label}</span>
             </button>
           );
@@ -294,6 +304,7 @@ export function Desktop() {
             style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }}
           />
         ) : null}
+        <StatusWidget />
         <p className={s.watermark} aria-hidden="true">
           {t.watermark}
         </p>

@@ -5,6 +5,7 @@ import { isAppId } from '@/apps/registry';
 import { MIN_VIEWPORT } from '@/config/brand';
 import { de } from '@/i18n/de';
 import { Dialog } from '@/ui';
+import { BlueScreen } from './BlueScreen';
 import { Boot, PowerScreen } from './Boot';
 import { startMockClock } from './clock';
 import { Desktop } from './Desktop';
@@ -13,6 +14,7 @@ import { useDialogStore } from './dialogs';
 import * as dialogs from './dialogs';
 import { launch } from './launch';
 import { Login } from './Login';
+import { Screensaver, useIdleSaver } from './Screensaver';
 import s from './os.module.css';
 import { useOsStore, type ForcedState, type Phase } from './store';
 import { Taskbar } from './Taskbar';
@@ -20,6 +22,7 @@ import { ToastHost } from './Toasts';
 import { useAlarmStore } from '@/state/alarms';
 import { useSettingsStore } from '@/state/settings';
 import { useServerStore } from '@/state/server';
+import { useSystemStore } from '@/state/system';
 
 const IS_DEV = process.env.NODE_ENV === 'development';
 
@@ -83,6 +86,7 @@ function useStartParams(): void {
         server: useServerStore,
         alarms: useAlarmStore,
         settings: useSettingsStore,
+        system: useSystemStore,
       };
     }
   }, []);
@@ -123,6 +127,7 @@ export function OsRoot() {
   const phase = useOsStore((os) => os.phase);
   useStartParams();
   useShortcuts(phase);
+  useIdleSaver(phase);
 
   const toBoot = useCallback(() => useOsStore.getState().setPhase('boot'), []);
   const toLogin = useCallback(() => useOsStore.getState().setPhase('login'), []);
@@ -149,6 +154,8 @@ export function OsRoot() {
       ) : null}
       <DialogHost />
       <SmallScreenNotice />
+      <Screensaver />
+      <BlueScreen />
     </main>
   );
 }

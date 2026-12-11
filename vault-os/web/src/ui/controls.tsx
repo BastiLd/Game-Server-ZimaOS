@@ -55,7 +55,8 @@ export function Button({
         danger && s.btnDanger,
         className,
       )}
-      aria-pressed={pressed === undefined ? undefined : pressed}
+      // (Opus 5.5) aria-pressed belongs to plain buttons only; a tab says aria-selected instead.
+      aria-pressed={pressed === undefined || (rest.role && rest.role !== 'button') ? undefined : pressed}
       onClick={(e) => {
         if (sound) play(sound);
         onClick?.(e);

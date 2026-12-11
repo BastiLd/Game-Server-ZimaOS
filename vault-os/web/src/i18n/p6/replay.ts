@@ -3,6 +3,8 @@ import { CASE_IDS, ITEM_DNA, PLAYERS } from '@/config/brand';
 
 export const replay = {
   title: (caseId: string, from: string, to: string) => `REPLAY.exe – ${caseId} – ${from} bis ${to}`,
+  /** (Opus 5.5) Title while the case loads: its time window is not known yet. */
+  titleLoading: (caseId: string) => `REPLAY.exe – ${caseId}`,
   cameras: { pov: 'POV', bodycam: 'Bodycam', drone: 'Drohne', free: 'Frei', marker: 'Marker' },
   cameraTitles: {
     pov: 'POV (1)',

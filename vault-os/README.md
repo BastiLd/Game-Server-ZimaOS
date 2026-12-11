@@ -1,11 +1,14 @@
 # VAULT-OS 95
 
 Klickbarer Prototyp eines Retro-Ermittlungs-Betriebssystems für einen
-Minecraft-Server. Gebaut wird nur das Visuelle: alle Fenster, zwei 3D-Szenen,
-drei Themes und Sounds, ausschließlich mit erfundenen Mock-Daten. Der Bauplan
-steht in [`PLAN.md`](./PLAN.md), der Stand in [`docs/BUILD-LOG.md`](./docs/BUILD-LOG.md).
+Minecraft-Server. Gebaut ist nur das Visuelle: 23 Fenster, zwei 3D-Szenen,
+drei Themes und Sounds, ausschließlich mit erfundenen Mock-Daten. Nichts davon
+spricht mit einem echten Server. Der Bauplan steht in [`PLAN.md`](./PLAN.md),
+der Stand jeder Etappe in [`docs/BUILD-LOG.md`](./docs/BUILD-LOG.md).
 
 ## Start
+
+Voraussetzung ist Node.js 20.9 oder neuer (gebaut und geprüft mit Node.js 22).
 
 ```bash
 cd web
@@ -13,33 +16,117 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
+Mehr ist nicht nötig: Schriften, Texturen und Töne liegen im Projekt oder
+entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
+
 | Skript | Zweck |
 | --- | --- |
-| `npm run dev` | Entwicklungsserver |
+| `npm run dev` | Entwicklungsserver auf Port 3000 |
 | `npm run build` | statischer Export nach `web/out/` |
-| `npm run typecheck` / `npm run lint` | Prüfungen |
-| `npm test` | Vitest (nur Choreografie und Config-Prüfung) |
+| `npm run start` | liefert `web/out/` aus (nach `build`) |
+| `npm run typecheck` / `npm run lint` / `npm run format:check` | Prüfungen |
+| `npm test` | Vitest (Choreografie, Mock-Daten, Config-Prüfung, Auto-Qualität) |
 | `npm run shoot -- --route / --name start` | Screenshots in allen drei Themes nach `docs/screenshots/`, mit Konsolen- und Netzprüfung |
+| `npm run tour` | der Rundgang unten als Skript, `--theme pixel` für ein Theme |
+| `npm run check:os`, `check:p0`, `check:p1`, `check:p2` | Prüfskripte der Etappen 2, 3, 4 und 9 |
+| `npm run check:archive`, `check:replay`, `check:themes`, `check:gfx`, `check:states` | Prüfskripte der 3D-Etappen 5 bis 7 |
+| `npm run check:plugin` | statische Prüfung des Plugin-Skeletts (Etappe 8) |
 
-Im CraftControl-Panel öffnet der Knopf „VAULT-OS Vorschau" den Prototyp unter
+Die `check:*`-Skripte und `tour` brauchen den laufenden Entwicklungsserver.
+Mit Software-Rendering (ohne Grafikkarte) dauern die 3D-Prüfungen 5 bis 15 Minuten.
+
+Im CraftControl-Panel öffnet der Knopf „VAULT-OS Vorschau“ den Prototyp unter
 `/vault/`. Das Panel-Image baut ihn dafür mit `VAULT_BASE_PATH=/vault`.
+
+Nützliche Adressen im Entwicklungsmodus:
+
+- `/?start=desktop` springt über Boot und Login direkt auf den Desktop,
+  `&open=archive,replay` öffnet dazu Fenster.
+- `&state=loading`, `empty` oder `error` erzwingt den Zustand aller Fenster
+  (im Produktionsbuild ohne Wirkung).
+- `&quality=hoch|mittel|niedrig|aus` legt die 3D-Qualität fest, `&debug` zeigt
+  die Bildrate und öffnet `window.__gfx`.
+- `/styleguide` und `/styleguide/gfx` zeigen alle Bausteine und die 3D-Regler.
 
 ## Struktur
 
 ```
 vault-os/
-├─ web/        Next.js-App (alles Visuelle)
-├─ plugin/     Java/Paper-Skelett ohne Logik (Etappe 8)
-├─ docs/       BUILD-LOG, CREDITS, DB-SCHEMA, ARCHITEKTUR, screenshots/
-├─ PLAN.md     Bauplan, wird nicht geändert
+├─ web/          Next.js-App (alles Visuelle)
+│  ├─ src/os/        Hülle: Boot, Login, Desktop, Fenster, Taskleiste, Dialoge
+│  ├─ src/apps/      die Programme, ein Ordner je Fenster
+│  ├─ src/archive3d/ 3D-Archiv (Aktenschrank, Schreibtisch, CRT-Monitor)
+│  ├─ src/replay3d/  3D-Replay (Welt, Figuren, Kameras, Zeitleiste, Minikarte)
+│  ├─ src/theme/     Tokens, Themes, 3D-Profile und Post-Ketten
+│  ├─ src/data/      Mock-Provider und die Daten des Falls
+│  ├─ src/i18n/      alle sichtbaren Texte (de.ts und Teilblöcke)
+│  └─ scripts/       Screenshots, Prüfskripte, Rundgang
+├─ plugin/       Java/Paper-Skelett „VaultLog“ ohne Logik (Etappe 8)
+├─ docs/         BUILD-LOG, CREDITS, DB-SCHEMA, ARCHITEKTUR, screenshots/
+├─ PLAN.md       Bauplan, wird nicht geändert
 └─ README.md
 ```
 
 ## Themes
 
-`realistic` (Standard), `watercolor` und `pixel`, umschaltbar ohne Neuladen.
-Das Attribut `data-theme` sitzt am `<html>`-Element.
+`realistic` (Standard, Windows-95-Behörden-OS), `watercolor` (Skizzenbuch mit
+Tintenlinien) und `pixel` (EGA-16-Palette mit Raster). Die drei Knöpfe rechts
+in der Taskleiste schalten ohne Neuladen um, auch bei offenen 3D-Fenstern. Das
+Attribut `data-theme` sitzt am `<html>`-Element, die Wahl bleibt im Browser
+gespeichert.
+
+## Rundgang (etwa zehn Minuten)
+
+Dieselben Schritte führt `npm run tour` aus und legt je Schritt ein Bild
+`docs/screenshots/tour-NN-<schritt>-<theme>.png` ab.
+
+1. `http://localhost:3000` öffnen, eine Taste drücken, den Boot mit einer
+   weiteren Taste überspringen. Im Login beliebige Werte eingeben (nur ein
+   leeres Feld, das Passwort `falsch` und der Code `000000` werden abgelehnt)
+   und mit dem sechsstelligen 2FA-Code bestätigen: der Desktop erscheint.
+2. ARCHIV_2026.exe per Doppelklick öffnen, die Sicherheits-PIN eingeben
+   (alles außer `0000`), im Suchfeld `88492` suchen: die Schublade 2026 öffnet
+   sich, die Akte leuchtet.
+3. Mit Enter die Akte öffnen und mit der Pfeiltaste rechts bis zur Seite 5
+   (Zeugen-Radar) blättern.
+4. „[3D-TATORT-REPLAY GENERIEREN]“ drücken: erst der Fortschrittsdialog, dann
+   öffnet REPLAY.exe mit dem Fall.
+5. Im Replay mit den Tasten 1 bis 5 alle Kameras durchschalten, mit X das
+   Röntgenbild an- und wieder ausschalten und die Zeitleiste auf
+   00:33:40.412 setzen. Die Taste K zeigt die Minikarte.
+6. Rechts in der Taskleiste auf Aquarell und dann auf Pixel umschalten, während
+   ARCHIV und REPLAY offen sind.
+7. ONLINE_TRACKER öffnen, dann LOCKDOWN öffnen, SpielerX wählen und den
+   Lockdown auslösen wollen: der PIN-Dialog erscheint, mit Esc abbrechen.
+8. KARTE öffnen, auf den Mineneingang doppelklicken (er wird zur Mitte) und
+   rechts die Höhe „Y 12 (Tunnel)“ wählen.
+9. EINSTELLUNGEN öffnen und links den Reiter config.yml zeigen.
+10. Alle Fenster schließen (Alt+Q), mit Rechtsklick auf die Taskleiste den
+    Task-Manager öffnen und wieder schließen.
+
+## Tastenkürzel
+
+`Alt+W` nächstes Fenster, `Alt+Q` aktives Fenster schließen, `Alt+M`
+minimieren, `F1` Hilfe zum aktiven Fenster, `Esc` schließt das oberste Menü
+oder den obersten Dialog. Vom Browser belegte Kürzel (Alt+Tab, Alt+F4, F5)
+bleiben frei. Die Tasten im Archiv und im Replay stehen in der Hilfe
+(HILFE.hlp, Thema Tastenkürzel).
 
 ## Bekannte Lücken
 
-Der Prototyp entsteht in zehn Etappen. Welche fertig sind, steht im BUILD-LOG.
+- **Nur Oberfläche.** Alle Daten sind erfunden und fest, keine Aktion ändert
+  etwas außerhalb des Browsers. Was angeschlossen wäre, zeigt den Hinweis
+  „Diese Funktion ist in der Vorschau nicht verfügbar.“
+- **Plugin ohne Logik.** `plugin/` ist ein Skelett mit Paketen, Klassen,
+  Javadoc und SQL-Schema. Der Gradle-Build braucht JDK 25 und Zugriff auf
+  `repo.papermc.io`; in der Bauumgebung war beides nicht vorhanden, geprüft
+  wurde mit `javac` gegen Stubs (siehe BUILD-LOG, Etappe 8).
+- **Keine generierten Assets.** Texturen, Skins und Bilder entstehen prozedural
+  zur Laufzeit, Higgsfield wurde nicht genutzt (0 von 50 Credits, siehe
+  `docs/CREDITS.md`).
+- **Sound** ist synthetisch (Web Audio) und startet erst nach der ersten Eingabe.
+- **Kleine Bildschirme.** Unter 1280×720 erscheint ein Hinweis, die Oberfläche
+  ist für Maus und Tastatur am Desktop gebaut, nicht für Touch.
+- **Ohne WebGL 2** zeigen ARCHIV eine 2D-Liste und REPLAY die Draufsicht der Karte.
+- Die Abweichungen von der Abnahme-Checkliste (PLAN Abschnitt 15) stehen mit
+  Begründung im BUILD-LOG unter Etappe 9.

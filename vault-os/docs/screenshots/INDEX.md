@@ -167,9 +167,49 @@ Bild erzeugt, angesehen und mit der Beschreibung im Bauplan verglichen.
 | ARCHIV, 2D-Liste ohne WebGL (`?quality=aus`) (Opus 5.5) | 7 | ✓ `archiv-realistic-2d.png` | ✓ `archiv-watercolor-2d.png` | ✓ `archiv-pixel-2d.png` |
 | ARCHIV, Kontextverlust „Grafik wird wiederhergestellt …" (Opus 5.5) | 7 | ✓ `archiv-realistic-kontextverlust.png` | ✓ `archiv-watercolor-kontextverlust.png` | ✓ `archiv-pixel-kontextverlust.png` |
 | Grafik-Styleguide `/styleguide/gfx` mit Reglern (Opus 5.5) | 7 | ✓ `gfx-realistic.png` | ✓ `gfx-watercolor.png` | ✓ `gfx-pixel.png` |
+| PAPIERKORB mit drei Dateien (Opus 5.5) | 9 | ✓ `system-papierkorb-realistic.png` | ✓ `system-papierkorb-watercolor.png` | ✓ `system-papierkorb-pixel.png` |
+| PAPIERKORB nach „Papierkorb leeren“ (Leerzustand) (Opus 5.5) | 9 | ✓ `system-papierkorb-leer-realistic.png` | ✓ `system-papierkorb-leer-watercolor.png` | ✓ `system-papierkorb-leer-pixel.png` |
+| EIGENSCHAFTEN, Reiter Allgemein (Opus 5.5) | 9 | ✓ `system-eigenschaften-realistic.png` | ✓ `system-eigenschaften-watercolor.png` | ✓ `system-eigenschaften-pixel.png` |
+| EIGENSCHAFTEN, Reiter Details (Opus 5.5) | 9 | ✓ `system-eigenschaften-details-realistic.png` | ✓ `system-eigenschaften-details-watercolor.png` | ✓ `system-eigenschaften-details-pixel.png` |
+| ÜBER VAULT-OS 95 (Opus 5.5) | 9 | ✓ `system-ueber-realistic.png` | ✓ `system-ueber-watercolor.png` | ✓ `system-ueber-pixel.png` |
+| ÜBER VAULT-OS 95, Lizenzen (Opus 5.5) | 9 | ✓ `system-lizenzen-realistic.png` | ✓ `system-lizenzen-watercolor.png` | ✓ `system-lizenzen-pixel.png` |
+| HILFE.hlp, Thema Replay bedienen (Opus 5.5) | 9 | ✓ `system-hilfe-realistic.png` | ✓ `system-hilfe-watercolor.png` | ✓ `system-hilfe-pixel.png` |
+| NOTIZBLOCK (Opus 5.5) | 9 | ✓ `system-notizblock-realistic.png` | ✓ `system-notizblock-watercolor.png` | ✓ `system-notizblock-pixel.png` |
+| TASK-MANAGER, Anwendungen (Opus 5.5) | 9 | ✓ `system-taskmanager-realistic.png` | ✓ `system-taskmanager-watercolor.png` | ✓ `system-taskmanager-pixel.png` |
+| TASK-MANAGER, Leistung (Opus 5.5) | 9 | ✓ `system-taskmanager-leistung-realistic.png` | ✓ `system-taskmanager-leistung-watercolor.png` | ✓ `system-taskmanager-leistung-pixel.png` |
+| Desktop-Widget „Server-Status“ (Opus 5.5) | 9 | ✓ `extras-widget-realistic.png` | ✓ `extras-widget-watercolor.png` | ✓ `extras-widget-pixel.png` |
+| Bildschirmschoner (Opus 5.5) | 9 | ✓ `extras-bildschirmschoner-realistic.png` | ✓ `extras-bildschirmschoner-watercolor.png` | ✓ `extras-bildschirmschoner-pixel.png` |
+| Blauer Bildschirm (fünf Klicks auf das Logo) (Opus 5.5) | 9 | ✓ `extras-bluescreen-realistic.png` | ✓ `extras-bluescreen-watercolor.png` | ✓ `extras-bluescreen-pixel.png` |
+| Neustart nach dem Blauen Bildschirm (Taste gedrückt) (Opus 5.5) | 9 | ✓ `extras-realistic.png` | ✓ `extras-watercolor.png` | ✓ `extras-pixel.png` |
+| ARCHIV, CRT-Monitor in der Übersicht (Opus 5.5) | 9 | ✓ `crt-uebersicht-realistic.png` | ✓ `crt-uebersicht-watercolor.png` | ✓ `crt-uebersicht-pixel.png` |
+| ARCHIV, CRT-Monitor hinter der offenen Akte (Opus 5.5) | 9 | ✓ `crt-schreibtisch-realistic.png` | ✓ `crt-schreibtisch-watercolor.png` | ✓ `crt-schreibtisch-pixel.png` |
+| REPLAY, Minikarte (Taste K) um 00:35:30 (Opus 5.5) | 9 | ✓ `minimap-an-realistic.png` | ✓ `minimap-an-watercolor.png` | ✓ `minimap-an-pixel.png` |
+| Rundgang Schritt 01-boot (Opus 5.5) | 9 | ✓ `tour-01-boot-realistic.png` | ✓ `tour-01-boot-watercolor.png` | ✓ `tour-01-boot-pixel.png` |
+| Rundgang Schritt 01-login (Opus 5.5) | 9 | ✓ `tour-01-login-realistic.png` | ✓ `tour-01-login-watercolor.png` | ✓ `tour-01-login-pixel.png` |
+| Rundgang Schritt 01-desktop (Opus 5.5) | 9 | ✓ `tour-01-desktop-realistic.png` | ✓ `tour-01-desktop-watercolor.png` | ✓ `tour-01-desktop-pixel.png` |
+| Rundgang Schritt 02-suche-88492 (Opus 5.5) | 9 | ✓ `tour-02-suche-88492-realistic.png` | ✓ `tour-02-suche-88492-watercolor.png` | ✓ `tour-02-suche-88492-pixel.png` |
+| Rundgang Schritt 03-seite-5 (Opus 5.5) | 9 | ✓ `tour-03-seite-5-realistic.png` | ✓ `tour-03-seite-5-watercolor.png` | ✓ `tour-03-seite-5-pixel.png` |
+| Rundgang Schritt 04-dialog (Opus 5.5) | 9 | ✓ `tour-04-dialog-realistic.png` | ✓ `tour-04-dialog-watercolor.png` | ✓ `tour-04-dialog-pixel.png` |
+| Rundgang Schritt 04-replay (Opus 5.5) | 9 | ✓ `tour-04-replay-realistic.png` | ✓ `tour-04-replay-watercolor.png` | ✓ `tour-04-replay-pixel.png` |
+| Rundgang Schritt 05-kamera-1 (Opus 5.5) | 9 | ✓ `tour-05-kamera-1-realistic.png` | ✓ `tour-05-kamera-1-watercolor.png` | ✓ `tour-05-kamera-1-pixel.png` |
+| Rundgang Schritt 05-kamera-2 (Opus 5.5) | 9 | ✓ `tour-05-kamera-2-realistic.png` | ✓ `tour-05-kamera-2-watercolor.png` | ✓ `tour-05-kamera-2-pixel.png` |
+| Rundgang Schritt 05-kamera-3 (Opus 5.5) | 9 | ✓ `tour-05-kamera-3-realistic.png` | ✓ `tour-05-kamera-3-watercolor.png` | ✓ `tour-05-kamera-3-pixel.png` |
+| Rundgang Schritt 05-kamera-4 (Opus 5.5) | 9 | ✓ `tour-05-kamera-4-realistic.png` | ✓ `tour-05-kamera-4-watercolor.png` | ✓ `tour-05-kamera-4-pixel.png` |
+| Rundgang Schritt 05-kamera-5 (Opus 5.5) | 9 | ✓ `tour-05-kamera-5-realistic.png` | ✓ `tour-05-kamera-5-watercolor.png` | ✓ `tour-05-kamera-5-pixel.png` |
+| Rundgang Schritt 05-roentgen (Opus 5.5) | 9 | ✓ `tour-05-roentgen-realistic.png` | ✓ `tour-05-roentgen-watercolor.png` | ✓ `tour-05-roentgen-pixel.png` |
+| Rundgang Schritt 06-realistic (Opus 5.5) | 9 | Start-Theme, kein eigenes Bild | ✓ `tour-06-realistic-watercolor.png` | ✓ `tour-06-realistic-pixel.png` |
+| Rundgang Schritt 06-watercolor (Opus 5.5) | 9 | ✓ `tour-06-watercolor-realistic.png` | Start-Theme, kein eigenes Bild | ✓ `tour-06-watercolor-pixel.png` |
+| Rundgang Schritt 06-pixel (Opus 5.5) | 9 | ✓ `tour-06-pixel-realistic.png` | ✓ `tour-06-pixel-watercolor.png` | Start-Theme, kein eigenes Bild |
+| Rundgang Schritt 07-tracker (Opus 5.5) | 9 | ✓ `tour-07-tracker-realistic.png` | ✓ `tour-07-tracker-watercolor.png` | ✓ `tour-07-tracker-pixel.png` |
+| Rundgang Schritt 07-lockdown-pin (Opus 5.5) | 9 | ✓ `tour-07-lockdown-pin-realistic.png` | ✓ `tour-07-lockdown-pin-watercolor.png` | ✓ `tour-07-lockdown-pin-pixel.png` |
+| Rundgang Schritt 08-karte-y12 (Opus 5.5) | 9 | ✓ `tour-08-karte-y12-realistic.png` | ✓ `tour-08-karte-y12-watercolor.png` | ✓ `tour-08-karte-y12-pixel.png` |
+| Rundgang Schritt 09-config-yml (Opus 5.5) | 9 | ✓ `tour-09-config-yml-realistic.png` | ✓ `tour-09-config-yml-watercolor.png` | ✓ `tour-09-config-yml-pixel.png` |
+| Rundgang Schritt 10-taskmanager (Opus 5.5) | 9 | ✓ `tour-10-taskmanager-realistic.png` | ✓ `tour-10-taskmanager-watercolor.png` | ✓ `tour-10-taskmanager-pixel.png` |
+| Rundgang Schritt 10-ende (Opus 5.5) | 9 | ✓ `tour-10-ende-realistic.png` | ✓ `tour-10-ende-watercolor.png` | ✓ `tour-10-ende-pixel.png` |
 
 Die Archivbilder erzeugt `npm run check:archive` (Ausschnitt: das Fenster ARCHIV_2026.exe).
 Die Replay-Bilder erzeugt `npm run check:replay` (Ausschnitt: das Fenster REPLAY.exe, Qualität Hoch).
 Die Bilder der Etappe 7 erzeugen `npm run check:gfx` (Grafik-Styleguide) und `npm run check:states` (Zustände, 2D-Ansichten und Kontextverlust der beiden 3D-Fenster).
 Stand Etappe 7 (Opus 5.5): jeder Screen steht in allen drei Themes, keine Zelle ist leer.
 Etappe 8 (Opus 5.5): keine neuen Screens. Plugin-Skelett und Doku prüft `npm run check:plugin`; die beiden Mermaid-Diagramme in `docs/DB-SCHEMA.md` und `docs/ARCHITEKTUR.md` wurden einmal mit Mermaid 12.4.1 gerendert und angesehen.
+Etappe 9 (Opus 5.5): die Kleinfenster erzeugt `npm run shoot -- --route "/?start=desktop&debug" --name system --script scripts/steps/system.mjs`, die Extras `--name extras --script scripts/steps/extras.mjs`, den CRT-Monitor `--route "/?start=desktop&open=archive&quality=hoch&debug" --name crt --script scripts/steps/crt.mjs` und die Minikarte `--route "/?start=desktop&open=replay&quality=hoch&debug" --name minimap --script scripts/steps/minimap.mjs`. Die Rundgangbilder `tour-NN-…` schreibt `npm run tour` (Schritt 6 fotografiert die beiden anderen Themes, das Start-Theme hat dort kein eigenes Bild). Alle Bilder angesehen, jede Zeile in allen drei Themes.

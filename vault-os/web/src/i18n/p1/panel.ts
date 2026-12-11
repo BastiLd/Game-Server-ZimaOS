@@ -242,12 +242,15 @@ export const audit = {
   inspect: 'Block abgefragt',
   lockdownOn: 'Lockdown ausgelöst',
   lockdownOff: 'Lockdown aufgehoben',
-  settingsSaved: 'Einstellungen gespeichert',
+  settingsSaved: 'Einstellungen gespeichert (Vorschau)',
+  // (Opus 5.5) Targets of the audit lines, moved here from ROLLBACK and EINSTELLUNGEN.
+  settingsTarget: (n: number) => (n === 1 ? '1 Änderung' : `${n} Änderungen`),
   rightsSaved: 'Rollen und Rechte gespeichert',
   ipShown: 'IP-Adresse eingesehen',
   backupMade: 'Backup erstellt (manuell)',
   rollbackRun: 'Rollback ausgeführt (Vorschau)',
-  rollbackUndone: 'Rollback zurückgenommen (Vorschau)',
+  rollbackUndone: 'Rollback rückgängig gemacht (Vorschau)',
+  rollbackTarget: (n: number, region: string) => `${n} Blöcke, ${region}`,
   noteAdded: 'Notiz hinzugefügt',
   testAlarm: 'Test-Alarm ausgelöst',
 } as const;

@@ -263,8 +263,6 @@ export const settings = {
     highConfirm: (rights: string) =>
       `Diese Änderung betrifft Rechte mit der Warnstufe „hoch“: ${rights}. Wirklich speichern?`,
     highTitle: 'Rechte mit hoher Warnstufe',
-    audit: 'Einstellungen gespeichert (Vorschau)',
-    auditTarget: (n: number) => (n === 1 ? '1 Änderung' : `${n} Änderungen`),
   },
   sessions: {
     title: 'Aktive Sitzungen',

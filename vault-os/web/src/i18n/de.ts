@@ -6,6 +6,19 @@ import { forum } from './p1/forum';
 import { archive } from './p5/archive';
 import { replay } from './p6/replay';
 import { gfx } from './p7/gfx';
+import {
+  about,
+  bluescreen,
+  crt,
+  help,
+  minimap,
+  notepad,
+  properties,
+  screensaver,
+  taskmgr,
+  trash,
+  widget,
+} from './p9/system';
 import { map } from './p1/map';
 import { audit, panel } from './p1/panel';
 import { inventory, players } from './p1/players';
@@ -717,6 +730,17 @@ export const de = {
   archive,
   replay,
   gfx,
+  trash,
+  properties,
+  about,
+  help,
+  notepad,
+  taskmgr,
+  screensaver,
+  bluescreen,
+  widget,
+  crt,
+  minimap,
 } as const;
 
 export type Texts = typeof de;

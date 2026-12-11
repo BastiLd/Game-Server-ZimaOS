@@ -270,6 +270,18 @@ export function DisplayPage() {
             />
           </div>
           <div className={s.setting}>
+            <span className={s.settingText}>
+              <span className={s.settingLabel}>{de.screensaver.setting}</span>
+              <span className={s.dim}>{de.screensaver.help}</span>
+            </span>
+            <Toggle
+              on={prefs.screensaver}
+              onChange={(on) => prefs.setScreensaver(on)}
+              label={de.screensaver.setting}
+              testId="screensaver"
+            />
+          </div>
+          <div className={s.setting}>
             <span className={s.settingLabel}>{d.fontSize}</span>
             <span className={s.inline} role="radiogroup" aria-label={d.fontSize}>
               {FONT_SCALES.map((scale) => (

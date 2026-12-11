@@ -7,6 +7,7 @@ import type { ConsoleLevel, ConsoleTemplate, MetricPoint, ServerInfo, ServerStat
 import { de } from '@/i18n/de';
 import { liveNow } from '@/os/clock';
 import { logAudit } from './audit';
+import { useSystemStore } from './system';
 
 export interface ConsoleLine {
   id: number;
@@ -202,6 +203,12 @@ export const useServerStore = create<ServerState>((set, get) => {
       const command = text.trim();
       if (!command) return;
       push('input', `> ${command}`);
+      // (Opus 5.5) Easter egg of PLAN 9.23: `crash` shows the blue screen.
+      if (command.toLowerCase() === 'crash') {
+        push('error', de.bluescreen.consoleHint);
+        window.setTimeout(() => useSystemStore.getState().crash(), 700);
+        return;
+      }
       const state = get();
       window.setTimeout(
         () => {

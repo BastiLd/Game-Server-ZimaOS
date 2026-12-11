@@ -20,3 +20,10 @@ export function fmtCoordsAuto(pos: Vec3): string {
 
 /** Euclidean distance in blocks. */
 export const distance = (a: Vec3, b: Vec3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** (Opus 5.5) File sizes in the style of the shell: "3,3 KB", "1,84 MB". */
+export function fmtBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} Bytes`;
+  if (bytes < 1024 * 1024) return `${fmtDecimal(bytes / 1024)} KB`;
+  return `${fmtDecimal(bytes / (1024 * 1024), 2)} MB`;
+}

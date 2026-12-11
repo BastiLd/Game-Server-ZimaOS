@@ -5,6 +5,7 @@ import type { AppDef } from '@/apps/registry';
 import { de } from '@/i18n/de';
 import { Dialog, Icon, Window, type IconName, type ResizeDir } from '@/ui';
 import s from './os.module.css';
+import { AppIcon } from './AppIcon';
 import { useOsStore } from './store';
 
 export type FrameState = 'ready' | 'loading' | 'empty' | 'error';
@@ -76,7 +77,7 @@ export function AppFrame({
   return (
     <Window
       title={title ?? app.title}
-      icon={<Icon name={app.icon} size={16} />}
+      icon={<AppIcon appId={app.id} icon={app.icon} size={16} />}
       role="dialog"
       active={frame.active}
       maximized={frame.maximized}

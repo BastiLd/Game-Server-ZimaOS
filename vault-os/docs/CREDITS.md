@@ -24,6 +24,13 @@ Entscheidung 21.
 Skins und Sounds entstehen im Code, Etappe 8 ist nur Plugin-Skelett und Text. Stand
 nach Etappe 8: verbraucht 0, Rest 50.
 
+(Opus 5.5) Etappe 9 hat keine Credits gebraucht: Bildschirmschoner, CRT-Bild,
+Minikarte und Fehlerbildschirm zeichnet der Code (`web/src/os/saver/draw.ts`,
+`web/src/archive3d/rig/crt.ts`). Endstand des Prototyps: **verbraucht 0, Rest 50**,
+es gibt keine generierten Dateien (`web/public/assets/generated/` enthält nur `.gitkeep`).
+Die Lizenzliste im Fenster ÜBER VAULT-OS 95 erzeugt `web/scripts/sync-licenses.mjs`
+beim Start aus `package.json` und den Paketen in `node_modules`.
+
 ## Schriften
 
 Alle Schriften stehen unter der SIL Open Font License 1.1 (Special Elite:

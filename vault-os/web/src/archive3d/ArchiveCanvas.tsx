@@ -34,12 +34,14 @@ import { type MeterMode, QualityMeter } from '@/theme/gfx/autoQuality';
 import { precompile } from '@/theme/gfx/compile';
 import { watchContext } from '@/theme/gfx/context';
 import { debugMode, frameDone, registerCanvas } from '@/theme/gfx/registry';
+import { STILL_MS } from '@/os/saver/draw';
 import type { ArchiveController, SceneView } from './controller';
 import { CAMERA_OVERVIEW, FOV, ORBIT } from './dims';
 import { paintAtlas } from './labels';
 import { PageCache } from './pages/cache';
 import { ensurePageFonts } from './pages/fonts';
 import { CabinetRig, type Hit } from './rig/cabinet';
+import { CrtRig } from './rig/crt';
 import { DeskFolderRig } from './rig/deskFolder';
 import { OfficeRig } from './rig/office';
 
@@ -69,6 +71,8 @@ interface Rigs {
   cabinet: CabinetRig;
   office: OfficeRig;
   deskFolder: DeskFolderRig;
+  /** (Opus 5.5) Screen of the CRT monitor (P2). */
+  crt: CrtRig;
   pages: PageCache;
   environment: Texture;
   atlases: Map<ThemeName, Texture>;
@@ -80,21 +84,23 @@ function buildRigs(gl: WebGLRenderer, files: ArchiveFile[], theme: ThemeName, sp
   const cabinet = new CabinetRig(files);
   const office = new OfficeRig();
   const deskFolder = new DeskFolderRig();
+  const crt = new CrtRig();
   const root = new Group();
-  root.add(office.root, cabinet.root, deskFolder.root);
+  root.add(office.root, cabinet.root, deskFolder.root, crt.screen);
   const pmrem = new PMREMGenerator(gl);
   const room = new RoomEnvironment();
   const environment = pmrem.fromScene(room, 0.04).texture;
   room.dispose();
   pmrem.dispose();
   const pages = new PageCache({ theme, factor: spec.pageFactor, capacity: spec.pageCache, anisotropy });
-  return { root, library, cabinet, office, deskFolder, pages, environment, atlases: new Map() };
+  return { root, library, cabinet, office, deskFolder, crt, pages, environment, atlases: new Map() };
 }
 
 function disposeRigs(rigs: Rigs): void {
   rigs.cabinet.dispose();
   rigs.office.dispose();
   rigs.deskFolder.dispose();
+  rigs.crt.dispose();
   rigs.pages.dispose();
   rigs.library.dispose();
   rigs.environment.dispose();
@@ -161,6 +167,8 @@ function applyLook(
     anisotropy: Math.min(8, gl.capabilities.getMaxAnisotropy()),
   });
   rigs.deskFolder.applyTheme(library, theme);
+  // (Opus 5.5) The calm still frame first; the Stage animates it unless motion is reduced.
+  rigs.crt.applyTheme(theme, STILL_MS);
   const composer = hasPostChain(theme, spec);
   gl.toneMapping = profile.toneMapping === 'aces' && !composer ? ACESFilmicToneMapping : NoToneMapping;
   gl.toneMappingExposure = profile.exposure;
@@ -182,7 +190,18 @@ interface StageProps extends Omit<ArchiveCanvasProps, 'visible' | 'onContext'> {
   spec: QualitySpec;
 }
 
-function Stage({ controller, files, theme, level, meter, spec, still, onReady, onSnapshot }: StageProps) {
+function Stage({
+  controller,
+  files,
+  theme,
+  level,
+  meter,
+  spec,
+  still,
+  reading,
+  onReady,
+  onSnapshot,
+}: StageProps) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
@@ -297,6 +316,20 @@ function Stage({ controller, files, theme, level, meter, spec, still, onReady, o
       rigs.office.setNeon(1);
     };
   }, [profile.neonFlicker, still, rigs, invalidate]);
+
+  // (Opus 5.5) The CRT runs the screensaver of the theme at five pictures a second. Reduced
+  // motion keeps the still frame of applyLook, and in the reading preset the screen is out
+  // of view, so nothing is redrawn there.
+  useEffect(() => {
+    if (still || spec.reducedMotion || reading) return;
+    const start = performance.now();
+    const timer = window.setInterval(() => {
+      if (document.hidden) return;
+      rigs.crt.draw(STILL_MS + performance.now() - start);
+      invalidate();
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [rigs, theme, still, spec.reducedMotion, reading, invalidate]);
 
   // A drag of a page corner may end anywhere.
   useEffect(() => {

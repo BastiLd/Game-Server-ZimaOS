@@ -15,6 +15,7 @@ import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLigh
 import type { GfxProfile } from '@/theme/gfx/profiles';
 import { DESK, PAD, ROOM, SPREAD } from '../dims';
 import type { Hit } from './cabinet';
+import { crtCaseGeometry } from './crt';
 import { box, cylinder, merge, metricUv } from './geo';
 
 export interface OfficeMaterials {
@@ -84,6 +85,8 @@ function propGeometry(): BufferGeometry {
     box([ROOM.w, 0.08, 0.015], [ROOM.centerX, 0.04, ROOM.backZ + 0.008], { color: '#1b1d21' }),
     // Housing of the neon tube under the ceiling.
     box([1.3, 0.05, 0.14], [0.1, 2.62, 0.9], { color: '#3a3f46' }),
+    // (Opus 5.5) Case of the CRT monitor (P2); its screen is a mesh of the CrtRig.
+    ...crtCaseGeometry(),
   ]);
 }
 

@@ -93,3 +93,6 @@ function installDebug(): void {
     quality: () => collect((_, entry) => entry.quality()),
   };
 }
+
+/** (Opus 5.5) Figures of the last frame per open 3D window, for the performance tab of the TASK-MANAGER. */
+export const frameStats = (): Partial<Record<CanvasKind, FrameInfo>> => Object.fromEntries(lastFrame);

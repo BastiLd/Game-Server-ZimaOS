@@ -82,6 +82,11 @@ export interface DrawModel {
   plans: PlanLabels;
   radiusLabel: string;
   north: string;
+  /**
+   * (Opus 5.5) Look of the replay mini map: figures as dots without track lines, and no
+   * markers, edge labels or north arrow.
+   */
+  compact?: boolean;
 }
 
 export function readColors(el: Element): MapColors {
@@ -519,6 +524,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
   // Tracks and the figures that walk on them.
   if (layers.tracks) {
     for (const track of data.tracks) {
+      if (model.compact) break;
       if (!model.shownTracks.has(track.playerUuid)) continue;
       const color =
         colors.players[Math.min(4, model.players.get(track.playerUuid)?.colorIndex ?? 4)] ?? colors.text;
@@ -535,7 +541,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
       ctx.strokeStyle = colors.field;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(sx, sy, 6, 0, Math.PI * 2);
+      ctx.arc(sx, sy, model.compact ? 5 : 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       if (layers.labels) label(ctx, model, track.playerName, sx + 10, sy + 4, color);
@@ -543,7 +549,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
   }
 
   // Markers of the event tables.
-  const spots = markerSpots(model);
+  const spots = model.compact ? [] : markerSpots(model);
   let itemIndex = 0;
   for (const spot of spots) {
     if (spot.marker.kind === 'item') itemIndex += 1;
@@ -617,7 +623,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
   ctx.restore();
 
   // Coordinate labels along the edges.
-  if (layers.grid) {
+  if (layers.grid && !model.compact) {
     for (let x = Math.ceil(wx0 / step) * step; x <= wx1; x += step) {
       const sx = toScreen(view, width, height, x, 0)[0];
       if (sx > 30 && sx < width - 30) label(ctx, model, String(x), sx + 4, model.fontSize + 2);
@@ -629,6 +635,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
   }
 
   // North arrow.
+  if (model.compact) return;
   const nx = width - 24;
   ctx.fillStyle = colors.field;
   ctx.globalAlpha = 0.88;

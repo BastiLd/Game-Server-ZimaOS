@@ -88,6 +88,13 @@ const Settings = lazy(() => import('./settings/Settings'));
 const Admin = lazy(() => import('./admin/Admin'));
 const Alarms = lazy(() => import('./alarms/Alarms'));
 const Forum = lazy(() => import('./forum/Forum'));
+// (Opus 5.5) Small windows of PLAN 9.23 (stage 9).
+const Trash = lazy(() => import('./system/Trash'));
+const Properties = lazy(() => import('./system/Properties'));
+const About = lazy(() => import('./system/About'));
+const Help = lazy(() => import('./system/Help'));
+const Notepad = lazy(() => import('./system/Notepad'));
+const TaskManager = lazy(() => import('./system/TaskManager'));
 const t = de.apps;
 const l = de.appLabels;
 const sec = de.security;
@@ -293,6 +300,7 @@ const ROWS: Row[] = [
     security: 'none',
     desktop: true,
     startMenu: false,
+    component: Trash,
   },
   {
     id: 'properties',
@@ -305,6 +313,7 @@ const ROWS: Row[] = [
     desktop: false,
     startMenu: false,
     dialog: true,
+    component: Properties,
   },
   {
     id: 'about',
@@ -316,6 +325,7 @@ const ROWS: Row[] = [
     security: 'none',
     desktop: false,
     dialog: true,
+    component: About,
   },
   {
     id: 'help',
@@ -326,6 +336,7 @@ const ROWS: Row[] = [
     section: '9.23',
     security: 'none',
     desktop: false,
+    component: Help,
   },
   {
     id: 'notepad',
@@ -336,6 +347,7 @@ const ROWS: Row[] = [
     section: '9.23',
     security: 'none',
     desktop: false,
+    component: Notepad,
   },
   {
     id: 'taskmgr',
@@ -346,6 +358,7 @@ const ROWS: Row[] = [
     section: '9.23',
     security: 'none',
     desktop: false,
+    component: TaskManager,
   },
   // Opened from SERVER_PANEL (PLAN 9.14); not on the desktop and not in the start menu.
   {

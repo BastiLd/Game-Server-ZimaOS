@@ -86,6 +86,7 @@ export function Window({
     >
       <div
         className={s.title}
+        data-titlebar
         onPointerDown={onTitlePointerDown}
         onDoubleClick={dialog ? undefined : onMaximize}
       >

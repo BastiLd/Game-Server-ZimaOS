@@ -211,8 +211,8 @@ export default function Rollback(_props: AppWindowProps) {
     await showProgress(t.progress, 2600, t.progressTitle);
     setOutcome({ kind: 'done', blocks: changes.length, until: liveNow() + UNDO_MS });
     logAudit(
-      t.auditRun,
-      t.auditTarget(changes.length, t.regionText(fmtCoords(form.min), fmtCoords(form.max))),
+      de.audit.rollbackRun,
+      de.audit.rollbackTarget(changes.length, t.regionText(fmtCoords(form.min), fmtCoords(form.max))),
     );
   };
   const undoLeft = outcome?.kind === 'done' ? Math.ceil((outcome.until - now) / 1000) : 0;
@@ -394,7 +394,7 @@ export default function Rollback(_props: AppWindowProps) {
                       size="small"
                       onClick={() => {
                         setOutcome({ kind: 'undone' });
-                        logAudit(t.auditUndo);
+                        logAudit(de.audit.rollbackUndone);
                       }}
                       data-rollback-undo="true"
                     >
