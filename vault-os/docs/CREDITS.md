@@ -62,3 +62,15 @@ Nur zum Prüfen (nicht im ausgelieferten Prototyp): playwright-core (Apache 2.0)
 
 Alle Icons, Texturen, Skins und Sounds entstehen per Code in diesem Projekt.
 Es sind keine fremden Bild- oder Tondateien enthalten.
+
+## Trailer (Nachtrag 11.12.2026, Opus 5.5)
+
+Die vier Trailer liegen nicht im Repository (Projektdateien, Ordner
+`game-server/vault-os/trailer/`), die Skripte dazu in `web/scripts/trailer/`.
+
+- Bild: Aufnahmen des Prototyps selbst, Titel und Infografiken aus `titles.html`
+  mit den Schriften oben.
+- Musik: drei Instrumentalstücke, erzeugt mit ElevenLabs Music v2.5 über
+  Higgsfield (je 48 s, zusammen 20,94 Credits; vorher Preis geprüft). Trailer 4
+  nutzt Ausschnitte aller drei Stücke.
+- Soundeffekte: per Code erzeugt (`sfx.py`), keine fremden Tondateien.

@@ -1066,3 +1066,21 @@ Abnahme (15):    (Opus 5.5) Jeder Punkt geprüft am Endstand der Etappe 9. Alle 
 Credits:         verbraucht 0, Rest 50 (Endstand des Prototyps)
 Screenshots:     siehe docs/screenshots/INDEX.md, Zeilen „Etappe 9“
 Commit:          siehe `git log --grep "Etappe 9"`
+
+## Nachtrag: Trailer (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-11
+Auftrag:         Vier Trailer, je einer pro Theme und einer mit allen Themes; Länge, Inhalt,
+                 Musik und Grafik frei.
+Umsetzung:       `web/scripts/trailer/`: `rec.mjs` nimmt Bild für Bild auf. Die Seite läuft auf
+                 der Fake-Uhr von Playwright, jedes Bild rückt die Zeit um 1/30 s vor und setzt
+                 CSS-Animationen auf dieselbe Zeit. So sind die 3D-Szenen trotz Software-Renderer
+                 flüssig. `shots.mjs` spielt 13 Szenen pro Theme (plus Theme-Wechsel live) mit
+                 sichtbarem Mauszeiger, `titles.html` und `cards.mjs` machen Titel, Bauchbinden
+                 und Infografiken mit Alphakanal, `sfx.py` die Klicks und Übergänge, `edit.py`
+                 schneidet auf die gemessenen Abschnitte der Musik (Lautstärke und Einsätze).
+Ergebnis:        Trailer 1 bis 3 je 48 s, Trailer 4 62 s, 1920x1080, 30 fps, -14 LUFS.
+Entscheidungen:  1. Musik bei Higgsfield erzeugt (20,94 Credits); der Download-Server war aus
+                 der Sitzung gesperrt, robert hat die Dateien hochgeladen. 2. Trailer 4 nutzt
+                 Ausschnitte aller drei Stücke statt eines vierten (spart Credits). 3. Aufnahmen
+                 mit 1280x720 CSS-Pixeln bei Faktor 1,5, damit die Oberfläche im Bild groß genug
+                 ist. 4. Videos nicht im Repository (zusammen rund 180 MB).

@@ -1,0 +1,782 @@
+<!doctype html>
+<!-- Motion graphics for the VAULT-OS trailers, written by Claude Opus 5.5.
+     titles.html?theme=realistic&card=hook&a=Text&b=Text&alpha=1
+     window.render(t) draws the card at t seconds; window.DURATION is its length.
+     Everything is a pure function of t, so the recorder can step it frame by frame. -->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Courier Prime';
+        src: url('../../node_modules/@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Courier Prime';
+        font-weight: 700;
+        src: url('../../node_modules/@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Special Elite';
+        src: url('../../node_modules/@fontsource/special-elite/files/special-elite-latin-400-normal.woff2');
+      }
+      @font-face {
+        font-family: 'VT323';
+        src: url('../../node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Caveat';
+        src: url('../../node_modules/@fontsource/caveat/files/caveat-latin-400-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Caveat';
+        font-weight: 700;
+        src: url('../../node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Patrick Hand';
+        src: url('../../node_modules/@fontsource/patrick-hand/files/patrick-hand-latin-400-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Press Start 2P';
+        src: url('../../node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Silkscreen';
+        src: url('../../node_modules/@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2');
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+        background: transparent;
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 1280px;
+        height: 720px;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+      }
+      .t {
+        position: absolute;
+        white-space: pre;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="bg" width="1920" height="1080"></canvas>
+      <div id="fg" class="layer"></div>
+    </div>
+    <script>
+      const q = new URLSearchParams(location.search);
+      const THEME = q.get('theme') || 'realistic';
+      const CARD = q.get('card') || 'hook';
+      const A = q.get('a') || '';
+      const B = q.get('b') || '';
+      const C = q.get('c') || '';
+      const bg = document.getElementById('bg');
+      const g = bg.getContext('2d');
+      g.scale(1.5, 1.5);
+      const fg = document.getElementById('fg');
+
+      // ---------- helpers
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+      const seg = (t, a, b) => clamp((t - a) / (b - a));
+      const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+      const easeInOut = (x) => {
+        x = clamp(x);
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      };
+      const back = (x) => {
+        x = clamp(x);
+        const c1 = 1.70158,
+          c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      };
+      function rng(seed) {
+        let s = seed >>> 0 || 1;
+        return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+      }
+      const nodes = {};
+      function el(id, css, text) {
+        let n = nodes[id];
+        if (!n) {
+          n = document.createElement('div');
+          n.className = 't';
+          fg.appendChild(n);
+          nodes[id] = n;
+        }
+        if (text !== undefined && n.__text !== text) {
+          n.textContent = text;
+          n.__text = text;
+        }
+        Object.assign(n.style, css);
+        return n;
+      }
+      const measure = (text, font) => {
+        g.save();
+        g.font = font;
+        const w = g.measureText(text).width;
+        g.restore();
+        return w;
+      };
+      // Largest font size (px) up to `size` at which `text` fits into `maxW` px (letter spacing in px).
+      const fit = (text, size, rest, maxW = 1160, spacing = 0) => {
+        const w = measure(text, `${rest.replace('{s}', size)}`) + spacing * text.length;
+        return w <= maxW ? size : Math.floor((size * maxW) / w);
+      };
+      const typed = (text, t, cps) => text.slice(0, Math.floor(Math.max(0, t) * cps));
+      const fadeIO = (t, d, i = 0.35, o = 0.35) => clamp(Math.min(t / i, (d - t) / o));
+
+      // ---------- theme palettes
+      const P = {
+        realistic: {
+          ink: '#e9e4d8',
+          accent: '#d8322b',
+          dim: 'rgba(8,9,11,',
+          font: "'Courier Prime', monospace",
+          head: "'Special Elite', 'Courier Prime', monospace",
+          hud: "'VT323', monospace",
+        },
+        watercolor: {
+          ink: '#2d2a33',
+          accent: '#c4563d',
+          dim: 'rgba(246,238,222,',
+          font: "'Patrick Hand', sans-serif",
+          head: "'Caveat', cursive",
+          hud: "'Patrick Hand', sans-serif",
+        },
+        pixel: {
+          ink: '#f3f0ff',
+          accent: '#ffd23f',
+          dim: 'rgba(14,12,40,',
+          font: "'Silkscreen', monospace",
+          head: "'Press Start 2P', monospace",
+          hud: "'Press Start 2P', monospace",
+        },
+      }[THEME];
+
+      // ---------- backgrounds (full-frame cards)
+      function background(t, alpha = 1) {
+        g.clearRect(0, 0, 1280, 720);
+        if (alpha <= 0) return;
+        g.save();
+        g.globalAlpha = alpha;
+        if (THEME === 'realistic') {
+          const grd = g.createRadialGradient(640, 360, 80, 640, 360, 820);
+          grd.addColorStop(0, '#1b1d22');
+          grd.addColorStop(1, '#050506');
+          g.fillStyle = grd;
+          g.fillRect(0, 0, 1280, 720);
+          const r = rng(Math.floor(t * 30) + 7);
+          g.globalAlpha = alpha * 0.08;
+          for (let i = 0; i < 1600; i += 1) {
+            g.fillStyle = r() > 0.5 ? '#fff' : '#000';
+            g.fillRect(r() * 1280, r() * 720, 1.3, 1.3);
+          }
+          g.globalAlpha = alpha * 0.06;
+          g.fillStyle = '#fff';
+          for (let y = 0; y < 720; y += 3) g.fillRect(0, y, 1280, 1);
+          const scan = ((t * 160) % 900) - 90;
+          const sg = g.createLinearGradient(0, scan - 60, 0, scan + 60);
+          sg.addColorStop(0, 'rgba(255,255,255,0)');
+          sg.addColorStop(0.5, 'rgba(255,255,255,0.05)');
+          sg.addColorStop(1, 'rgba(255,255,255,0)');
+          g.globalAlpha = alpha;
+          g.fillStyle = sg;
+          g.fillRect(0, scan - 60, 1280, 120);
+        } else if (THEME === 'watercolor') {
+          g.fillStyle = '#f4ecdb';
+          g.fillRect(0, 0, 1280, 720);
+          const blooms = [
+            [260, 200, '#e9a07a'],
+            [1020, 170, '#88b6c9'],
+            [900, 560, '#b9c98a'],
+            [320, 560, '#d7a6c4'],
+            [640, 360, '#f1d28a'],
+          ];
+          blooms.forEach(([x, y, c], i) => {
+            const grow = easeOut(seg(t, i * 0.12, 1.6 + i * 0.12));
+            const rad = 260 * grow + 10 * Math.sin(t * 0.8 + i);
+            const gg = g.createRadialGradient(x, y, 0, x, y, Math.max(1, rad));
+            gg.addColorStop(0, c + 'aa');
+            gg.addColorStop(0.7, c + '55');
+            gg.addColorStop(1, c + '00');
+            g.fillStyle = gg;
+            g.beginPath();
+            g.arc(x, y, Math.max(1, rad), 0, Math.PI * 2);
+            g.fill();
+          });
+          const r = rng(11);
+          g.globalAlpha = alpha * 0.07;
+          g.fillStyle = '#6b5a3c';
+          for (let i = 0; i < 2600; i += 1) g.fillRect(r() * 1280, r() * 720, 1, 1);
+        } else {
+          g.fillStyle = '#100c2e';
+          g.fillRect(0, 0, 1280, 720);
+          g.globalAlpha = alpha * 0.18;
+          g.fillStyle = '#5a4fcf';
+          for (let x = 0; x < 1280; x += 32) g.fillRect(x, 0, 2, 720);
+          for (let y = 0; y < 720; y += 32) g.fillRect(0, y, 1280, 2);
+          const r = rng(3);
+          g.globalAlpha = alpha;
+          for (let i = 0; i < 70; i += 1) {
+            const x = r() * 1280,
+              y = r() * 720,
+              ph = r() * 6.28;
+            const on = Math.sin(t * 6 + ph) > 0.2;
+            g.fillStyle = on ? '#ffd23f' : '#5a4fcf';
+            g.fillRect(Math.round(x / 4) * 4, Math.round(y / 4) * 4, 4, 4);
+          }
+        }
+        g.restore();
+      }
+
+      // Pixel wipe for the pixel theme: blocks that grow in a checker order.
+      function pixelWipe(t, color, from = 0, dur = 0.5, out = false) {
+        const p = seg(t, from, from + dur);
+        if (p <= 0 || p >= 1) return;
+        g.save();
+        g.fillStyle = color;
+        const s = 40;
+        for (let y = 0; y < 720; y += s)
+          for (let x = 0; x < 1280; x += s) {
+            const d = ((x + y) / (1280 + 720)) * 0.6 + ((x / s + y / s) % 2) * 0.1;
+            const k = clamp((p - d) / 0.3);
+            const z = out ? 1 - k : k;
+            if (z > 0) g.fillRect(x + (s - s * z) / 2, y + (s - s * z) / 2, s * z, s * z);
+          }
+        g.restore();
+      }
+
+      // ---------- cards
+      const CARDS = {};
+
+      // Cold open: date stamp, place, typed (full frame).
+      CARDS.cold = {
+        d: 3.2,
+        draw(t) {
+          background(t);
+          const o = fadeIO(t, this.d, 0.2, 0.4);
+          if (THEME === 'realistic') {
+            el(
+              'rec',
+              {
+                left: '56px',
+                top: '44px',
+                font: `34px ${P.hud}`,
+                color: '#e33',
+                opacity: o * (Math.floor(t * 2) % 2 ? 0.3 : 1),
+              },
+              '● REC',
+            );
+            el(
+              'tc',
+              { right: '56px', top: '44px', font: `34px ${P.hud}`, color: P.ink, opacity: o },
+              `17:20:${String(Math.floor(t + 31)).padStart(2, '0')}`,
+            );
+          }
+          el(
+            'a',
+            {
+              left: '0',
+              right: '0',
+              top: '300px',
+              textAlign: 'center',
+              font: THEME === 'pixel' ? `34px ${P.head}` : `56px ${P.font}`,
+              color: P.ink,
+              opacity: o,
+            },
+            typed(A || '07.12.2026 · 17:20 Uhr', t - 0.2, 22),
+          );
+          el(
+            'b',
+            {
+              left: '0',
+              right: '0',
+              top: THEME === 'pixel' ? '370px' : '380px',
+              textAlign: 'center',
+              font:
+                THEME === 'watercolor'
+                  ? `46px ${P.head}`
+                  : THEME === 'pixel'
+                    ? `20px ${P.head}`
+                    : `30px ${P.font}`,
+              color: THEME === 'pixel' ? P.accent : P.accent,
+              opacity: o * easeOut(seg(t, 1.3, 1.9)),
+              letterSpacing: THEME === 'realistic' ? '6px' : '0',
+            },
+            B || 'Server Eichenhain',
+          );
+          if (THEME === 'pixel') {
+            pixelWipe(t, '#000', 0, 0.45, true);
+          }
+        },
+      };
+
+      // Hook line over darkened footage or full frame (alpha card).
+      CARDS.hook = {
+        d: 2.6,
+        draw(t) {
+          const full = q.get('full') === '1';
+          if (full) background(t);
+          else {
+            g.clearRect(0, 0, 1280, 720);
+            g.fillStyle = P.dim + 0.62 * fadeIO(t, this.d, 0.3, 0.3) + ')';
+            g.fillRect(0, 0, 1280, 720);
+          }
+          const o = fadeIO(t, this.d, 0.25, 0.3);
+          if (THEME === 'realistic') {
+            const k = easeOut(seg(t, 0, 0.6));
+            const sz = fit(A, 58, `700 {s}px ${P.font}`, 1120, 1);
+            el(
+              'a',
+              {
+                left: '0',
+                right: '0',
+                top: `${346 - sz * 0.5}px`,
+                textAlign: 'center',
+                font: `700 ${sz}px ${P.font}`,
+                color: P.ink,
+                opacity: o,
+                letterSpacing: `${(1 - k) * 8 + 1}px`,
+                textShadow: '0 0 18px rgba(0,0,0,.8)',
+              },
+              A,
+            );
+            el('line', {
+              left: `${640 - 260 * k}px`,
+              width: `${520 * k}px`,
+              top: '402px',
+              height: '3px',
+              background: P.accent,
+              opacity: o,
+            });
+          } else if (THEME === 'watercolor') {
+            const k = back(seg(t, 0, 0.7));
+            const sz = fit(A, 84, `700 {s}px ${P.head}`, 1140);
+            el(
+              'a',
+              {
+                left: '0',
+                right: '0',
+                top: `${332 - sz * 0.5}px`,
+                textAlign: 'center',
+                font: `700 ${sz}px ${P.head}`,
+                color: P.ink,
+                opacity: o,
+                transform: `scale(${0.85 + 0.15 * k}) rotate(${-2 + 2 * k}deg)`,
+                textShadow: '0 2px 0 rgba(255,255,255,.6)',
+              },
+              A,
+            );
+          } else {
+            const sz = fit(A, 30, `{s}px ${P.head}`, 1160);
+            el(
+              'a',
+              {
+                left: '0',
+                right: '0',
+                top: '330px',
+                textAlign: 'center',
+                font: `${sz}px ${P.head}`,
+                color: P.ink,
+                opacity: o,
+                textShadow: '4px 4px 0 #000',
+              },
+              typed(A, t, 34),
+            );
+            el(
+              'cur',
+              {
+                left: '0',
+                right: '0',
+                top: '376px',
+                textAlign: 'center',
+                font: `30px ${P.head}`,
+                color: P.accent,
+                opacity: o * (Math.floor(t * 4) % 2),
+              },
+              '▮',
+            );
+          }
+        },
+      };
+
+      // Lower third over footage (alpha). a = program name, b = line.
+      CARDS.lower = {
+        d: 3.4,
+        draw(t) {
+          g.clearRect(0, 0, 1280, 720);
+          const k = easeOut(seg(t, 0, 0.45)),
+            out = easeOut(seg(t, this.d - 0.35, this.d));
+          const x = 48 - 40 * (1 - k) - 60 * out,
+            o = k * (1 - out);
+          const fa = {
+            realistic: `30px ${P.hud}`,
+            watercolor: `700 40px ${P.head}`,
+            pixel: `18px ${P.head}`,
+          }[THEME];
+          const fb = { realistic: `24px ${P.font}`, watercolor: `26px ${P.font}`, pixel: `22px ${P.font}` }[
+            THEME
+          ];
+          const w = Math.max(measure(A, fa), measure(B, fb)) + 48;
+          if (THEME === 'realistic') {
+            el('bar', {
+              left: `${x}px`,
+              top: '578px',
+              width: '6px',
+              height: '78px',
+              background: P.accent,
+              opacity: o,
+            });
+            el('box', {
+              left: `${x + 6}px`,
+              top: '578px',
+              width: `${w * k}px`,
+              height: '78px',
+              background: 'rgba(6,7,9,.82)',
+              opacity: o,
+            });
+            el(
+              'a',
+              {
+                left: `${x + 26}px`,
+                top: '588px',
+                font: `30px ${P.hud}`,
+                color: P.accent,
+                opacity: o,
+                letterSpacing: '2px',
+              },
+              A,
+            );
+            el(
+              'b',
+              { left: `${x + 26}px`, top: '620px', font: `24px ${P.font}`, color: P.ink, opacity: o },
+              typed(B, t - 0.3, 45),
+            );
+          } else if (THEME === 'watercolor') {
+            el('box', {
+              left: `${x - 10}px`,
+              top: '566px',
+              width: `${w + 20}px`,
+              height: '98px',
+              borderRadius: '46% 54% 42% 58% / 60% 44% 56% 40%',
+              background: 'rgba(246,236,214,.93)',
+              boxShadow: '0 0 0 3px rgba(196,86,61,.25)',
+              opacity: o,
+              transform: `rotate(-1.2deg) scale(${0.9 + 0.1 * k})`,
+            });
+            el(
+              'a',
+              { left: `${x + 22}px`, top: '572px', font: `700 40px ${P.head}`, color: P.accent, opacity: o },
+              A,
+            );
+            el(
+              'b',
+              { left: `${x + 24}px`, top: '620px', font: `26px ${P.font}`, color: P.ink, opacity: o },
+              B,
+            );
+          } else {
+            el('box', {
+              left: `${x}px`,
+              top: '574px',
+              width: `${w}px`,
+              height: '86px',
+              background: '#100c2e',
+              border: '4px solid #ffd23f',
+              boxShadow: '6px 6px 0 #000',
+              opacity: o,
+              imageRendering: 'pixelated',
+            });
+            el(
+              'a',
+              { left: `${x + 18}px`, top: '590px', font: `18px ${P.head}`, color: P.accent, opacity: o },
+              A,
+            );
+            el(
+              'b',
+              { left: `${x + 18}px`, top: '624px', font: `22px ${P.font}`, color: P.ink, opacity: o },
+              typed(B, t - 0.25, 40),
+            );
+          }
+        },
+      };
+
+      // Info graphic: four counters (full frame). a..: "23|Programme" pairs separated by ';'.
+      CARDS.stats = {
+        d: 3.6,
+        draw(t) {
+          background(t);
+          const items = (A || '23|Programme;5|Kameras im Replay;3|Themes;100 %|Mock-Daten')
+            .split(';')
+            .map((s) => s.split('|'));
+          const o = fadeIO(t, this.d, 0.2, 0.35);
+          items.forEach(([num, label], i) => {
+            const k = easeOut(seg(t, 0.15 + i * 0.22, 0.75 + i * 0.22));
+            const n = parseFloat(num),
+              suffix = num.replace(/^[0-9.,]+/, '');
+            const shown = Number.isFinite(n) ? `${Math.round(n * k)}${suffix}` : num;
+            const x = 160 + i * 320;
+            const big =
+              THEME === 'pixel'
+                ? `40px ${P.head}`
+                : THEME === 'watercolor'
+                  ? `700 96px ${P.head}`
+                  : `700 84px ${P.font}`;
+            el(
+              `n${i}`,
+              {
+                left: `${x - 150}px`,
+                width: '300px',
+                top: `${300 - 24 * (1 - k)}px`,
+                textAlign: 'center',
+                font: big,
+                color: i % 2 ? P.ink : P.accent,
+                opacity: o * k,
+                textShadow: THEME === 'pixel' ? '4px 4px 0 #000' : 'none',
+              },
+              shown,
+            );
+            el(
+              `l${i}`,
+              {
+                left: `${x - 150}px`,
+                width: '300px',
+                top: THEME === 'pixel' ? '370px' : '400px',
+                textAlign: 'center',
+                font: THEME === 'pixel' ? `16px ${P.head}` : `28px ${P.font}`,
+                color: P.ink,
+                opacity: o * k,
+                whiteSpace: 'normal',
+                lineHeight: '1.5',
+              },
+              label,
+            );
+            if (THEME !== 'watercolor')
+              el(`u${i}`, {
+                left: `${x - 60 * k}px`,
+                width: `${120 * k}px`,
+                top: '452px',
+                height: THEME === 'pixel' ? '8px' : '3px',
+                background: P.accent,
+                opacity: o,
+              });
+          });
+          el(
+            'h',
+            {
+              left: '0',
+              right: '0',
+              top: '170px',
+              textAlign: 'center',
+              font:
+                THEME === 'pixel'
+                  ? `18px ${P.head}`
+                  : THEME === 'watercolor'
+                    ? `44px ${P.head}`
+                    : `26px ${P.hud}`,
+              color: P.ink,
+              opacity: o * 0.8,
+              letterSpacing: THEME === 'realistic' ? '8px' : '1px',
+            },
+            B || 'VAULT-OS 95 IN ZAHLEN',
+          );
+        },
+      };
+
+      // End card: logo, theme, release line (full frame).
+      CARDS.end = {
+        d: 5.4,
+        draw(t) {
+          background(t);
+          const o = fadeIO(t, this.d + 10, 0.3, 0.6);
+          const k = back(seg(t, 0.1, 0.9));
+          const logoFont =
+            THEME === 'pixel'
+              ? `64px ${P.head}`
+              : THEME === 'watercolor'
+                ? `700 132px ${P.head}`
+                : `700 104px ${P.font}`;
+          el(
+            'logo',
+            {
+              left: '0',
+              right: '0',
+              top: THEME === 'pixel' ? '250px' : '220px',
+              textAlign: 'center',
+              font: logoFont,
+              color: P.ink,
+              opacity: o * clamp(k),
+              transform: `scale(${0.8 + 0.2 * k})`,
+              letterSpacing: THEME === 'realistic' ? `${4 + 10 * (1 - k)}px` : '0',
+              textShadow:
+                THEME === 'pixel'
+                  ? '6px 6px 0 #000'
+                  : THEME === 'realistic'
+                    ? '0 0 30px rgba(216,50,43,.35)'
+                    : 'none',
+            },
+            'VAULT-OS 95',
+          );
+          el(
+            'theme',
+            {
+              left: '0',
+              right: '0',
+              top: THEME === 'pixel' ? '350px' : '372px',
+              textAlign: 'center',
+              font:
+                THEME === 'pixel'
+                  ? `20px ${P.head}`
+                  : THEME === 'watercolor'
+                    ? `44px ${P.head}`
+                    : `30px ${P.hud}`,
+              color: P.accent,
+              opacity: o * easeOut(seg(t, 0.8, 1.3)),
+              letterSpacing: THEME === 'realistic' ? '10px' : '2px',
+            },
+            A || 'THEME: REALISTISCH',
+          );
+          el(
+            'rel',
+            {
+              left: '0',
+              right: '0',
+              top: '470px',
+              textAlign: 'center',
+              font: THEME === 'pixel' ? `16px ${P.head}` : `28px ${P.font}`,
+              color: P.ink,
+              opacity: o * easeOut(seg(t, 1.4, 1.9)) * 0.9,
+            },
+            B || 'Jetzt als Vorschau in CraftControl 1.3.0',
+          );
+          el(
+            'note',
+            {
+              left: '0',
+              right: '0',
+              top: '640px',
+              textAlign: 'center',
+              font: THEME === 'pixel' ? `11px ${P.head}` : `18px ${P.font}`,
+              color: P.ink,
+              opacity: o * easeOut(seg(t, 2.0, 2.5)) * 0.55,
+            },
+            C || 'Prototyp mit erfundenen Daten · alle Namen frei erfunden',
+          );
+          if (THEME === 'pixel') pixelWipe(t, '#ffd23f', 0, 0.5, true);
+        },
+      };
+
+      // Section title for the combined trailer (full frame): a = big word, b = small line.
+      CARDS.section = {
+        d: 1.8,
+        draw(t) {
+          background(t);
+          const o = fadeIO(t, this.d, 0.15, 0.25);
+          const k = back(seg(t, 0, 0.5));
+          const font =
+            THEME === 'pixel'
+              ? `56px ${P.head}`
+              : THEME === 'watercolor'
+                ? `700 150px ${P.head}`
+                : `700 120px ${P.font}`;
+          el(
+            'a',
+            {
+              left: '0',
+              right: '0',
+              top: THEME === 'pixel' ? '300px' : '250px',
+              textAlign: 'center',
+              font,
+              color: P.ink,
+              opacity: o,
+              transform: `scale(${0.7 + 0.3 * k})`,
+              letterSpacing: THEME === 'realistic' ? '14px' : '0',
+              textShadow: THEME === 'pixel' ? '6px 6px 0 #000' : 'none',
+            },
+            A,
+          );
+          el(
+            'b',
+            {
+              left: '0',
+              right: '0',
+              top: '430px',
+              textAlign: 'center',
+              font: THEME === 'pixel' ? `18px ${P.head}` : `30px ${P.font}`,
+              color: P.accent,
+              opacity: o * easeOut(seg(t, 0.4, 0.8)),
+            },
+            B,
+          );
+          if (THEME === 'pixel') pixelWipe(t, '#000', 0, 0.4, true);
+        },
+      };
+
+      // Label tag for split screens (alpha): a = text, b = position left|center|right.
+      CARDS.tag = {
+        d: 3.0,
+        draw(t) {
+          g.clearRect(0, 0, 1280, 720);
+          const k = easeOut(seg(t, 0.1, 0.5)),
+            o = k * (1 - easeOut(seg(t, this.d - 0.3, this.d)));
+          const pos = { left: 213, center: 640, right: 1067 }[B || 'center'];
+          const font =
+            THEME === 'pixel'
+              ? `16px ${P.head}`
+              : THEME === 'watercolor'
+                ? `700 36px ${P.head}`
+                : `26px ${P.hud}`;
+          const bgc =
+            THEME === 'pixel'
+              ? '#100c2e'
+              : THEME === 'watercolor'
+                ? 'rgba(246,236,214,.94)'
+                : 'rgba(6,7,9,.85)';
+          const tw = Math.max(320, measure(A, font) + (THEME === 'realistic' ? 6 * A.length : 0) + 48);
+          el(
+            'a',
+            {
+              left: `${pos - tw / 2}px`,
+              width: `${tw}px`,
+              top: `${640 + 20 * (1 - k)}px`,
+              textAlign: 'center',
+              font,
+              color: THEME === 'realistic' ? P.ink : P.ink,
+              background: bgc,
+              padding: '8px 0',
+              opacity: o,
+              border: THEME === 'pixel' ? '3px solid #ffd23f' : 'none',
+              borderRadius: THEME === 'watercolor' ? '18px' : '0',
+              letterSpacing: THEME === 'realistic' ? '6px' : '0',
+            },
+            A,
+          );
+        },
+      };
+
+      const card = CARDS[CARD];
+      window.DURATION = Number(q.get('d')) || card.d;
+      if (q.get('d')) card.d = window.DURATION;
+      const OFF = Number(q.get('off')) || 0;
+      window.render = (t) => card.draw(t + OFF);
+      window.ready = document.fonts.ready.then(() => {
+        card.draw(0);
+        return true;
+      });
+    </script>
+  </body>
+</html>
