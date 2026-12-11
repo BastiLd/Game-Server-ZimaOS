@@ -20,10 +20,10 @@ Bild erzeugt, angesehen und mit der Beschreibung im Bauplan verglichen.
 | Hinweis „Bildschirm zu klein" (1100×640) | 2 | ✓ `desktop-klein-realistic.png` | ✓ `desktop-klein-watercolor.png` | ✓ `desktop-klein-pixel.png` |
 | Startmenü mit Untermenüs | 2 | ✓ `startmenue-realistic.png` | ✓ `startmenue-watercolor.png` | ✓ `startmenue-pixel.png` |
 | Startmenü auf 1280×720 | 2 | ✓ `startmenue-1280-realistic.png` | ✓ `startmenue-1280-watercolor.png` | ✓ `startmenue-1280-pixel.png` |
-| Fenster, drei offen | 2 | ✓ `fenster-realistic.png` | ✓ `fenster-watercolor.png` | ✓ `fenster-pixel.png` |
-| Fenster, Kaskade und inaktive Titel | 2 | ✓ `fenster-kaskade-realistic.png` | ✓ `fenster-kaskade-watercolor.png` | ✓ `fenster-kaskade-pixel.png` |
-| Sicherheits-PIN mit Fehlversuch | 2 | ✓ `fenster-pin-realistic.png` | ✓ `fenster-pin-watercolor.png` | ✓ `fenster-pin-pixel.png` |
-| In-Game-Bestätigung | 2 | ✓ `fenster-auth-realistic.png` | ✓ `fenster-auth-watercolor.png` | ✓ `fenster-auth-pixel.png` |
+| Fenster, drei offen (Etappe 7 neu mit den echten Fenstern, Opus 5.5) | 2 | ✓ `fenster-realistic.png` | ✓ `fenster-watercolor.png` | ✓ `fenster-pixel.png` |
+| Fenster, Kaskade und inaktive Titel (Etappe 7 neu mit den echten Fenstern, Opus 5.5) | 2 | ✓ `fenster-kaskade-realistic.png` | ✓ `fenster-kaskade-watercolor.png` | ✓ `fenster-kaskade-pixel.png` |
+| Sicherheits-PIN mit Fehlversuch (Etappe 7 neu mit den echten Fenstern, Opus 5.5) | 2 | ✓ `fenster-pin-realistic.png` | ✓ `fenster-pin-watercolor.png` | ✓ `fenster-pin-pixel.png` |
+| In-Game-Bestätigung (Etappe 7 neu mit den echten Fenstern, Opus 5.5) | 2 | ✓ `fenster-auth-realistic.png` | ✓ `fenster-auth-watercolor.png` | ✓ `fenster-auth-pixel.png` |
 | Fensterzustand Laden | 2 | ✓ `fenster-laden-realistic.png` | ✓ `fenster-laden-watercolor.png` | ✓ `fenster-laden-pixel.png` |
 | Fensterzustand Leer | 2 | ✓ `fenster-leer-realistic.png` | ✓ `fenster-leer-watercolor.png` | ✓ `fenster-leer-pixel.png` |
 | Fensterzustand Fehler | 2 | ✓ `fenster-fehler-realistic.png` | ✓ `fenster-fehler-watercolor.png` | ✓ `fenster-fehler-pixel.png` |
@@ -159,7 +159,16 @@ Bild erzeugt, angesehen und mit der Beschreibung im Bauplan verglichen.
 | REPLAY, Zustand Laden (`?state=loading`) (Opus 5.5) | 6 | ✓ `replay-realistic-zustand-laden.png` | ✓ `replay-watercolor-zustand-laden.png` | ✓ `replay-pixel-zustand-laden.png` |
 | REPLAY, Zustand Keine Daten (`?state=empty`) (Opus 5.5) | 6 | ✓ `replay-realistic-zustand-leer.png` | ✓ `replay-watercolor-zustand-leer.png` | ✓ `replay-pixel-zustand-leer.png` |
 | REPLAY, Zustand Fehler (`?state=error`) (Opus 5.5) | 6 | ✓ `replay-realistic-zustand-fehler.png` | ✓ `replay-watercolor-zustand-fehler.png` | ✓ `replay-pixel-zustand-fehler.png` |
-| REPLAY, 2D-Ansicht ohne WebGL (`?quality=aus`) (Opus 5.5) | 6 | ✓ `replay-realistic-zustand-2d.png` | – | – |
+| REPLAY, 2D-Ansicht ohne WebGL (`?quality=aus`) (Opus 5.5, Etappe 7 in allen Themes) | 6 | ✓ `replay-realistic-zustand-2d.png` | ✓ `replay-watercolor-zustand-2d.png` | ✓ `replay-pixel-zustand-2d.png` |
+| REPLAY, Kontextverlust „Grafik wird wiederhergestellt …" (Opus 5.5) | 7 | ✓ `replay-realistic-kontextverlust.png` | ✓ `replay-watercolor-kontextverlust.png` | ✓ `replay-pixel-kontextverlust.png` |
+| ARCHIV, Zustand Laden (`?state=loading`) (Opus 5.5) | 7 | ✓ `archiv-realistic-zustand-laden.png` | ✓ `archiv-watercolor-zustand-laden.png` | ✓ `archiv-pixel-zustand-laden.png` |
+| ARCHIV, Zustand Leer (`?state=empty`) (Opus 5.5) | 7 | ✓ `archiv-realistic-zustand-leer.png` | ✓ `archiv-watercolor-zustand-leer.png` | ✓ `archiv-pixel-zustand-leer.png` |
+| ARCHIV, Zustand Fehler (`?state=error`) (Opus 5.5) | 7 | ✓ `archiv-realistic-zustand-fehler.png` | ✓ `archiv-watercolor-zustand-fehler.png` | ✓ `archiv-pixel-zustand-fehler.png` |
+| ARCHIV, 2D-Liste ohne WebGL (`?quality=aus`) (Opus 5.5) | 7 | ✓ `archiv-realistic-2d.png` | ✓ `archiv-watercolor-2d.png` | ✓ `archiv-pixel-2d.png` |
+| ARCHIV, Kontextverlust „Grafik wird wiederhergestellt …" (Opus 5.5) | 7 | ✓ `archiv-realistic-kontextverlust.png` | ✓ `archiv-watercolor-kontextverlust.png` | ✓ `archiv-pixel-kontextverlust.png` |
+| Grafik-Styleguide `/styleguide/gfx` mit Reglern (Opus 5.5) | 7 | ✓ `gfx-realistic.png` | ✓ `gfx-watercolor.png` | ✓ `gfx-pixel.png` |
 
 Die Archivbilder erzeugt `npm run check:archive` (Ausschnitt: das Fenster ARCHIV_2026.exe).
 Die Replay-Bilder erzeugt `npm run check:replay` (Ausschnitt: das Fenster REPLAY.exe, Qualität Hoch).
+Die Bilder der Etappe 7 erzeugen `npm run check:gfx` (Grafik-Styleguide) und `npm run check:states` (Zustände, 2D-Ansichten und Kontextverlust der beiden 3D-Fenster).
+Stand Etappe 7 (Opus 5.5): jeder Screen steht in allen drei Themes, keine Zelle ist leer.

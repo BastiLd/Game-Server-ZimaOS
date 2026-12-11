@@ -14,7 +14,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 4 | P1-Fenster | 9.14 bis 9.22, config.yml mit Sync | fertig |
 | 5 | 3D-Archiv | 9.8, Abschnitt 10, Grafikschicht, Texturen | fertig |
 | 6 | 3D-Replay | 9.13, Abschnitt 11, Welt, Choreografie, Kameras | fertig (Opus 5.5) |
-| 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | offen |
+| 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | fertig (Opus 5.5) |
 | 8 | Plugin-Skelett und Doku | Abschnitt 13 | offen |
 | 9 | P2, Querschnitt, Abnahme | 9.23, 9.24, Abschnitt 15, README | offen |
 
@@ -716,3 +716,118 @@ Prüfung:         typecheck, lint (`--max-warnings 0`), build, 31 Vitest-Tests, 
 Credits:         verbraucht 0, Rest 50
 Screenshots:     siehe docs/screenshots/INDEX.md (Zeilen „REPLAY")
 Commit:          siehe `git log --grep "Etappe 6"`
+
+## Etappe 7: 3D-Themes, Sound und Leistung
+Status:          fertig                          Datum: 2026-12-11
+Gebaut von:      Opus 5.5 (ganze Etappe, Commit `[Opus 5.5] Etappe 7 …`)
+Plan:            (Opus 5.5) Teilschritte, bei Neustart beim ersten offenen weitermachen:
+                 A. Qualität mit Auto-Messung (12.8). B. Themewechsel im laufenden 3D (12.7)
+                 mit `check:themes`. C. `/styleguide/gfx` mit Reglern. D. Sound-Durchgang
+                 (Abschnitt 7). E. Leistung (Abschnitt 3). F. Durchsicht aller Fenster in drei
+                 Themes, fehlende Zustände, Kontextverlust (12.9), INDEX vollständig.
+
+Fertig:          **Qualität.** `theme/gfx/autoQuality.ts`: Ladetest über 30 Bilder (die ersten
+                 3 tragen die Shader-Kompilierung und zählen nicht), Mittel über 60 ms schaltet
+                 3D für die Sitzung ab (2D-Ansicht). Auto misst nach 1 s Aufwärmen 2 s lang und
+                 senkt bei über 22 ms eine Stufe, nie unter Niedrig und nie wieder hoch; 3 s
+                 Pause nach Themewechsel, Kameraschnitt und Phasenwechsel des Archivs. Die Stufe
+                 gilt je Fensterart für die Sitzung. `?quality=` schaltet Auto und Ladetest ab.
+                 **Themewechsel.** `check:themes`: ARCHIV (Akte 2026-ITM-88492, Seite 2) und
+                 REPLAY (00:33:40.412, Drohne auf SpielerX) offen, zehn Wechsel über den Tray,
+                 `renderer.info.memory` ab dem zweiten Besuch je Theme konstant, Kamera,
+                 Playhead, Schublade, Ordner und Seite unverändert.
+                 **Shader vorab.** `theme/gfx/compile.ts`: nach dem Aufbau und nach jedem Theme-
+                 oder Stufenwechsel werden alle Materialien der Szene kompiliert, auch die
+                 verborgenen (Röntgen-Geist, Silhouetten, Glühen): mit `compileAsync`, wo der
+                 Browser `KHR_parallel_shader_compile` hat, sonst sofort mit `compile` (ohne die
+                 Erweiterung warnt three bei `compileAsync` in der Konsole).
+                 **`/styleguide/gfx`** (nur `npm run dev`, im Build ein Hinweis): je Theme eine
+                 kleine Leinwand mit Stahlkasten, Atlas-Würfel, Figur (SpielerX) und Glasscheibe
+                 vor Wand und Boden, Materialien aus denselben Bibliotheken wie die Fenster,
+                 Stufe Hoch, Regler für alle Werte aus `post/config.ts` (`POST_TUNING`) plus
+                 Pixelfaktor, Zurücksetzen. Die Ketten nehmen die Werte als `tune` an.
+                 **Glas nach 12.4** als eigenes Material (`ReplayMaterials.glass`): Realistisch
+                 Standard 25 % ohne Transmission, Aquarell Toon 30 % mit Tintenrahmen, Pixel
+                 Screen-Door (Bayer 50 %).
+                 **Sound.** Jeder Sound aus Abschnitt 7 hängt an seiner Aktion. Neu: REC-Piep
+                 der Bodycam alle 30 s Wiedergabe, Kamerawechsel piept auch bei Pause, Blättern
+                 per Ziehen raschelt je Fünftel der Bewegung und zum Schluss so lange wie der
+                 Rest der Drehung, Tippen im Konfig-Editor. Lautstärken angeglichen (siehe 5.).
+                 **Leistung.** 3D-Szenen per `next/dynamic` ohne SSR, kein Seitenaufruf lädt
+                 three.js vorab (`npm run sizes` prüft das). Größen siehe unten.
+                 **Zustände und Kontextverlust.** `check:states`: ARCHIV in Laden, Leer, Fehler
+                 und als 2D-Liste, REPLAY als 2D-Ansicht, beide Fenster verlieren den WebGL-
+                 Kontext (WEBGL_lose_context) und bauen ihn wieder auf, Akte, Seite, Playhead
+                 und Kamera bleiben; reduzierte Bewegung: ein ruhendes Aquarell-Replay zeichnet
+                 in 3 s 0 Bilder (ohne: 18 Bilder, Posen und Linien auf Zwei).
+                 **Durchsicht.** Alle Fenster in allen drei Themes über Kontaktbögen angesehen.
+                 `docs/screenshots/INDEX.md` hat keine leere Zelle mehr.
+
+Größen:          (`next build` von Next.js 16 druckt keine Größen mehr, `npm run sizes` liest
+                 `out/`; gzip Stufe 9)
+                 | Seite | JS beim Laden | gzip |
+                 | --- | --- | --- |
+                 | `/` (OS) | 837,9 KB | 269,7 KB |
+                 | `/styleguide/` | 698,5 KB | 218,8 KB |
+                 | `/styleguide/gfx/` | 646,8 KB | 205,4 KB |
+                 | `/styleguide/pages/` | 717,7 KB | 231,6 KB |
+                 3D-Chunks, erst beim Öffnen von ARCHIV oder REPLAY geladen: 3 Chunks mit
+                 1.054 KB roh, 289 KB gzip (three.js, postprocessing, react-three-fiber).
+                 Export gesamt 3.570 KB (55 JS-Chunks mit 2.733 KB roh und 868 KB gzip), davon
+                 Schriften und Medien 581 KB.
+                 Abhängigkeiten über 5 MB (Installationsgröße): `three` 24 MB (vom Bauplan
+                 vorgegeben, im Bundle rund 730 KB roh), `next` 217 MB und `react-dom` 7,9 MB
+                 (Framework). Entwicklung: `typescript` 24 MB, `playwright-core` 14 MB (die
+                 Prüfskripte nach Abschnitt 14). In dieser Etappe kam keine Abhängigkeit dazu.
+
+Entscheidungen:  1. **Theme-Tausch am Anfang des Übergangs** statt in der Mitte (12.7): alle drei
+                 Übergänge sind bei 0 % am deckendsten, der Tausch und die Kompilierung liegen
+                 so ganz unter dem Overlay. Ein getrenntes `renderer.compile` vor dem Tausch
+                 entfällt, `compileAsync` läuft direkt danach.
+                 2. **Auto-Messung bei `frameloop="demand"`**: Abstände über 250 ms sind Leerlauf
+                 und keine Bildzeit, unter 8 Messwerten im Fenster wird nicht geurteilt.
+                 3. **Styleguide-Leinwände** zählen nicht zu den zwei Kontexten aus 12.9 (die
+                 Grenze gilt für die Fenster des OS) und melden sich nicht bei `__gfx` an.
+                 4. **Glasblöcke der Replay-Welt** (Hüttenfenster) bleiben Atlas-Kacheln im
+                 Chunk-Mesh: ein eigenes Glasmaterial dort hieße eigene Meshes je Chunk und mehr
+                 Draw Calls; die Kachel ist je Theme gemalt. Das 12.4-Glas zeigt der Styleguide.
+                 5. **Lautstärken**: gemessen wird das RMS der lautesten 50 ms je Rezept
+                 (`engine.measureAll`), jedes Theme wird höchstens 8 dB zur Mitte der drei
+                 verschoben (`LEVEL_TRIM_DB` in `audio/recipes.ts`), damit weiche und harte
+                 Varianten ihren Charakter behalten. Größter Abstand jetzt 4,4 dB (Blättern),
+                 `check:styleguide` erlaubt 6 dB.
+                 6. **REC-Piep** zählt Wanduhrzeit der Wiedergabe mit Kamera 2, nicht Replay-Zeit
+                 (bei Tempo 8 würde er sonst alle 4 s piepen).
+                 7. **Pixel-Atlas**: Farben vor dem EGA-Schnitt um den Faktor 1,6 gesättigt (ohne
+                 Aufhellung). Erde landete vorher auf Grau statt auf EGA-Braun, ein Grasblock sah
+                 aus wie Stein.
+                 8. **Kontextverlust**: Beim Wiederaufbau verlor das alte Canvas beim Aushängen
+                 seinen Kontext ein zweites Mal; das Overlay blieb stehen und das Replay zählte
+                 zwei Fehlschläge je Verlust. `theme/gfx/context.ts` ignoriert diesen zweiten
+                 Verlust und gibt den alten Kontext vor dem Neuaufbau frei (keine Warnungen
+                 „object does not belong to this context"). Das Replay-Overlay deckt jetzt auch
+                 Namensschilder und HUD ab.
+                 9. **`__gfx.info()`** liefert zusätzlich `frames` (gezeichnete Bilder seit dem
+                 Anmelden), damit die Prüfung Leerlauf-Zeichnen messen kann.
+                 10. **Durchsicht**: Die Bilder „Fenster" aus Etappe 2 zeigten noch die
+                 Platzhalter von LOCKDOWN und CHAT_INTERCEPT und sind neu aufgenommen. Der
+                 Realistisch-Stahl wirkt im Styleguide dunkler als im Büro, weil die Vignette
+                 (Archivwert 0,7) den linken Rand abdunkelt; so gewollt. Das Pixel-Archiv ist
+                 grell (Holz, Matte, Wand in EGA-Farben mit Dither), das ist der Look aus 12.2.
+                 11. **Higgsfield** (aus Etappe 5, Entscheidung 21, neu abgewogen): weiter keine
+                 Erzeugung. Abschnitt 8 erlaubt sie nur bei klarem Qualitätsgewinn. Stahl,
+                 Aktenpapier, Manila und Aquarellpapier tragen als Canvas-Texturen in allen
+                 drei Themes (Kontaktbögen der Durchsicht), ein Foto-Material passte nur zum
+                 Realistisch-Theme. Die Sounds sind vollständig synthetisiert und angeglichen.
+Prüfung:         typecheck, lint (`--max-warnings 0`), `format:check`, build, 39 Vitest-Tests
+                 (neu: 5 zur Auto-Messung, 3 zu den Replay-Tönen). Neue Prüfskripte grün:
+                 `check:themes` (10 Wechsel, Speicher ab Runde 2 konstant), `check:gfx` (drei
+                 Leinwände, Pixel 100 % EGA, Regler wirken), `check:states` (Zustände, 2D,
+                 Kontextverlust, reduzierte Bewegung), `npm run sizes`. Erneut grün nach den
+                 Änderungen: `check:replay` (Pixel: 100 % EGA, höchstens 62.592 Dreiecke und 69
+                 Draw Calls, 20 Zyklen mit einem Kontext), `check:archive` (Realistisch, höchstens
+                 70 Draw Calls), `check:os` in allen Themes (Ziehen im Mittel 17,3 / 22,6 /
+                 17,3 ms), `check:styleguide` (Abstand der Lautstärken höchstens 4,4 dB).
+Credits:         verbraucht 0, Rest 50
+Screenshots:     siehe docs/screenshots/INDEX.md (Zeilen „Etappe 7")
+Commit:          siehe `git log --grep "Etappe 7"`

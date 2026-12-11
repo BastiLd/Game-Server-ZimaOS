@@ -180,6 +180,17 @@ const EGA = EGA_PALETTE.map(hex);
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const PAPER = hex('#F6F0E4');
 
+/**
+ * (Opus 5.5) Brighter and more saturated before the EGA snap: muted clothes (the green-brown
+ * jacket of SpielerY) otherwise all land on dark grey, the colour of the stone around them.
+ * The atlas uses it without the gain, so that dirt lands on EGA brown instead of grey.
+ */
+export function vivid(c: readonly [number, number, number, number], saturation = 1.6, gain = 1.2): Rgba {
+  const mean = (c[0] + c[1] + c[2]) / 3;
+  const push = (v: number): number => Math.max(0, Math.min(255, (mean + (v - mean) * saturation) * gain));
+  return [push(c[0]), push(c[1]), push(c[2]), c[3]];
+}
+
 /** Nearest EGA colour after a Bayer offset of half a palette step (PLAN 12.3). */
 export function egaDither(c: Rgba, x: number, y: number): Rgba {
   const offset = (((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16 - 0.5) * 48;
@@ -233,7 +244,7 @@ function tilePixels(tile: number, theme: ThemeName, seed: number): Uint8ClampedA
         const by = y & ~1;
         const cell = [0, 1, 16, 17].map((o) => raw[by * 16 + bx + o] as Rgba);
         const mean = (k: 0 | 1 | 2): number => cell.reduce((sum, e) => sum + e[k], 0) / 4;
-        c = egaDither([mean(0), mean(1), mean(2), c[3]], bx >> 1, by >> 1);
+        c = egaDither(vivid([mean(0), mean(1), mean(2), c[3]], 1.6, 1), bx >> 1, by >> 1);
       }
       const i = (y * 16 + x) * 4;
       out[i] = c[0];

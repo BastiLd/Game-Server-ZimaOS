@@ -18,6 +18,8 @@ export interface FrameInfo {
   geometries: number;
   textures: number;
   programs: number;
+  /** (Opus 5.5) Frames drawn since the canvas registered; the checks read idle rendering. */
+  frames: number;
 }
 
 const canvases = new Map<CanvasKind, CanvasEntry>();
@@ -46,7 +48,9 @@ export function frameDone(kind: CanvasKind): void {
   const entry = canvases.get(kind);
   if (!entry) return;
   const { render, memory, programs } = entry.gl.info;
+  const frames = (lastFrame.get(kind)?.frames ?? 0) + 1;
   lastFrame.set(kind, {
+    frames,
     calls: render.calls,
     triangles: render.triangles,
     geometries: memory.geometries,

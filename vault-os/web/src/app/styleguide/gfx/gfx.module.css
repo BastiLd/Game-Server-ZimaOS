@@ -1,0 +1,81 @@
+/* (Opus 5.5) /styleguide/gfx, same frame as the page-type guide. */
+.root {
+  min-height: 100vh;
+  padding: 24px;
+  background: #3a3d42;
+  color: #f2f2f2;
+  font-family: 'Trebuchet MS', 'Segoe UI', Arial, sans-serif;
+  font-size: 14px;
+}
+
+.root h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+
+.root h2 {
+  margin: 28px 0 12px;
+  font-size: 18px;
+}
+
+.root p {
+  margin: 0;
+  max-width: 760px;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.figure {
+  margin: 0;
+}
+
+.figure figcaption {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+.canvas {
+  width: 560px;
+  height: 315px;
+  border: 1px solid #1c1e21;
+  background: #111;
+}
+
+.loading {
+  padding: 12px;
+}
+
+.sliders {
+  display: grid;
+  grid-template-columns: max-content 200px 56px;
+  gap: 6px 12px;
+  align-items: center;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #5a5e66;
+}
+
+.slider {
+  display: contents;
+}
+
+.slider output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.reset {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 6px;
+  padding: 4px 14px;
+  font: inherit;
+  color: #111;
+  background: #d8d8d8;
+  border: 1px solid #222;
+}

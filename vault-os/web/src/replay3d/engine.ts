@@ -94,7 +94,7 @@ export interface ReplayLive {
   cursor: Vec3 | null;
 }
 
-export type ReplaySound = 'click' | 'bodycam' | 'xrayOn' | 'xrayOff' | 'mark' | 'lockdown';
+export type ReplaySound = 'click' | 'bodycam' | 'recBeep' | 'xrayOn' | 'xrayOff' | 'mark' | 'lockdown';
 
 export interface EngineHooks {
   /** A picture of the last frame for the cross-fade; resolves once it is taken. */
@@ -105,6 +105,8 @@ export interface EngineHooks {
 const SLOWMO_MS = 1500;
 const SLOWMO_SPEED = 0.25;
 const NOTICE_MS = 3000;
+/** (Opus 5.5) The very quiet REC beep of the bodycam while it records (PLAN 7). */
+const REC_BEEP_MS = 30000;
 
 /** Order of the targets for Tab (PLAN 11.6). */
 export function targetOrder(data: ReplayData): string[] {
@@ -167,6 +169,8 @@ export class ReplayEngine {
   /** Last pose of the camera (the canvas sets it). */
   pose: CameraPose | null = null;
   private now = 0;
+  /** (Opus 5.5) Real playback time with camera 2 since the last REC beep. */
+  private recMs = 0;
 
   constructor(
     readonly data: ReplayData,
@@ -368,6 +372,14 @@ export class ReplayEngine {
     if (ui.camera === 'marker' && this.cameras.marker.orbit && !this.still) busy = true;
     if (!ui.playing) return busy;
     busy = true;
+    // (Opus 5.5) The bodycam beeps every 30 s while it records (wall clock, not replay time).
+    if (ui.camera === 'bodycam') {
+      this.recMs += dt;
+      if (this.recMs >= REC_BEEP_MS) {
+        this.recMs -= REC_BEEP_MS;
+        this.sound('recBeep');
+      }
+    } else this.recMs = 0;
     const before = ui.t;
     let t = before + dt * this.effectiveSpeed(before);
     const patch: Partial<ReplayUi> = {};
@@ -510,7 +522,9 @@ export class ReplayEngine {
       this.cameras.snap();
       this.set(patch);
     };
-    if (this.ui.camera !== camera && this.ui.playing) this.sound('bodycam');
+    // (Opus 5.5) Every switch beeps (PLAN 7: "Bodycam an, Kamerawechsel"), also while paused;
+    // only the programmatic switches (`instant`) stay silent.
+    if (this.ui.camera !== camera && !options.instant) this.sound('bodycam');
     const ms = options.instant || this.still ? 0 : 250;
     if (ms > 0 && this.hooks && this.ui.camera !== camera) void this.hooks.snapshot(ms).then(apply);
     else apply();

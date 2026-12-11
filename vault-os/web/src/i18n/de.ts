@@ -5,6 +5,7 @@ import { admin, alarms } from './p1/admin';
 import { forum } from './p1/forum';
 import { archive } from './p5/archive';
 import { replay } from './p6/replay';
+import { gfx } from './p7/gfx';
 import { map } from './p1/map';
 import { audit, panel } from './p1/panel';
 import { inventory, players } from './p1/players';
@@ -715,6 +716,7 @@ export const de = {
   forum,
   archive,
   replay,
+  gfx,
 } as const;
 
 export type Texts = typeof de;

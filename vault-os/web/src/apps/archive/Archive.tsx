@@ -21,6 +21,7 @@ import { openReplay } from '@/os/entries';
 import { useOsStore } from '@/os/store';
 import { QUALITY_LEVELS, type Quality, usePrefsStore } from '@/state/prefs';
 import { detectCapabilities } from '@/theme/gfx/capabilities';
+import { capLevel, type MeterMode, useSessionCap } from '@/theme/gfx/autoQuality';
 import { levelFromQuery, resolveQuality } from '@/theme/gfx/quality';
 import { useThemeStore } from '@/theme/store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -67,6 +68,7 @@ interface SceneProps {
   files: ArchiveFile[];
   windowId: string;
   level: 'high' | 'medium' | 'low';
+  meter: MeterMode;
   search: string;
   tips: boolean;
   onHideTips: () => void;
@@ -75,7 +77,17 @@ interface SceneProps {
 }
 
 /** The canvas with everything that floats above it. */
-function Scene({ controller, files, windowId, level, tips, onHideTips, reader, onReader }: SceneProps) {
+function Scene({
+  controller,
+  files,
+  windowId,
+  level,
+  meter,
+  tips,
+  onHideTips,
+  reader,
+  onReader,
+}: SceneProps) {
   const theme = useTheme();
   const ui = useStore(controller.store);
   const still = usePrefsStore((prefs) => prefs.motionReduced);
@@ -113,6 +125,7 @@ function Scene({ controller, files, windowId, level, tips, onHideTips, reader, o
           files={files}
           theme={theme}
           level={level}
+          meter={meter}
           still={still}
           visible={!minimized}
           reading={ui.reading}
@@ -312,9 +325,19 @@ export default function Archive({ windowId, params }: AppWindowProps) {
   const theme = useTheme();
   const quality = usePrefsStore((prefs) => prefs.quality);
   const setQuality = usePrefsStore((prefs) => prefs.setQuality);
+  const forcedLevel = useMemo(() => levelFromQuery(window.location.search), []);
   const resolved = useMemo(
-    () => resolveQuality(quality, detectCapabilities(), levelFromQuery(window.location.search)),
-    [quality],
+    () => resolveQuality(quality, detectCapabilities(), forcedLevel),
+    [quality, forcedLevel],
+  );
+  // (Opus 5.5) Auto quality (PLAN 12.8), the same rules as in REPLAY.exe.
+  const cap = useSessionCap('archive');
+  const level = forcedLevel
+    ? resolved.level
+    : capLevel(resolved.level, resolved.auto || cap === 'off' ? cap : null);
+  const meter = useMemo<MeterMode>(
+    () => ({ auto: resolved.auto && !forcedLevel, loadTest: !forcedLevel }),
+    [resolved.auto, forcedLevel],
   );
   const archive = useQuery(
     'archive',
@@ -504,7 +527,6 @@ export default function Archive({ windowId, params }: AppWindowProps) {
     { value: 'none' as const, label: t.toolbar.yearNone },
     ...DRAWER_ORDER.map((id) => ({ value: id, label: t.drawers[id] })),
   ];
-  const level = resolved.level;
   const qualityName = level === 'off' ? t.quality.off : t.quality[level];
   const inFolder = ui.phase === 'folder' && Boolean(file);
 
@@ -686,6 +708,7 @@ export default function Archive({ windowId, params }: AppWindowProps) {
             files={files}
             windowId={windowId}
             level={level}
+            meter={meter}
             search={search}
             tips={tips}
             onHideTips={() => setTips(false)}

@@ -10,7 +10,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { watercolorFragment } from '../../shaders/watercolor.glsl';
-import { WATERCOLOR_POST } from '../config';
+import { type PostTune, WATERCOLOR_POST } from '../config';
 
 export interface WatercolorOptions {
   noise: Texture;
@@ -32,6 +32,9 @@ const linear = (hex: string): Vector3 => {
 export class WatercolorEffect extends Effect {
   private camera: PerspectiveCamera | null = null;
   private readonly wobbleOn: boolean;
+  /** (Opus 5.5) Which parts the quality level switched on; `tune` keeps the others at 0. */
+  private readonly parts: { halftone: boolean; pigment: boolean; offset: boolean };
+  private wobbleRate: number = WATERCOLOR_POST.wobbleRate;
 
   constructor({ noise, halftone = true, pigment = true, offset = true, wobble = true }: WatercolorOptions) {
     const c = WATERCOLOR_POST;
@@ -64,6 +67,30 @@ export class WatercolorEffect extends Effect {
       ]),
     });
     this.wobbleOn = wobble;
+    this.parts = { halftone, pigment, offset };
+  }
+
+  /** (Opus 5.5) Slider values of `/styleguide/gfx`; keys as in POST_TUNING.watercolor. */
+  tune(values: PostTune): void {
+    const set = (name: string, value: number | undefined, on = true): void => {
+      const uniform = this.uniforms.get(name);
+      if (uniform && value !== undefined) uniform.value = on ? value : 0;
+    };
+    const { parts } = this;
+    set('uEdgeThreshold', values.edgeThreshold);
+    set('uEdgeWidth', values.edgeWidth);
+    set('uWobble', values.wobble, this.wobbleOn);
+    set('uLevels', values.posterizeLevels);
+    set('uSoftness', values.posterizeSoftness);
+    set('uPigmentEdge', values.pigmentEdge, parts.pigment);
+    set('uPigmentGrain', values.pigmentGrain, parts.pigment);
+    set('uPaper', values.paper, parts.pigment);
+    set('uHalftoneSize', values.halftoneSize);
+    set('uHalftoneBelow', values.halftoneBelow);
+    set('uOffsetOpacity', values.offsetOpacity, parts.offset);
+    const shift = this.uniforms.get('uOffsetShift')?.value as Vector2 | undefined;
+    if (shift) shift.set(values.offsetShiftX ?? shift.x, values.offsetShiftY ?? shift.y);
+    if (values.wobbleRate !== undefined) this.wobbleRate = values.wobbleRate;
   }
 
   /** The effect pass hands over the camera that drew the scene. */
@@ -79,7 +106,6 @@ export class WatercolorEffect extends Effect {
     };
     set('uPixel', renderer.getPixelRatio());
     if (this.camera) set('uAngle', (this.camera.fov * Math.PI) / 180 / Math.max(1, size.y));
-    if (this.wobbleOn)
-      set('uStep', Math.floor((performance.now() / 1000) * WATERCOLOR_POST.wobbleRate) % 4096);
+    if (this.wobbleOn) set('uStep', Math.floor((performance.now() / 1000) * this.wobbleRate) % 4096);
   }
 }

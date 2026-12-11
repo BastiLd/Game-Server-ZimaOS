@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { play } from '@/audio/engine';
 import { useQuery } from '@/data';
 import { de } from '@/i18n/de';
 import { syntaxOf } from '@/lib/syntax';
@@ -114,7 +115,11 @@ export default function Editor({ params }: AppWindowProps) {
             value={text}
             spellCheck={false}
             aria-label={t.textAria(name)}
-            onChange={(event) => setDraft({ path, text: event.target.value })}
+            onChange={(event) => {
+              // (Opus 5.5) Typing sound like every other text field (PLAN 7).
+              play('type');
+              setDraft({ path, text: event.target.value });
+            }}
             onSelect={track}
             onKeyUp={track}
             onClick={track}

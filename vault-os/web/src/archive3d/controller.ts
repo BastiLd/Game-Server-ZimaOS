@@ -105,7 +105,15 @@ export class ArchiveController {
   private queued: (() => void) | null = null;
   private cameraFrom: CameraPose = CAMERA_OVERVIEW;
   private cameraTo: CameraPose = CAMERA_OVERVIEW;
-  private drag: { index: number; origin: 0 | 1; startX: number; moved: boolean; t: number } | null = null;
+  /** `sound`: (Opus 5.5) the turn at which the drag last rustled. */
+  private drag: {
+    index: number;
+    origin: 0 | 1;
+    startX: number;
+    moved: boolean;
+    t: number;
+    sound: number;
+  } | null = null;
   private pulse = 0;
   private disposed = false;
   private readonly scratch = { a: new Vector3(), b: new Vector3(), q: new Quaternion() };
@@ -663,7 +671,14 @@ export class ArchiveController {
     if (x === null) return;
     const origin = hit.side === 'right' ? 0 : 1;
     const index = origin === 0 ? this.ui.page : this.ui.page - 1;
-    this.drag = { index, origin, startX: Math.max(0.03, Math.abs(x)), moved: false, t: origin };
+    this.drag = {
+      index,
+      origin,
+      startX: Math.max(0.03, Math.abs(x)),
+      moved: false,
+      t: origin,
+      sound: origin,
+    };
     this.store.setState({ cursor: 'grabbing' });
   }
 
@@ -683,6 +698,11 @@ export class ArchiveController {
     drag.moved = true;
     drag.t = clamp01(t);
     this.tl.set(flipKey(drag.index), drag.t);
+    // (Opus 5.5) The rustle follows the drag (PLAN 7): a short one per fifth of the turn.
+    if (Math.abs(drag.t - drag.sound) >= 0.2) {
+      drag.sound = drag.t;
+      this.deps.play('pageFlip', { duration: 0.12, volume: 0.5 });
+    }
     this.kick();
   }
 
@@ -700,7 +720,9 @@ export class ArchiveController {
     const forwards = drag.origin === 0 ? drag.t >= 0.4 : drag.t > 0.6;
     this.store.setState({ page: forwards ? drag.index + 1 : drag.index });
     this.turn(drag.index, forwards ? 1 : 0);
-    this.deps.play('pageFlip', { duration: 0.3 });
+    // (Opus 5.5) The last rustle lasts as long as the rest of the turn.
+    const rest = Math.abs((forwards ? 1 : 0) - drag.t);
+    this.deps.play('pageFlip', { duration: (TIMING.flip / 1000) * Math.max(0.25, rest) });
     this.warm();
   }
 

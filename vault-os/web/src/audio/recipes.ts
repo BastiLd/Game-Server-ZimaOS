@@ -273,3 +273,35 @@ export const RECIPES: Record<SoundId, Record<ThemeName, Recipe>> = {
     pixel: (k) => k.tone({ type: 'square', f: 1320, d: 0.015, g: 0.05 }),
   },
 };
+
+/**
+ * (Opus 5.5) Level trims in dB (PLAN 7: "stimmige Lautstärken"). Measured with
+ * `engine.measureAll()`: the loudest 50 ms RMS of the three recipes of a sound, each theme
+ * moved towards the middle one, at most 8 dB so that the soft and the hard variants keep
+ * their character. The styleguide check holds every sound within 6 dB across the themes.
+ */
+const LEVEL_TRIM_DB: Partial<Record<SoundId, Partial<Record<ThemeName, number>>>> = {
+  click: { realistic: -3, watercolor: 8 },
+  windowOpen: { realistic: 3.5, pixel: -8 },
+  windowClose: { realistic: 8, pixel: -5 },
+  error: { watercolor: -4.5, pixel: 3 },
+  info: { pixel: 8 },
+  boot: { watercolor: -6.5 },
+  loginOk: { watercolor: -7, pixel: 3.5 },
+  loginFail: { pixel: 4.5 },
+  drawer: { realistic: -8, pixel: 8 },
+  folderLift: { pixel: -8 },
+  folderDrop: { realistic: -5.5, watercolor: 6.5 },
+  stamp: { realistic: -5, pixel: 5 },
+  bodycam: { watercolor: -5 },
+  recBeep: { watercolor: -4 },
+  xrayOn: { watercolor: -7, pixel: 3.5 },
+  xrayOff: { watercolor: -7.5, pixel: 3 },
+  mark: { pixel: 4.5 },
+  lockdown: { watercolor: -8, pixel: 4 },
+  type: { pixel: -6.5 },
+};
+
+/** (Opus 5.5) Linear gain of the level trim of one recipe. */
+export const trimGain = (id: SoundId, theme: ThemeName): number =>
+  10 ** ((LEVEL_TRIM_DB[id]?.[theme] ?? 0) / 20);

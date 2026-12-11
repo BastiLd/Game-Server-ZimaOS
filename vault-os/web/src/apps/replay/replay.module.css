@@ -88,10 +88,12 @@
 .restoring {
   position: absolute;
   inset: 0;
+  /* (Opus 5.5) Above labels and HUD: without a picture they would float over nothing. */
+  z-index: 10;
   display: grid;
   margin: 0;
   place-items: center;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.92);
   color: #fff;
   font-size: 18px;
 }

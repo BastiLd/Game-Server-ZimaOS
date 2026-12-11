@@ -25,7 +25,11 @@
     "check:p1": "node scripts/check-p1.mjs",
     "check:archive": "node scripts/check-archive.mjs",
     "check:replay": "node scripts/check-replay.mjs",
-    "shoot:pages": "node scripts/shoot-pages.mjs"
+    "check:themes": "node scripts/check-themes.mjs",
+    "shoot:pages": "node scripts/shoot-pages.mjs",
+    "check:gfx": "node scripts/check-gfx.mjs",
+    "sizes": "node scripts/sizes.mjs",
+    "check:states": "node scripts/check-states.mjs"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

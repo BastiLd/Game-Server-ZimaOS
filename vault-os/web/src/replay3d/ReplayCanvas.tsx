@@ -12,10 +12,13 @@ import type { Vec3 } from '@/data/types';
 import { PostChain } from '@/theme/gfx/post/chains';
 import { GFX_PROFILES } from '@/theme/gfx/profiles';
 import { QUALITY_SPECS, type QualitySpec } from '@/theme/gfx/quality';
+import { precompile } from '@/theme/gfx/compile';
+import { watchContext } from '@/theme/gfx/context';
 import { debugMode, frameDone, registerCanvas } from '@/theme/gfx/registry';
 import { lineOfSight } from './choreo/radar';
 import type { ReplayEngine } from './engine';
 import h from './hud/hud.module.css';
+import { type MeterMode, QualityMeter } from '@/theme/gfx/autoQuality';
 import { ReplayScene, type SceneLabel, type SceneLevel } from './scene';
 
 export interface ReplayCanvasProps {
@@ -27,6 +30,8 @@ export interface ReplayCanvasProps {
   visible: boolean;
   /** (Opus 5.5) The window is the active one: only then does the idle watercolor wobble run. */
   active: boolean;
+  /** (Opus 5.5) What the frame meter of the auto quality may do (PLAN 12.8). */
+  meter: MeterMode;
   /** Element that holds the label pool (above the canvas). */
   labels: RefObject<HTMLDivElement | null>;
   onReady: (info: { meshMs: number; triangles: number }) => void;
@@ -294,9 +299,21 @@ interface StageProps extends Omit<ReplayCanvasProps, 'visible' | 'onContext'> {
   spec: QualitySpec;
 }
 
-function Stage({ engine, theme, level, spec, still, active, labels, onReady, onSnapshot }: StageProps) {
+function Stage({
+  engine,
+  theme,
+  level,
+  spec,
+  still,
+  active,
+  meter,
+  labels,
+  onReady,
+  onSnapshot,
+}: StageProps) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
   const invalidate = useThree((state) => state.invalidate);
   const size = useThree((state) => state.size);
   const camName = useStore(engine.store, (ui) => ui.camera);
@@ -334,8 +351,9 @@ function Stage({ engine, theme, level, spec, still, active, labels, onReady, onS
     const shadows = spec.shadows && level === 'high' && GFX_PROFILES[theme].shadows;
     configureRenderer(gl, shadows);
     rigs.applyLook(scene, theme, spec, level, shadows);
+    precompile(gl, scene, camera);
     invalidate();
-  }, [rigs, gl, scene, theme, spec, level, invalidate]);
+  }, [rigs, gl, scene, camera, theme, spec, level, invalidate]);
 
   useEffect(() => {
     const dpr = gl.getPixelRatio();
@@ -444,9 +462,28 @@ function Stage({ engine, theme, level, spec, still, active, labels, onReady, onS
     return () => window.clearInterval(timer);
   }, [profile.onTwos, still, active, invalidate]);
 
+  // (Opus 5.5) Frame meter of the auto quality; theme switches and camera cuts pause it.
+  const [meterRig] = useState(() => new QualityMeter('replay', meter, level));
+  useEffect(() => meterRig.update(meter, level), [meterRig, meter, level]);
+  useEffect(() => {
+    meterRig.attach(gl.domElement);
+    return () => meterRig.attach(null);
+  }, [meterRig, gl]);
+  useEffect(() => meterRig.pause(performance.now()), [meterRig, theme]);
+  useEffect(
+    () =>
+      engine.store.subscribe((ui, before) => {
+        if (ui.camera !== before.camera || ui.target !== before.target) meterRig.pause(performance.now());
+      }),
+    [engine, meterRig],
+  );
+
   useFrame((state, delta) => {
     if (driver.before(state.camera as PerspectiveCamera, delta, { still, theme, level })) state.invalidate();
   }, -1);
+  useFrame((state) => {
+    if (meterRig.frame(performance.now())) state.invalidate();
+  }, 3);
   useFrame((state) => {
     driver.after(state.gl, state.camera as PerspectiveCamera, state.size, onReady, onSnapshot);
   }, 2);
@@ -486,17 +523,7 @@ export default function ReplayCanvas(props: ReplayCanvasProps) {
       gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: debug }}
       camera={{ fov: 62, near: 0.05, far: 1200, position: [150, 30, -40] }}
       style={{ imageRendering: pixelFactor !== null ? 'pixelated' : 'auto' }}
-      onCreated={({ gl }) => {
-        const canvas = gl.domElement;
-        canvas.addEventListener('webglcontextlost', (event) => {
-          event.preventDefault();
-          onContext(true);
-        });
-        canvas.addEventListener('webglcontextrestored', () => {
-          onContext(false);
-          setEpoch((value) => value + 1);
-        });
-      }}
+      onCreated={({ gl }) => watchContext(gl, onContext, () => setEpoch((value) => value + 1))}
     >
       <Stage {...props} spec={spec} />
     </Canvas>

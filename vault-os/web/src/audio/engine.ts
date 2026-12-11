@@ -4,7 +4,15 @@
 import { create } from 'zustand';
 import type { ThemeName } from '@/config/brand';
 import { useThemeStore } from '@/theme/store';
-import { RECIPES, SOUND_IDS, type Kit, type NoiseSpec, type SoundId, type ToneSpec } from './recipes';
+import {
+  RECIPES,
+  SOUND_IDS,
+  trimGain,
+  type Kit,
+  type NoiseSpec,
+  type SoundId,
+  type ToneSpec,
+} from './recipes';
 
 export type { SoundId } from './recipes';
 export { SOUND_IDS } from './recipes';
@@ -12,6 +20,14 @@ export { SOUND_IDS } from './recipes';
 const STORAGE_KEY = 'vaultos.volume';
 const DEFAULT_VOLUME = 0.4;
 const MAX_VOICES = 8;
+
+/** (Opus 5.5) Level of one recipe: peak sample and loudest 50 ms RMS. */
+export interface SoundLevel {
+  id: SoundId;
+  theme: ThemeName;
+  peak: number;
+  rms: number;
+}
 
 export interface PlayOptions {
   /** Target length in seconds for sounds that follow an animation (drawer, page flip). */
@@ -180,7 +196,7 @@ class AudioEngine {
 
     const theme = options.theme ?? useThemeStore.getState().theme;
     const voice = ctx.createGain();
-    voice.gain.value = options.volume ?? 1;
+    voice.gain.value = (options.volume ?? 1) * trimGain(id, theme);
     voice.connect(this.master);
     const { kit, length } = createKit(ctx, voice, now + 0.005, rate, options.duration);
     RECIPES[id][theme](kit);
@@ -191,9 +207,21 @@ class AudioEngine {
 
   /** Renders one recipe offline and returns its peak sample value (before the master volume). */
   async renderPeak(id: SoundId, theme: ThemeName): Promise<number> {
+    return (await this.renderLevels(id, theme)).peak;
+  }
+
+  /**
+   * (Opus 5.5) Peak and loudness of one recipe, rendered offline before the master volume.
+   * The loudness is the RMS over the 50 ms window with the most energy, so a short click and
+   * a long rumble compare by how loud they are, not by how long.
+   */
+  async renderLevels(id: SoundId, theme: ThemeName): Promise<SoundLevel> {
     const sampleRate = 44100;
     const offline = new OfflineAudioContext(1, sampleRate * 4, sampleRate);
-    const { kit } = createKit(offline, offline.destination, 0.01, 1, undefined);
+    const trim = offline.createGain();
+    trim.gain.value = trimGain(id, theme);
+    trim.connect(offline.destination);
+    const { kit } = createKit(offline, trim, 0.01, 1, undefined);
     RECIPES[id][theme](kit);
     const rendered = await offline.startRendering();
     const data = rendered.getChannelData(0);
@@ -202,15 +230,27 @@ class AudioEngine {
       const v = Math.abs(data[i] ?? 0);
       if (v > peak) peak = v;
     }
-    return peak;
+    const window = Math.round(sampleRate * 0.05);
+    let sum = 0;
+    let best = 0;
+    for (let i = 0; i < data.length; i += 1) {
+      const v = data[i] ?? 0;
+      sum += v * v;
+      if (i >= window) {
+        const old = data[i - window] ?? 0;
+        sum -= old * old;
+      }
+      if (sum > best) best = sum;
+    }
+    return { id, theme, peak, rms: Math.sqrt(Math.max(0, best) / window) };
   }
 
-  /** Peak of every sound in every theme; used by the styleguide check. */
-  async measureAll(): Promise<Array<{ id: SoundId; theme: ThemeName; peak: number }>> {
-    const result: Array<{ id: SoundId; theme: ThemeName; peak: number }> = [];
+  /** Peak and loudness of every sound in every theme; used by the styleguide check. */
+  async measureAll(): Promise<SoundLevel[]> {
+    const result: SoundLevel[] = [];
     for (const id of SOUND_IDS) {
       for (const theme of ['realistic', 'watercolor', 'pixel'] as const) {
-        result.push({ id, theme, peak: await this.renderPeak(id, theme) });
+        result.push(await this.renderLevels(id, theme));
       }
     }
     return result;

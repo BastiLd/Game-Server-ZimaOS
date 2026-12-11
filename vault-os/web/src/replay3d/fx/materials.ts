@@ -388,6 +388,64 @@ export class ReplayMaterials {
     });
   }
 
+  /** (Opus 5.5) Half the render size: the grid the pixel theme snaps its vertices to. */
+  setRenderSize(width: number, height: number): void {
+    this.shared.snap.value.set(Math.max(1, width / 2), Math.max(1, height / 2));
+  }
+
+  /**
+   * (Opus 5.5) Glass of cage and window panes (PLAN 12.4): realistic Standard at 25 %
+   * without a transmission pass, watercolor Toon at 30 % with an ink frame, pixel as
+   * screen-door transparency (every second Bayer cell). The pane needs UVs from 0 to 1.
+   */
+  glass(theme: ThemeName): Material {
+    return this.cached(`glass:${theme}`, () => {
+      if (theme === 'realistic')
+        return new MeshStandardMaterial({
+          color: new Color('#cfe6ee'),
+          roughness: 0.05,
+          metalness: 0,
+          transparent: true,
+          opacity: 0.25,
+          depthWrite: false,
+          side: DoubleSide,
+        });
+      if (theme === 'watercolor') {
+        this.ramp ??= toonRamp();
+        const material = new MeshToonMaterial({
+          color: new Color('#bfe9ee'),
+          gradientMap: this.ramp,
+          transparent: true,
+          opacity: 0.3,
+          side: DoubleSide,
+        });
+        addShaderPatch(material, 'rv-glass-ink', (shader: Shader) => {
+          shader.vertexShader = shader.vertexShader
+            .replace('void main() {', 'varying vec2 vRvUv;\nvoid main() {')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvRvUv = uv;');
+          shader.fragmentShader = shader.fragmentShader
+            .replace('void main() {', 'varying vec2 vRvUv;\nvoid main() {')
+            .replace(
+              '#include <opaque_fragment>',
+              `float rvEdge = min( min( vRvUv.x, 1.0 - vRvUv.x ), min( vRvUv.y, 1.0 - vRvUv.y ) );
+              if ( rvEdge < 0.03 ) { outgoingLight = vec3( 0.169, 0.145, 0.251 ); diffuseColor.a = 1.0; }
+              #include <opaque_fragment>`,
+            );
+        });
+        return material;
+      }
+      const material = new MeshLambertMaterial({ color: new Color('#55FFFF'), side: DoubleSide });
+      addShaderPatch(material, 'rv-glass-door', (shader: Shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          'void main() {',
+          `${BAYER_GLSL}\nvoid main() {\n\tif ( rvBayer( gl_FragCoord.xy ) >= 0.5 ) discard;`,
+        );
+        pixelSnap(shader, this.shared.snap, false);
+      });
+      return material;
+    });
+  }
+
   dispose(): void {
     for (const material of this.materials.values()) material.dispose();
     for (const texture of this.textures.values()) texture.dispose();

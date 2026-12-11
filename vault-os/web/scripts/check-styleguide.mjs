@@ -71,6 +71,18 @@ for (const theme of THEMES) {
       if (p.peak >= 1) problems.push(`sound ${p.id}/${p.theme} clips: peak ${p.peak.toFixed(3)}`);
       if (p.peak < 0.01) problems.push(`sound ${p.id}/${p.theme} is silent: peak ${p.peak.toFixed(4)}`);
     }
+    // (Opus 5.5) Consistent levels (PLAN 7): the three recipes of a sound lie within 6 dB.
+    const db = (v) => 20 * Math.log10(Math.max(v, 1e-6));
+    const byId = new Map();
+    for (const p of peaks) byId.set(p.id, [...(byId.get(p.id) ?? []), db(p.rms)]);
+    let widest = { id: '', spread: 0 };
+    for (const [id, levels] of byId) {
+      const spread = Math.max(...levels) - Math.min(...levels);
+      if (spread > widest.spread) widest = { id, spread };
+      if (spread > 6)
+        problems.push(`sound ${id}: levels differ by ${spread.toFixed(1)} dB across the themes`);
+    }
+    console.log(`[check] sounds: widest level spread ${widest.spread.toFixed(1)} dB (${widest.id})`);
     const loud = [...peaks]
       .sort((a, b) => b.peak - a.peak)
       .slice(0, 5)

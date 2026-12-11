@@ -332,6 +332,12 @@ for (const theme of THEMES) {
       timeout: 120000,
     },
   );
+  // (Opus 5.5) and after the 30-frame loading test of the auto quality (PLAN 12.8).
+  await page.waitForFunction(
+    () => !document.querySelector('[data-window="replay"] canvas[data-quality-test="running"]'),
+    null,
+    { timeout: 60000 },
+  );
   await page.waitForTimeout(500);
   expect((await page.locator('[data-window]').count()) === 10, 'ten windows are not open');
   expect((await page.locator('[data-task]').count()) === 10, 'taskbar does not list ten windows');

@@ -30,6 +30,9 @@ import { MaterialLibrary } from '@/theme/gfx/materials';
 import { hasPostChain, PostChain } from '@/theme/gfx/post/chains';
 import { GFX_PROFILES } from '@/theme/gfx/profiles';
 import { type GfxLevel, QUALITY_SPECS, type QualitySpec } from '@/theme/gfx/quality';
+import { type MeterMode, QualityMeter } from '@/theme/gfx/autoQuality';
+import { precompile } from '@/theme/gfx/compile';
+import { watchContext } from '@/theme/gfx/context';
 import { debugMode, frameDone, registerCanvas } from '@/theme/gfx/registry';
 import type { ArchiveController, SceneView } from './controller';
 import { CAMERA_OVERVIEW, FOV, ORBIT } from './dims';
@@ -45,6 +48,8 @@ export interface ArchiveCanvasProps {
   files: ArchiveFile[];
   theme: ThemeName;
   level: Exclude<GfxLevel, 'off'>;
+  /** (Opus 5.5) What the frame meter of the auto quality may do (PLAN 12.8). */
+  meter: MeterMode;
   /** Reduced motion: no wobble, no flicker, cross-fades instead of flights. */
   still: boolean;
   /** False while the window is minimized: nothing is drawn. */
@@ -177,7 +182,7 @@ interface StageProps extends Omit<ArchiveCanvasProps, 'visible' | 'onContext'> {
   spec: QualitySpec;
 }
 
-function Stage({ controller, files, theme, level, spec, still, onReady, onSnapshot }: StageProps) {
+function Stage({ controller, files, theme, level, meter, spec, still, onReady, onSnapshot }: StageProps) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
@@ -207,6 +212,7 @@ function Stage({ controller, files, theme, level, spec, still, onReady, onSnapsh
   useEffect(() => {
     applyLook(rigs, gl, scene, theme, spec, files);
     controller.refreshTextures();
+    precompile(gl, scene, camera);
     invalidate();
     // Labels drawn before the fonts arrived are painted once more.
     let alive = true;
@@ -218,7 +224,7 @@ function Stage({ controller, files, theme, level, spec, still, onReady, onSnapsh
     return () => {
       alive = false;
     };
-  }, [rigs, gl, scene, theme, spec, files, controller, invalidate]);
+  }, [rigs, gl, scene, camera, theme, spec, files, controller, invalidate]);
 
   // The pixel theme snaps vertices to the grid of the small picture.
   useEffect(() => {
@@ -299,10 +305,29 @@ function Stage({ controller, files, theme, level, spec, still, onReady, onSnapsh
     return () => window.removeEventListener('pointerup', up);
   }, [controller]);
 
+  // (Opus 5.5) Frame meter of the auto quality; a theme switch or a camera flight pauses it.
+  const [meterRig] = useState(() => new QualityMeter('archive', meter, level));
+  useEffect(() => meterRig.update(meter, level), [meterRig, meter, level]);
+  useEffect(() => {
+    meterRig.attach(gl.domElement);
+    return () => meterRig.attach(null);
+  }, [meterRig, gl]);
+  useEffect(() => meterRig.pause(performance.now()), [meterRig, theme]);
+  useEffect(
+    () =>
+      controller.store.subscribe((ui, before) => {
+        if (ui.phase !== before.phase) meterRig.pause(performance.now());
+      }),
+    [controller, meterRig],
+  );
+
   const composer = hasPostChain(theme, spec);
   useFrame((state, delta) => {
     if (controller.frame(delta * 1000)) state.invalidate();
   }, -1);
+  useFrame((state) => {
+    if (meterRig.frame(performance.now())) state.invalidate();
+  }, 3);
   // Without a post chain this callback draws the picture itself (a positive priority
   // switches the automatic render of R3F off, which the after-frame work below needs).
   useFrame((state) => {
@@ -395,17 +420,7 @@ export default function ArchiveCanvas(props: ArchiveCanvasProps) {
       gl={{ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: debug }}
       camera={{ fov: FOV, near: 0.1, far: 30, position: [...CAMERA_OVERVIEW.position] }}
       style={{ imageRendering: profile.pixelFactor !== null ? 'pixelated' : 'auto' }}
-      onCreated={({ gl }) => {
-        const canvas = gl.domElement;
-        canvas.addEventListener('webglcontextlost', (event) => {
-          event.preventDefault();
-          onContext(true);
-        });
-        canvas.addEventListener('webglcontextrestored', () => {
-          onContext(false);
-          setEpoch((value) => value + 1);
-        });
-      }}
+      onCreated={({ gl }) => watchContext(gl, onContext, () => setEpoch((value) => value + 1))}
     >
       <Stage {...props} spec={spec} />
     </Canvas>

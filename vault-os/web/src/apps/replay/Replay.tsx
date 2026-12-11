@@ -26,6 +26,7 @@ import { Timeline } from '@/replay3d/timeline/Timeline';
 import { Transport } from '@/replay3d/timeline/Transport';
 import { QUALITY_LEVELS, type Quality, usePrefsStore } from '@/state/prefs';
 import { detectCapabilities } from '@/theme/gfx/capabilities';
+import { capLevel, type MeterMode, useSessionCap } from '@/theme/gfx/autoQuality';
 import { levelFromQuery, resolveQuality } from '@/theme/gfx/quality';
 import { debugMode } from '@/theme/gfx/registry';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -122,12 +123,13 @@ interface ViewProps {
   engine: ReplayEngine;
   windowId: string;
   level: 'off' | 'high' | 'medium' | 'low';
+  meter: MeterMode;
   fallback: boolean;
   onContextFail: () => void;
 }
 
 /** The viewport: canvas, labels, camera overlays and the cross-fade. */
-function Viewport({ engine, windowId, level, fallback, onContextFail }: ViewProps) {
+function Viewport({ engine, windowId, level, meter, fallback, onContextFail }: ViewProps) {
   const theme = useTheme();
   const still = usePrefsStore((prefs) => prefs.motionReduced);
   const minimized = useOsStore((os) => os.windows.find((win) => win.id === windowId)?.minimized ?? false);
@@ -172,6 +174,7 @@ function Viewport({ engine, windowId, level, fallback, onContextFail }: ViewProp
         still={still}
         visible={visible}
         active={active}
+        meter={meter}
         labels={labels}
         onReady={() => setReady(true)}
         onSnapshot={(url, ms) => setFade((before) => ({ url, ms, id: (before?.id ?? 0) + 1 }))}
@@ -340,9 +343,20 @@ export default function Replay({ windowId, params }: AppWindowProps) {
   const [quality, setQuality] = useState<Quality>(prefQuality);
   const [fallback, setFallback] = useState(false);
   const [panelOverlay, setPanelOverlay] = useState(false);
+  const forcedLevel = useMemo(() => levelFromQuery(window.location.search), []);
   const resolved = useMemo(
-    () => resolveQuality(quality, detectCapabilities(), levelFromQuery(window.location.search)),
-    [quality],
+    () => resolveQuality(quality, detectCapabilities(), forcedLevel),
+    [quality, forcedLevel],
+  );
+  // (Opus 5.5) Auto quality (PLAN 12.8): the loading test may switch 3D off, "Auto" may lower
+  // the level; both hold for the session. `?quality=` turns both off.
+  const cap = useSessionCap('replay');
+  const level = forcedLevel
+    ? resolved.level
+    : capLevel(resolved.level, resolved.auto || cap === 'off' ? cap : null);
+  const meter = useMemo<MeterMode>(
+    () => ({ auto: resolved.auto && !forcedLevel, loadTest: !forcedLevel }),
+    [resolved.auto, forcedLevel],
   );
   const caseId = params.caseId ?? CASE_IDS.item;
   const replay = useQuery(`replay:${caseId}`, (provider) => provider.getReplay(caseId));
@@ -395,8 +409,8 @@ export default function Replay({ windowId, params }: AppWindowProps) {
     engine.setWindow(window0, { camera: cameraOf(params.camera), auto });
   }, [engine, window0, loadKey, params.camera, params.autoDirector, auto]);
   useEffect(() => {
-    engine?.setQuality(resolved.level);
-  }, [engine, resolved.level]);
+    engine?.setQuality(level);
+  }, [engine, level]);
 
   // Test handle (only with ?debug).
   useEffect(() => {
@@ -444,7 +458,7 @@ export default function Replay({ windowId, params }: AppWindowProps) {
       engine.keys.add('shift');
       return;
     }
-    const three = !fallback && resolved.level !== 'off';
+    const three = !fallback && level !== 'off';
     const handled = (): void => event.preventDefault();
     switch (key) {
       case ' ':
@@ -574,7 +588,6 @@ export default function Replay({ windowId, params }: AppWindowProps) {
             : progress < 1
               ? 'loading'
               : 'ready';
-  const level = resolved.level;
   const disabled3d = fallback || level === 'off' || state !== 'ready';
   const qualityName = t.quality[level];
   const title =
@@ -625,6 +638,7 @@ export default function Replay({ windowId, params }: AppWindowProps) {
                 engine={engine}
                 windowId={windowId}
                 level={level}
+                meter={meter}
                 fallback={fallback}
                 onContextFail={() => setFallback(true)}
               />

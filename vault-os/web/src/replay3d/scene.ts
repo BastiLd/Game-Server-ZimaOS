@@ -363,7 +363,7 @@ export class ReplayScene {
 
   /** The pixel theme snaps vertices to the grid of the small picture. */
   setRenderSize(width: number, height: number): void {
-    this.materials.shared.snap.value.set(Math.max(1, width / 2), Math.max(1, height / 2));
+    this.materials.setRenderSize(width, height);
   }
 
   /** Draws the frame at time t. */
