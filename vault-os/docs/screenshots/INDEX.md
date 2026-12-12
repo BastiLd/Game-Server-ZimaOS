@@ -1,5 +1,10 @@
 # Screenshots
 
+Seit dem 12.12.2026 liegen die Bilder nicht mehr im Repository (Opus 5.5). Der vollständige
+Satz aus dieser Tabelle steht in den Projektdateien unter `game-server/vault-os/screenshots/`
+und als `game-server/vault-os/vault-os-screenshots.zip`. Neue Aufnahmen der Skripte landen
+weiter in diesem Ordner, werden aber von Git ignoriert.
+
 Erzeugt mit `npm run shoot` (in `web/`), Viewport 1440×900. Ein Haken heißt:
 Bild erzeugt, angesehen und mit der Beschreibung im Bauplan verglichen.
 

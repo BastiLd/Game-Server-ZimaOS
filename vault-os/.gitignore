@@ -10,3 +10,6 @@ build/
 .idea/
 .vscode/
 .DS_Store
+
+# (Opus 5.5) Screenshots stay local; the set lives in the project files (game-server/vault-os/screenshots/)
+docs/screenshots/*.png

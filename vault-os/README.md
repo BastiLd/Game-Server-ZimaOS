@@ -26,7 +26,7 @@ entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
 | `npm run start` | liefert `web/out/` aus (nach `build`) mit dem fest eingetragenen Paket `serve` 14.2.8 aus den devDependencies |
 | `npm run typecheck` / `npm run lint` / `npm run format:check` | Prüfungen |
 | `npm test` | Vitest (Choreografie, Mock-Daten, Config-Prüfung, Auto-Qualität) |
-| `npm run shoot -- --route / --name start` | Screenshots in allen drei Themes nach `docs/screenshots/`, mit Konsolen- und Netzprüfung |
+| `npm run shoot -- --route / --name start` | Screenshots in allen drei Themes nach `docs/screenshots/` (von Git ignoriert), mit Konsolen- und Netzprüfung |
 | `npm run tour` | der Rundgang unten als Skript, `--theme pixel` für ein Theme |
 | `npm run check:os`, `check:p0`, `check:p1`, `check:p2` | Prüfskripte der Etappen 2, 3, 4 und 9 |
 | `npm run check:archive`, `check:replay`, `check:themes`, `check:gfx`, `check:states` | Prüfskripte der 3D-Etappen 5 bis 7 |
@@ -62,7 +62,7 @@ vault-os/
 │  ├─ src/i18n/      alle sichtbaren Texte (de.ts und Teilblöcke)
 │  └─ scripts/       Screenshots, Prüfskripte, Rundgang
 ├─ plugin/       Java/Paper-Skelett „VaultLog“ ohne Logik (Etappe 8)
-├─ docs/         BUILD-LOG, CREDITS, DB-SCHEMA, ARCHITEKTUR, screenshots/
+├─ docs/         BUILD-LOG, CREDITS, DB-SCHEMA, ARCHITEKTUR, screenshots/INDEX.md
 ├─ PLAN.md       Bauplan, wird nicht geändert
 └─ README.md
 ```

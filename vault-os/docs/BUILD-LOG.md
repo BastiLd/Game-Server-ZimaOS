@@ -1101,3 +1101,13 @@ Prüfung:         `check:archive` zählt jetzt, wie viele Zeilen jede gezeichnet
                  jedem Theme 0. Grün in allen drei Themes; mit dem alten Layout schlägt die
                  Prüfung im Pixel-Theme an („page 5 leaves 1 witness rows to the reading mode“).
 Screenshot:      docs/screenshots/archiv-pixel-seite5-lesen.png neu aufgenommen.
+
+## Nachtrag: Screenshots aus dem Repository genommen (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-12
+Auftrag:         Die Bilder bleiben in den Projektdateien, im Repository werden sie gelöscht.
+Umsetzung:       Alle 598 PNGs aus `docs/screenshots/` liegen in den Projektdateien unter
+                 `game-server/vault-os/screenshots/` und als `vault-os-screenshots.zip`
+                 (pixelgleich geprüft). Im Repository bleibt nur `INDEX.md`, die Skripte
+                 schreiben weiter in den Ordner, `.gitignore` hält die Bilder aus Git heraus.
+Entscheidungen:  Die Historie bleibt unverändert, die alten Bildstände stecken also weiter in
+                 `.git`. Kleiner wird nur der Arbeitsstand und jeder künftige Commit.
