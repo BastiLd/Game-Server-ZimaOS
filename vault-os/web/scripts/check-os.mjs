@@ -72,9 +72,10 @@ for (const theme of THEMES) {
       [fn.toString(), arg],
     );
   const taskPressed = (id) => page.getAttribute(`[data-task="${id}"]`, 'aria-pressed');
-  const dragTitle = async (id, dx, dy, steps = 8) => {
+  const dragTitle = async (id, dx, dy, steps = 8, { early = false } = {}) => {
     // The program code is loaded lazily; wait until its frame (not the loading fallback) is there.
-    await page.waitForSelector(`[data-window="${id}"] [data-app-ready]`, { state: 'attached' });
+    // (Opus 5.5, part D) `early` starts the drag on the loading frame instead.
+    if (!early) await page.waitForSelector(`[data-window="${id}"] [data-app-ready]`, { state: 'attached' });
     const title = page.locator(`[data-window="${id}"] [class*="title"]`).first();
     await title.waitFor({ state: 'visible' });
     // The box can be missing for a moment while the window is still being laid out; a window
@@ -93,10 +94,74 @@ for (const theme of THEMES) {
       }, id);
       throw new Error(`title bar of "${id}" has no box: window ${state}, url ${page.url()}`);
     }
-    await page.mouse.move(box.x + 90, box.y + 9);
+    // (Opus 5.5) Records the pointer events of the drag, so a failed drag can say what happened.
+    await page.evaluate(() => {
+      const log = [];
+      const t0 = performance.now();
+      const describe = (el) =>
+        el instanceof Element
+          ? `${el.tagName.toLowerCase()}${el.closest('[data-window]') ? `@${el.closest('[data-window]').dataset.window}` : ''}${el.className && typeof el.className === 'string' ? `.${el.className.split(' ')[0]}` : ''}`
+          : String(el);
+      const record = (e) =>
+        log.push(
+          `${Math.round(performance.now() - t0)}ms ${e.type} ${Math.round(e.clientX)},${Math.round(e.clientY)} ${describe(e.target)}${e.target?.isConnected === false ? ' (detached)' : ''}`,
+        );
+      const types = ['pointerdown', 'pointermove', 'pointerup', 'gotpointercapture', 'lostpointercapture'];
+      for (const type of types) document.addEventListener(type, record, true);
+      window.__dragLog = {
+        log,
+        stop: () => types.forEach((type) => document.removeEventListener(type, record, true)),
+      };
+    });
+    // (Opus 5.5, part D) The drag waits for states instead of time: the window has finished
+    // its opening animation, the press has arrived, every mouse step has reached the page as
+    // a pointer event before the next one starts, and the release has
+    // been handled and drawn before anybody measures. The movement itself is unchanged.
+    const delivered = (type) =>
+      page.waitForFunction(
+        ([t, n]) => window.__dragLog.log.filter((line) => line.split(' ')[1] === t).length >= n,
+        [type, 1],
+        { timeout: 5000 },
+      );
+    const moves = () =>
+      page.evaluate(() => window.__dragLog.log.filter((line) => line.split(' ')[1] === 'pointermove').length);
+    if (!early)
+      await page.waitForFunction(
+        (win) =>
+          document
+            .querySelector(`[data-window="${win}"]`)
+            ?.getAnimations({ subtree: true })
+            .every((a) => a.effect?.getTiming().iterations === Infinity || a.playState !== 'running'),
+        id,
+        { timeout: 5000 },
+      );
+    const x0 = box.x + 90;
+    const y0 = box.y + 9;
+    await page.mouse.move(x0, y0);
     await page.mouse.down();
-    await page.mouse.move(box.x + 90 + dx, box.y + 9 + dy, { steps });
+    // gotpointercapture fires only right before the next pointer event, so it is not awaited
+    // here; the event log shows it in front of the first pointermove.
+    await delivered('pointerdown');
+    for (let i = 1; i <= steps; i += 1) {
+      const seen = await moves();
+      await page.mouse.move(x0 + (dx * i) / steps, y0 + (dy * i) / steps);
+      await page.waitForFunction(
+        (n) => window.__dragLog.log.filter((line) => line.split(' ')[1] === 'pointermove').length > n,
+        seen,
+        {
+          timeout: 5000,
+        },
+      );
+    }
     await page.mouse.up();
+    await delivered('pointerup');
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    return page.evaluate(() => {
+      window.__dragLog.stop();
+      return window.__dragLog.log;
+    });
   };
 
   // ---- 1. boot: starts with a key, can be skipped with a key ---------------------------------
@@ -161,17 +226,37 @@ for (const theme of THEMES) {
   checked += await a11y('desktop');
   await page.dblclick('[data-desk-icon="tracker"]');
   await page.waitForSelector('[data-window="tracker"] [data-app-ready]', { state: 'attached' });
-  await page.waitForTimeout(250);
+  // (Opus 5.5, part D) Waits for the state (active window, opening animation over), not 250 ms.
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[data-window="tracker"]');
+    return (
+      el?.dataset.active === 'true' &&
+      el
+        .getAnimations({ subtree: true })
+        .every((a) => a.effect?.getTiming().iterations === Infinity || a.playState !== 'running')
+    );
+  });
   expect((await taskPressed('tracker')) === 'true', 'taskbar button of the active window is not pressed');
   checked += await a11y('window');
 
   // ---- 4. move: the title bar can never leave the work area ------------------------------------
   const before = await rectOf('tracker');
-  await dragTitle('tracker', 180, 90);
+  const dragLog = await dragTitle('tracker', 180, 90);
   const moved = await rectOf('tracker');
   expect(
     Math.abs(moved.x - before.x - 180) < 3 && Math.abs(moved.y - before.y - 90) < 3,
-    `window did not follow the drag (${JSON.stringify(before)} -> ${JSON.stringify(moved)})`,
+    `window did not follow the drag (${JSON.stringify(before)} -> ${JSON.stringify(moved)}); events: ${dragLog.join(' | ')}`,
+  );
+  // (Opus 5.5, part D) The title bar holds the pointer from the first move until the release.
+  const typeAt = (type, from = 0) => {
+    const at = dragLog.findIndex((line, i) => i >= from && line.split(' ')[1] === type);
+    return at === -1 ? Infinity : at;
+  };
+  const down = typeAt('pointerdown');
+  expect(
+    typeAt('gotpointercapture', down) < typeAt('pointermove', down) &&
+      typeAt('lostpointercapture', down) > typeAt('pointerup', down),
+    `the title bar did not hold the pointer capture during the drag; events: ${dragLog.join(' | ')}`,
   );
   await dragTitle('tracker', 3000, 3000);
   const far = await rectOf('tracker');
@@ -180,6 +265,26 @@ for (const theme of THEMES) {
   const near = await rectOf('tracker');
   expect(near.y >= 0 && near.x + near.w >= 60, 'window could be dragged out at the top left');
   await os((state) => state.setRect('tracker', { x: 200, y: 80 }));
+
+  // (Opus 5.5, part D) A drag that starts while the program code still loads: the loading frame
+  // gives way to the program and its title bar is replaced, the window must follow anyway.
+  await os((state) => state.openWindow('alarms'));
+  await page.locator('[data-window="alarms"] [data-titlebar]').first().waitFor({ state: 'visible' });
+  const early0 = await rectOf('alarms');
+  const earlyLog = await dragTitle('alarms', 160, 70, 8, { early: true });
+  await page.waitForSelector('[data-window="alarms"] [data-app-ready]', { state: 'attached' });
+  const early1 = await rectOf('alarms');
+  expect(
+    Math.abs(early1.x - early0.x - 160) < 3 && Math.abs(early1.y - early0.y - 70) < 3,
+    `window did not follow a drag that started while its program was loading (${JSON.stringify(early0)} -> ${JSON.stringify(early1)}); events: ${earlyLog.join(' | ')}`,
+  );
+  const swapped = earlyLog.findIndex((line) => line.split(' ')[1] === 'lostpointercapture');
+  const released = earlyLog.findIndex((line) => line.split(' ')[1] === 'pointerup');
+  console.log(
+    `[check] ${theme}: early drag ${Math.round(early1.x - early0.x)}/${Math.round(early1.y - early0.y)} px, title bar ${swapped !== -1 && swapped < released ? 'replaced during the drag' : 'kept'}`,
+  );
+  await os((state) => state.closeWindow('alarms'));
+  await page.waitForSelector('[data-window="alarms"]', { state: 'detached' });
 
   // ---- 5. resize with a handle, down to the minimum size -----------------------------------------
   const r0 = await rectOf('tracker');

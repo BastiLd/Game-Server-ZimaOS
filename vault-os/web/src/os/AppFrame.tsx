@@ -50,6 +50,11 @@ export interface AppFrameProps {
    * 11.9): `?state=` is then handled by the program, not by the frame.
    */
   ownStates?: boolean;
+  /**
+   * (Opus 5.5, part D) The loading frame of the window manager while the program code is
+   * fetched: it does not carry the `data-app-ready` marker of the real program.
+   */
+  fallback?: boolean;
   children?: ReactNode;
 }
 
@@ -66,6 +71,7 @@ export function AppFrame({
   errorText,
   onRetry,
   ownStates = false,
+  fallback = false,
   children,
 }: AppFrameProps) {
   const frame = useFrame();
@@ -95,7 +101,7 @@ export function AppFrame({
       onResizeStart={frame.onResizeStart}
     >
       {/* Marks the real program (not the loading fallback of the window manager) for tests. */}
-      <span hidden data-app-ready={app.id} />
+      {fallback ? null : <span hidden data-app-ready={app.id} />}
       {current === 'ready' ? children : null}
       {current === 'loading' ? (
         <div className={s.stateLoading} role="status" aria-live="polite" data-state="loading">

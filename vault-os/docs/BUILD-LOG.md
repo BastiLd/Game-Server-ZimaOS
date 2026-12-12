@@ -1546,3 +1546,62 @@ Offen:           `extras` (Schilder, Truhen) wird gelesen, aber noch nicht gezei
                  Steinsorten erscheinen als graue Kisten. Ladezeiten im Browser nur für die
                  Beispielwelt gemessen (Worker, Software-Rendering: Blöcke 36 bis 45 ms, Licht
                  19 bis 21 ms, Meshes 125 bis 159 ms), die große Testwelt nur in Node.
+
+
+## Runde nach Etappe 10, Teil D: check:os im Pixel-Theme, Ursache gefunden (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-12
+Gebaut von:      Opus 5.5 (Commit „check:os: Ziehen verliert das Fenster nicht mehr“)
+Auftrag:         Auftrag vom 12.12.2026, Teil D. In Etappe 10 fiel check:os einmal im
+                 Pixel-Theme beim Ziehen durch („window did not follow the drag“, das Fenster
+                 folgte nur dem ersten von acht Mausschritten), die Wiederholung war grün.
+
+Läufe mit dem alten Check (nur um ein Ereignis-Protokoll ergänzt), Dev-Server:
+                 Pixel einzeln 10 von 10 grün (46 bis 49 s), Realistisch 3 von 3 (50 bis 51 s),
+                 Aquarell 3 von 3 (51 bis 54 s), Pixel unter Volllast (4 rechnende
+                 Node-Prozesse auf 4 Kernen) 5 von 5 (56 bis 58 s), alle drei Themes
+                 nacheinander wie im Etappe-10-Lauf 3 von 3 (137 bis 141 s). 30 Theme-Läufe
+                 ohne Fehler; so nicht reproduzierbar.
+Ursache:         Nachgewiesen, als der Check auf Zustände statt auf Zeit wartete: Er begann
+                 danach früher zu ziehen, und gleich der erste Pixel-Lauf zeigte den Fehler
+                 wieder (Fenster 23/11 statt 180/90 px), diesmal mit Protokoll. Es zeigt: `pointerdown` auf der Titelleiste, `gotpointercapture`, eine
+                 Bewegung, dann `lostpointercapture` am Dokument (die Titelleiste war aus dem
+                 Dokument entfernt), alle weiteren Bewegungen landen im Ladebild des Fensters.
+                 Grund: Solange der Code eines Programms lädt, zeigt der Fenster-Manager einen
+                 Lade-Rahmen mit eigener Titelleiste. Kommt das Programm, ersetzt es diesen
+                 Rahmen, und die Titelleiste ist ein neues Element. Die Zieh-Listener hingen
+                 an der alten Titelleiste und gingen mit ihr verloren. Zwei Dinge machten den
+                 Test dafür anfällig: Der Marker `data-app-ready`, auf den der Test wartet,
+                 stand auch im Lade-Rahmen (entgegen seinem Kommentar), und danach wartete der
+                 Test fest 250 ms. War der Code nach 250 ms noch nicht da, brach das Ziehen ab.
+                 Unter Last fasst der Browser die Bewegungen meist zu einer zusammen, dann fiel
+                 es nicht auf; das erklärt die Seltenheit.
+Fertig:          **Programm** (`src/os/WindowManager.tsx`): Verschieben und Größe ändern hören
+                 auf Bewegung und Loslassen am Fenster (`window`), gefiltert nach dem Zeiger,
+                 nicht an der Titelleiste. Wird die Titelleiste während des Ziehens ersetzt,
+                 folgt das Fenster trotzdem. Das war ein echter Fehler für Nutzer, die ein
+                 Fenster gleich nach dem Öffnen ziehen. Der Lade-Rahmen trägt den Marker
+                 `data-app-ready` nicht mehr (`AppFrame` mit `fallback`).
+                 **Check** (`scripts/check-os.mjs`): `dragTitle` wartet auf Zustände: Das
+                 Fenster hat keine laufende Öffnungs-Animation, der Druck ist als
+                 `pointerdown` angekommen, jeder Mausschritt ist als `pointermove` angekommen,
+                 bevor der nächste startet, und nach dem Loslassen ist `pointerup` verarbeitet
+                 und zwei Bilder sind gezeichnet. Statt der festen 250 ms nach dem Öffnen wartet
+                 er, bis das Fenster aktiv ist und keine Animation mehr läuft. Strecke, Schritte
+                 und Erwartungen sind unverändert. Neu und strenger: Die Titelleiste muss die
+                 Zeiger-Erfassung vor der ersten Bewegung haben und bis zum Loslassen
+                 behalten, und jede Zieh-Meldung enthält das Ereignis-Protokoll. Neuer
+                 Regressionsschritt: ALARME wird geöffnet und sofort auf dem Lade-Rahmen
+                 gezogen (160/70 px); das Fenster muss trotz ersetzter Titelleiste folgen.
+Gegenprobe:      Mit dem alten `WindowManager.tsx` folgte das Fenster in einer eigenen Probe
+                 3 von 3 Mal nur dem ersten Schritt (23/11 px, genau das Bild aus Etappe 10);
+                 im Protokoll kam das Programm 27 bis 32 ms nach dem Drücken, 3 ms später
+                 `lostpointercapture`. Mit dem neuen Code 3 von 3 Mal 180/90 px. Der neue
+                 Regressionsschritt in check:os fällt mit dem alten Code durch (20/9 statt
+                 160/70 px) und besteht mit dem neuen.
+Prüfung:         Mit dem endgültigen Check (inklusive Regressionsschritt) und dem neuen Code:
+                 Pixel 10 von 10 grün (45 bis 48 s), Realistisch 3 von 3 (47 bis 49 s),
+                 Aquarell 3 von 3 (51 bis 54 s). In allen 16 Läufen meldete der
+                 Regressionsschritt „early drag 160/70 px, title bar replaced during the
+                 drag“, der Fall wurde also jedes Mal wirklich geprüft. Vor dem
+                 Regressionsschritt lief der robuste Check ebenfalls 10 + 3 + 3 Mal grün.
+                 Logs lagen in /tmp und sind nicht im Repo.

@@ -45,9 +45,30 @@ const AppBody = memo(function AppBody({
   return <App appId={appId} windowId={windowId} params={params} />;
 });
 
+/**
+ * (Opus 5.5, part D) Follows one pointer until it is released. The listeners sit on the
+ * window, not on the title bar: when the title bar is replaced during a drag (the loading
+ * frame of a program gives way to the program, whose title bar is a new element), the
+ * pointer capture ends with the old element, but the moves still bubble up to the window.
+ */
+function follow(pointerId: number, move: (event: PointerEvent) => void): void {
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerId === pointerId) move(e);
+  };
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+}
+
 /** Shown while the code of a program is still being fetched. */
 function FrameFallback() {
-  return <AppFrame state="loading" />;
+  return <AppFrame state="loading" fallback />;
 }
 
 function ManagedWindow({ id }: { id: string }) {
@@ -86,20 +107,12 @@ function ManagedWindow({ id }: { id: string }) {
       const current = os.windows.find((item) => item.id === id);
       if (!current || current.maximized) return;
       const start = { px: event.clientX, py: event.clientY, x: current.x, y: current.y };
-      const target = event.currentTarget;
-      target.setPointerCapture(event.pointerId);
-      const move = (e: PointerEvent) =>
+      event.currentTarget.setPointerCapture(event.pointerId);
+      follow(event.pointerId, (e) =>
         useOsStore
           .getState()
-          .setRect(id, { x: start.x + e.clientX - start.px, y: start.y + e.clientY - start.py });
-      const up = () => {
-        target.removeEventListener('pointermove', move);
-        target.removeEventListener('pointerup', up);
-        target.removeEventListener('pointercancel', up);
-      };
-      target.addEventListener('pointermove', move);
-      target.addEventListener('pointerup', up);
-      target.addEventListener('pointercancel', up);
+          .setRect(id, { x: start.x + e.clientX - start.px, y: start.y + e.clientY - start.py }),
+      );
     },
     [id],
   );
@@ -120,9 +133,8 @@ function ManagedWindow({ id }: { id: string }) {
         w: current.w,
         h: current.h,
       };
-      const target = event.currentTarget;
-      target.setPointerCapture(event.pointerId);
-      const move = (e: PointerEvent) => {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      follow(event.pointerId, (e) => {
         const bounds = useOsStore.getState().area;
         const dx = e.clientX - start.px;
         const dy = e.clientY - start.py;
@@ -140,15 +152,7 @@ function ManagedWindow({ id }: { id: string }) {
           next.h = bottom - next.y;
         }
         useOsStore.getState().setRect(id, next);
-      };
-      const up = () => {
-        target.removeEventListener('pointermove', move);
-        target.removeEventListener('pointerup', up);
-        target.removeEventListener('pointercancel', up);
-      };
-      target.addEventListener('pointermove', move);
-      target.addEventListener('pointerup', up);
-      target.addEventListener('pointercancel', up);
+      });
     },
     [id],
   );

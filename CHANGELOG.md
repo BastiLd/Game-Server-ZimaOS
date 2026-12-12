@@ -21,6 +21,14 @@ nach [SemVer](https://semver.org/lang/de/).
   Chunks oder alles. Format, Messwerte und Plugin-Entwurf in
   `vault-os/docs/WELTFORMAT.md`. (Opus 5.5)
 
+### Behoben
+- **VAULT-OS: Fenster gleich nach dem Öffnen ziehen**. Wurde ein Fenster
+  gezogen, während sein Programm noch lud, blieb es nach dem ersten Schritt
+  stehen, weil die Titelleiste beim Laden ersetzt wurde. Verschieben und
+  Größe ändern folgen dem Zeiger jetzt bis zum Loslassen. Das war die Ursache
+  des seltenen Ausfalls von `check:os` im Pixel-Theme; der Check wartet nun auf
+  Zustände statt auf feste Zeiten und prüft genau diesen Fall. (Opus 5.5)
+
 ## [1.3.0] - 2026-12-11
 
 Enthaelt alle Aenderungen aus 1.2.4 und 1.2.5 (Render-/Simulationsdistanz,
