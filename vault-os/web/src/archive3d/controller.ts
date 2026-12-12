@@ -24,7 +24,7 @@ import {
 import type { ArchiveDebug } from './debug';
 import type { PageCache } from './pages/cache';
 import { pageOmissions } from './pages/render';
-import type { CabinetRig, FolderSlot, Hit } from './rig/cabinet';
+import type { CabinetRig, DrawerRig, FolderSlot, Hit } from './rig/cabinet';
 import { type DeskFolderRig, SHEET_POOL } from './rig/deskFolder';
 
 export type Phase = 'overview' | 'drawer' | 'folder';
@@ -44,8 +44,12 @@ export interface ArchiveUi {
   /** Number of the sheet on the right, 0-based. */
   page: number;
   reading: boolean;
-  /** Screen position of the hovered folder for the tooltip, in canvas pixels. */
-  tooltip: { id: string; x: number; y: number } | null;
+  /**
+   * Screen position of the tooltip of the hovered folder, in canvas pixels. (Opus 5.5) It
+   * stands beside all tabs: `x` is the edge it starts from, `side` the direction it grows
+   * in, `room` the width it may take.
+   */
+  tooltip: { id: string; x: number; y: number; side: 'left' | 'right'; room: number } | null;
   /** A PIN dialog for this drawer is open: the scene is dimmed. */
   pinGate: DrawerId | null;
   /** The camera may be turned by hand (overview at rest). */
@@ -75,6 +79,8 @@ export interface SceneView {
   size: () => { width: number; height: number };
   setLabelGlow: (opacity: number) => void;
   setHighlight: (opacity: number) => void;
+  /** (Opus 5.5) Lift of a hovered folder in the active theme, in metres. */
+  hoverLift: () => number;
   /** (Opus 5.5) Hooks for the checks, development only. */
   debug?: ArchiveDebug;
 }
@@ -93,6 +99,7 @@ const LYING_TO_STANDING = new Matrix4()
   .makeTranslation(-FOLDER.w / 2, FOLDER.h / 2, -FOLDER.t / 2)
   .multiply(new Matrix4().makeRotationX(Math.PI / 2));
 const DESK_PLANE = new Plane(new Vector3(0, 1, 0), -SPREAD.y);
+const IDENTITY = new Matrix4();
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 const pullKey = (id: DrawerId): string => `pull:${id}`;
@@ -228,26 +235,21 @@ export class ArchiveController {
       drawer.labelGlow.visible = drawerGlow > 0.01;
       glow = Math.max(glow, drawerGlow);
       if (!drawer.folderGroup.visible) continue;
-      drawer.folders.forEach((slot, index) => {
+      // (Opus 5.5) A hovered folder only rises straight up; the highlight of a search hit
+      // adds its own lift. Nothing tilts and the neighbours stay at rest (PLAN 10.3 asked
+      // for a tilt and a nudge, which pushed the tab down and sideways over its neighbours).
+      const rise = view.hoverLift();
+      for (const slot of drawer.folders) {
         const id = slot.file.id;
         const hover = this.tl.get(`hover:${id}`);
-        const before = drawer.folders[index - 1];
-        const after = drawer.folders[index + 1];
-        const nudge =
-          FOLDER.nudge *
-          ((after ? this.tl.get(`hover:${after.file.id}`) : 0) -
-            (before ? this.tl.get(`hover:${before.file.id}`) : 0));
         const lit = ui.highlight === id;
-        slot.mesh.position.set(
-          slot.x,
-          slot.y + FOLDER.lift * hover + (lit ? FOLDER.highlightLift : 0),
-          slot.z + nudge,
-        );
-        slot.mesh.rotation.x = FOLDER.tilt * hover;
+        slot.mesh.position.set(slot.x, slot.y + rise * hover + (lit ? FOLDER.highlightLift : 0), slot.z);
         slot.mesh.visible = this.out?.slot !== slot;
         slot.glow.visible = lit;
-      });
+      }
     }
+    const marked = ui.hover && ui.phase === 'drawer' ? view.cabinet.folder(ui.hover)?.slot : undefined;
+    view.cabinet.markHover(marked && marked.mesh.visible ? marked : null);
     view.setLabelGlow(glow * 0.55);
     view.setHighlight(0.35 + 0.55 * pulse);
 
@@ -443,23 +445,64 @@ export class ArchiveController {
       if (!found || found.drawer.id !== ui.drawer) return;
       void this.tl.to(`hover:${id}`, 1, this.ms(TIMING.hover), easeOutCubic);
       if (!silent) this.deps.play('folderLift', { volume: 0.3 });
-      tooltip = this.tooltipFor(found.slot);
+      tooltip = this.tooltipFor(found.slot, found.drawer);
     }
     this.store.setState({ hover: id, tooltip, highlight: id ? null : ui.highlight });
     this.kick();
   }
 
-  private tooltipFor(slot: FolderSlot): ArchiveUi['tooltip'] {
+  /**
+   * (Opus 5.5) The tooltip stands beside the tabs of the open drawer, at the height of the
+   * lifted tab, on the side with more room: it never covers a tab and lets the pointer
+   * through (CSS), so it cannot get between the mouse and the next folder.
+   */
+  private tooltipFor(slot: FolderSlot, drawer: DrawerRig): ArchiveUi['tooltip'] {
     const view = this.view;
     if (!view) return null;
-    slot.mesh.updateWorldMatrix(true, false);
-    const point = this.scratch.a
-      .set(slot.tabX, FOLDER.h + FOLDER.tabH + FOLDER.lift, 0)
-      .applyMatrix4(slot.mesh.matrixWorld);
-    view.camera.updateMatrixWorld();
-    point.project(view.camera);
     const { width, height } = view.size();
-    return { id: slot.file.id, x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height };
+    view.camera.updateMatrixWorld();
+    const toScreen = (point: Vector3): [number, number] => {
+      point.project(view.camera);
+      return [((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height];
+    };
+    // Rest positions of all tab corners, lifted by the hover where that can matter.
+    let left = Infinity;
+    let right = -Infinity;
+    const lift = view.hoverLift() + FOLDER.highlightLift;
+    for (const other of drawer.folders) {
+      other.mesh.parent?.updateWorldMatrix(true, false);
+      for (const dx of [-1, 1])
+        for (const up of [0, lift]) {
+          const [x] = toScreen(
+            this.scratch.a
+              .set(
+                other.x + other.tabX + (dx * FOLDER.tabW) / 2,
+                other.y + FOLDER.h + FOLDER.tabH + up,
+                other.z,
+              )
+              .applyMatrix4(other.mesh.parent?.matrixWorld ?? IDENTITY),
+          );
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+        }
+    }
+    slot.mesh.parent?.updateWorldMatrix(true, false);
+    const [, y] = toScreen(
+      this.scratch.a
+        .set(slot.x + slot.tabX, slot.y + FOLDER.h + FOLDER.tabH / 2 + view.hoverLift(), slot.z)
+        .applyMatrix4(slot.mesh.parent?.matrixWorld ?? IDENTITY),
+    );
+    const gap = 12;
+    const roomRight = width - right - gap * 2;
+    const roomLeft = left - gap * 2;
+    const side = roomRight >= roomLeft ? 'right' : 'left';
+    return {
+      id: slot.file.id,
+      x: side === 'right' ? right + gap : left - gap,
+      y: Math.min(height - 40, Math.max(40, y)),
+      side,
+      room: Math.max(0, Math.round(side === 'right' ? roomRight : roomLeft)),
+    };
   }
 
   /** FOLDER_FLY and FOLDER_OPEN. */

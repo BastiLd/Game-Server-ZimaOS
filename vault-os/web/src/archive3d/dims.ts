@@ -1,5 +1,6 @@
 // Measures of the office (PLAN 10.1), 1 unit = 1 metre. The cabinet stands at x = -0.55,
 // the desk at x = 0.75; z points towards the viewer.
+import type { ThemeName } from '@/config/brand';
 import type { DrawerId } from '@/data/types';
 
 export const DRAWER_ORDER: readonly DrawerId[] = ['2025', '2026', 'personen', 'lockdown'];
@@ -29,12 +30,28 @@ export const FOLDER = {
   cover: 0.0015,
   tabW: 0.07,
   tabH: 0.022,
-  /** Tilt and lift of the hovered folder. */
-  tilt: (14 * Math.PI) / 180,
-  lift: 0.04,
+  /**
+   * (Opus 5.5) The hovered folder only rises straight up (world +Y): no tilt, no scaling, no
+   * sideways move, and the neighbours stay where they are. The lift per theme is in
+   * HOVER_LIFT; the search highlight adds its own lift on top.
+   */
   highlightLift: 0.03,
-  nudge: 0.002,
 } as const;
+
+/**
+ * (Opus 5.5) Lift of the hovered folder per theme, in metres, set by picture and measured by
+ * check:archive (section "hover", BUILD-LOG). In the 720 px high ARCHIV window of the checks
+ * the tab rises 2.5 to 3.1 % of the window height (18 to 22 px). The window is narrow on both
+ * sides: below about 0.0216 m (pixel 0.0217 m) the smallest rise drops under 2.5 %; from
+ * about 0.022 m on, a folder at the back of drawer 2026 (tabs only 11.6 px apart there, half
+ * a tab is 9.6 px) covers the tab two places behind it, and a vertical sweep through that tab
+ * changes the selection three times instead of at most twice.
+ */
+export const HOVER_LIFT: Record<ThemeName, number> = {
+  realistic: 0.0215,
+  watercolor: 0.0216,
+  pixel: 0.0218,
+};
 
 export const DIVIDER = { w: 0.25, h: 0.318, tabW: 0.12, tabH: 0.022 } as const;
 

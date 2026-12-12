@@ -216,8 +216,13 @@
   border: 1px solid var(--c-border);
   background: var(--c-tooltip-bg, var(--c-face));
   color: var(--c-tooltip-text, var(--c-text));
-  transform: translate(-50%, calc(-100% - 12px));
+  /* (Opus 5.5) Beside the tabs, never above them: it starts at x and is centred on y. */
+  transform: translate(0, -50%);
   pointer-events: none;
+}
+
+.tooltipLeft {
+  transform: translate(-100%, -50%);
 }
 
 .notice {
@@ -534,6 +539,15 @@
 .listTable button:focus-visible {
   outline: 1px dotted currentcolor;
   outline-offset: 2px;
+}
+
+/* (Opus 5.5) A row reacts as a whole, like a folder in 3D. */
+.listRow {
+  cursor: pointer;
+}
+
+.listRow:hover:not(.listSelected) {
+  background: var(--c-face-hover);
 }
 
 .listSelected {

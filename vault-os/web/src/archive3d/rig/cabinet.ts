@@ -1,11 +1,15 @@
 // The steel cabinet with its four drawers and the 37 folders (PLAN 10.1 and 10.2).
 import { BoxGeometry, type BufferGeometry, Group, type Material, Mesh, PlaneGeometry } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ArchiveFile, DrawerId } from '@/data/types';
 import { CAB, DIVIDER, DRAWER, DRAWER_ORDER, drawerY, FOLDER } from '../dims';
 import { ATLAS, type Swatch, type UvRect } from '../labels';
 import { box, cylinder, merge, pinUv } from './geo';
 
-/** What a pointer can hit; stored in `userData.hit` of the (mostly invisible) hit meshes. */
+/**
+ * What a pointer can hit; stored in `userData.hit`. (Opus 5.5) Folders carry it on their
+ * visible mesh, drawers, pages and the backdrop on invisible hit areas (see pick.ts).
+ */
 export type Hit =
   | { kind: 'drawer'; drawer: DrawerId }
   | { kind: 'folder'; id: string; drawer: DrawerId }
@@ -18,8 +22,8 @@ export interface FolderSlot {
   file: ArchiveFile;
   /** Number of the label cell in the atlas. */
   cell: number;
+  /** The visible folder; it is its own hit target. */
   mesh: Mesh;
-  hit: Mesh;
   glow: Mesh;
   /** Rest position inside the drawer group. */
   x: number;
@@ -159,17 +163,52 @@ function atlasPlane(width: number, height: number, rect: UvRect): BufferGeometry
   return geometry;
 }
 
+/** (Opus 5.5) Where the hover frame sits on a folder: in front of the face of its tab. */
+export const tabFrameAt = (tabX: number): [number, number, number] => [
+  tabX,
+  FOLDER.h + FOLDER.tabH / 2,
+  -FOLDER.t / 2 + 0.0036,
+];
+
+/**
+ * (Opus 5.5) The hover mark: a frame around the tab face (left, right and top bar; the bottom
+ * would lie behind the front cover) and a plate over the face for the themes that lighten the
+ * tab. Group 0 is the frame, group 1 the plate.
+ */
+function hoverMarkGeometry(): BufferGeometry {
+  const b = 0.004;
+  const w = FOLDER.tabW;
+  const h = FOLDER.tabH + 0.004;
+  const bar = (width: number, height: number, x: number, y: number): BufferGeometry =>
+    new PlaneGeometry(width, height).translate(x, y, 0);
+  const frame = mergeGeometries([
+    bar(b, h + b, -w / 2 - b / 2, b / 2),
+    bar(b, h + b, w / 2 + b / 2, b / 2),
+    bar(w, b, 0, h / 2 + b / 2),
+  ]);
+  const plate = new PlaneGeometry(w, h).translate(0, 0, -0.0002);
+  const merged = mergeGeometries([frame, plate], true);
+  frame.dispose();
+  plate.dispose();
+  return merged;
+}
+
 export interface CabinetMaterials {
   steel: Material;
   labels: Material;
   highlight: Material;
   labelGlow: Material;
+  /** (Opus 5.5) Frame and plate of the hover mark. */
+  hoverFrame: Material;
+  hoverPlate: Material;
 }
 
 export class CabinetRig {
   readonly root = new Group();
   readonly shell: Mesh;
   readonly drawers: DrawerRig[] = [];
+  /** (Opus 5.5) Frame around the tab of the hovered folder; hangs on that folder's mesh. */
+  readonly hoverMark: Mesh;
   private readonly geometries: BufferGeometry[] = [];
   private readonly drawerGeometry: BufferGeometry;
 
@@ -180,12 +219,13 @@ export class CabinetRig {
     this.shell.receiveShadow = true;
     this.root.add(this.shell);
     this.drawerGeometry = this.keep(drawerGeometry());
+    this.hoverMark = new Mesh(this.keep(hoverMarkGeometry()));
+    this.hoverMark.visible = false;
     const hitGeometry = this.keep(new BoxGeometry(DRAWER.frontW + 0.03, DRAWER.frontH + 0.016, 0.07));
     const plateGeometries = DRAWER_ORDER.map((_, index) =>
       this.keep(atlasPlane(PLATE.w, PLATE.h, ATLAS.drawer(index))),
     );
     const glowGeometry = this.keep(new PlaneGeometry(PLATE.w + 0.01, PLATE.h + 0.01));
-    const folderHit = this.keep(new BoxGeometry(FOLDER.w + 0.01, 0.1, 0.03));
     const glowBox = this.keep(new BoxGeometry(FOLDER.w + 0.012, FOLDER.h + 0.012, FOLDER.t + 0.012));
 
     DRAWER_ORDER.forEach((id, index) => {
@@ -247,21 +287,18 @@ export class CabinetRig {
         mesh.position.set(x, y, z);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        const folderHitMesh = new Mesh(folderHit);
-        folderHitMesh.position.set(0, FOLDER.h + 0.005, 0);
-        folderHitMesh.visible = false;
-        folderHitMesh.userData.hit = { kind: 'folder', id: entry.file.id, drawer: id } satisfies Hit;
+        // (Opus 5.5) The folder you see is the target: no invisible hit box any more.
+        mesh.userData.hit = { kind: 'folder', id: entry.file.id, drawer: id } satisfies Hit;
         const glow = new Mesh(glowBox);
         glow.position.set(0, FOLDER.h / 2, 0);
         glow.visible = false;
-        mesh.add(folderHitMesh, glow);
+        mesh.add(glow);
         folderGroup.add(mesh);
         folders.push({
           kind: 'folder',
           file: entry.file,
           cell,
           mesh,
-          hit: folderHitMesh,
           glow,
           x,
           y,
@@ -285,6 +322,20 @@ export class CabinetRig {
       }
       for (const divider of drawer.dividers) divider.mesh.material = materials.labels;
     }
+    this.hoverMark.material = [materials.hoverFrame, materials.hoverPlate];
+  }
+
+  /** (Opus 5.5) Puts the hover frame on a folder, or takes it away. */
+  markHover(slot: FolderSlot | null): void {
+    const mark = this.hoverMark;
+    if (!slot) {
+      mark.removeFromParent();
+      mark.visible = false;
+      return;
+    }
+    if (mark.parent !== slot.mesh) slot.mesh.add(mark);
+    mark.position.set(...tabFrameAt(slot.tabX));
+    mark.visible = true;
   }
 
   drawer(id: DrawerId): DrawerRig | undefined {

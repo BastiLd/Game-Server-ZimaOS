@@ -21,6 +21,8 @@ const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.i
 const base = arg('--base') ?? 'http://localhost:3000';
 const THEMES = (arg('--themes')?.split(',') ?? ['realistic', 'watercolor', 'pixel']).filter(Boolean);
 const ONLY = arg('--only')?.split(',') ?? null;
+/** (Opus 5.5) Only these drawers in the section "hover" (quick runs while tuning). */
+const DRAWER_IDS = arg('--drawers')?.split(',') ?? null;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'screenshots');
 mkdirSync(OUT, { recursive: true });
 
@@ -267,6 +269,7 @@ for (const [index, theme] of THEMES.entries()) {
       theme,
       fail,
       expect,
+      drawers: DRAWER_IDS,
       report: (line) => console.log(`[check] ${theme}: ${line}`),
     });
   });

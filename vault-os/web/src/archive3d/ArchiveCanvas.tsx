@@ -36,7 +36,7 @@ import { debugMode, frameDone, registerCanvas } from '@/theme/gfx/registry';
 import { STILL_MS } from '@/os/saver/draw';
 import type { ArchiveController, SceneView } from './controller';
 import { createArchiveDebug } from './debug';
-import { CAMERA_OVERVIEW, FOV, ORBIT } from './dims';
+import { CAMERA_OVERVIEW, FOV, HOVER_LIFT, ORBIT } from './dims';
 import { paintAtlas } from './labels';
 import { PageCache } from './pages/cache';
 import { ensurePageFonts } from './pages/fonts';
@@ -150,6 +150,8 @@ function applyLook(
     labels: get('labels'),
     highlight: get('highlight'),
     labelGlow: get('labelGlow'),
+    hoverFrame: get('hoverFrame'),
+    hoverPlate: get('hoverPlate'),
   });
   rigs.office.applyMaterials({
     wall: get('wall'),
@@ -273,6 +275,7 @@ function Stage({
       size: () => ({ width: gl.domElement.clientWidth, height: gl.domElement.clientHeight }),
       setLabelGlow: (opacity) => setOpacity(rigs.library.get('labelGlow', lookRef.current.theme), opacity),
       setHighlight: (opacity) => setOpacity(rigs.library.get('highlight', lookRef.current.theme), opacity),
+      hoverLift: () => HOVER_LIFT[lookRef.current.theme],
       debug:
         process.env.NODE_ENV === 'development'
           ? createArchiveDebug({

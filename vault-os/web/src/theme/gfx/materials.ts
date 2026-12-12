@@ -5,6 +5,7 @@ import {
   AdditiveBlending,
   BackSide,
   Color,
+  CustomBlending,
   DoubleSide,
   FrontSide,
   type Material,
@@ -14,8 +15,10 @@ import {
   MeshToonMaterial,
   type Side,
   type Texture,
+  OneMinusDstColorFactor,
   Vector2,
   type WebGLProgramParametersWithUniforms,
+  ZeroFactor,
 } from 'three';
 import type { ThemeName } from '@/config/brand';
 import { paintTexture, type TextureName, toonRamp } from './textures';
@@ -35,7 +38,11 @@ export type Slot =
   /** Pulsing outline of a search hit. */
   | 'highlight'
   /** Additive sheen over a drawer label. */
-  | 'labelGlow';
+  | 'labelGlow'
+  /** (Opus 5.5) Frame around the tab of the hovered folder. */
+  | 'hoverFrame'
+  /** (Opus 5.5) Plate over the face of the hovered tab (lightens it where the theme wants). */
+  | 'hoverPlate';
 
 type Shader = WebGLProgramParametersWithUniforms;
 type Patch = (shader: Shader) => void;
@@ -70,7 +77,9 @@ const PAGE_TINT: Record<ThemeName, string> = {
   pixel: '#ffffff',
 };
 
-const LOOKS: Record<ThemeName, Record<Exclude<Slot, 'highlight' | 'labelGlow'>, SlotLook>> = {
+type UnlitSlot = 'highlight' | 'labelGlow' | 'hoverFrame' | 'hoverPlate';
+
+const LOOKS: Record<ThemeName, Record<Exclude<Slot, UnlitSlot>, SlotLook>> = {
   realistic: {
     steel: { color: '#6B7480', texture: 'steel', vertexColors: true, metalness: 0.8, roughness: 0.45 },
     wood: { color: '#ffffff', texture: 'wood', roughness: 0.7 },
@@ -113,6 +122,18 @@ const HIGHLIGHT: Record<ThemeName, string> = {
   realistic: '#9fe8ff',
   watercolor: '#f4a6c0',
   pixel: '#55FFFF',
+};
+
+/**
+ * (Opus 5.5) Hover mark per theme, chosen by picture (BUILD-LOG, archive hover):
+ * - realistic: a warm light rim and a faint additive sheen, the tab looks lit;
+ * - watercolor: a frame of the ink colour of the line pass, the tab is drawn bolder;
+ * - pixel: an inverting frame (destination colour flipped, like an XOR cursor), no plate.
+ */
+const HOVER_MARK: Record<ThemeName, { frame: string; plate: number }> = {
+  realistic: { frame: '#fff6d8', plate: 0.07 },
+  watercolor: { frame: '#2B2540', plate: 0 },
+  pixel: { frame: '#ffffff', plate: 0 },
 };
 
 export interface LibraryOptions {
@@ -192,6 +213,39 @@ export class MaterialLibrary {
         transparent: true,
         opacity: 0.9,
         depthWrite: false,
+      });
+    }
+    if (slot === 'hoverFrame') {
+      const look = HOVER_MARK[theme];
+      const material =
+        theme === 'pixel'
+          ? new MeshBasicMaterial({
+              color: new Color(look.frame),
+              blending: CustomBlending,
+              blendSrc: OneMinusDstColorFactor,
+              blendDst: ZeroFactor,
+              depthWrite: false,
+            })
+          : new MeshBasicMaterial({
+              color: new Color(look.frame),
+              transparent: false,
+              opacity: 1,
+              depthWrite: false,
+            });
+      // In the pixel theme the frame snaps to the same grid as the folder it hangs on.
+      if (theme === 'pixel')
+        addShaderPatch(material, 'snap', (shader) => pixelSnap(shader, this.snap, false));
+      return material;
+    }
+    if (slot === 'hoverPlate') {
+      const look = HOVER_MARK[theme];
+      return new MeshBasicMaterial({
+        color: new Color('#ffffff'),
+        transparent: true,
+        opacity: look.plate,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        visible: look.plate > 0,
       });
     }
     if (slot === 'labelGlow') {

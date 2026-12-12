@@ -6,11 +6,12 @@
 // Per drawer (all four, PIN 2580 for PERSONEN and LOCKDOWN):
 //  a  the mouse on the middle of the visible tab (camera projection) selects that folder
 //  b  along the tabs in 1-px steps, forwards and backwards: monotonic, at most 3 % of the
-//     steps deviate, every folder is reached
+//     steps deviate (steps outside the longest monotonic run, plus steps that select
+//     nothing while a folder is drawn there), every folder is reached
 //  c  2 px of wiggle over 90 pictures: no change
 //  d  40 px straight up and down through a tab: at most 2 changes
-//  e  the hovered tab moves UP by 2.5 to 6 % of the window height, |dx| <= 0.4 |dy|, the
-//     neighbours move at most 2 px
+//  e  the hovered tab moves UP by 2.5 to 6 % of the window height (the ARCHIV window),
+//     |dx| <= 0.4 |dy|, the neighbours move at most 2 px
 //  f  after leaving, the folder is back at rest within 400 ms
 //  g  hit map on a 10-px grid: each folder at least 300 px², the picked folder is the visible
 //     one (id picture: every folder in one flat colour), at most 2 % different cells, only
@@ -34,7 +35,7 @@ const PROBES = [3, 7, 12];
 const round = (value, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits;
 
 /** Installs the in-page helpers once per page load. */
-async function install(page) {
+export async function install(page) {
   await page.evaluate(() => {
     const c = window.__archive;
     const state = { log: [], realOpen: c.openFolder.bind(c), opened: [] };
@@ -63,7 +64,8 @@ async function install(page) {
       canvas() {
         const el = document.querySelector('[data-window="archive"] canvas');
         const r = el.getBoundingClientRect();
-        return { left: r.left, top: r.top, width: r.width, height: r.height };
+        const win = document.querySelector('[data-window="archive"]').getBoundingClientRect();
+        return { left: r.left, top: r.top, width: r.width, height: r.height, window: win.height };
       },
       /** True when a page point reaches the canvas (no overlay above it). */
       reaches(x, y) {
@@ -74,8 +76,7 @@ async function install(page) {
   });
 }
 
-export async function hoverSection(page, { base, theme, fail, expect, report }) {
-  const viewport = page.viewportSize();
+export async function hoverSection(page, { base, theme, fail, expect, report, drawers = null }) {
   await page.goto(`${base}/?start=desktop&open=archive&quality=niedrig&debug`, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForSelector('[data-window="archive"] [data-scene-ready]', { timeout: 120000 });
@@ -87,7 +88,7 @@ export async function hoverSection(page, { base, theme, fail, expect, report }) 
   const tabs = () => page.evaluate(() => window.__archive.inspect().tabs());
   const summary = {
     a: [0, 0],
-    b: { steps: 0, deviate: 0, empty: 0, unreached: 0, reversed: 0 },
+    b: { steps: 0, deviate: 0, empty: 0, blind: 0, unreached: 0, reversed: 0 },
     c: 0,
     d: 0,
     e: { min: Infinity, max: -Infinity, down: 0, dxRatio: 0, neighbours: 0 },
@@ -97,7 +98,8 @@ export async function hoverSection(page, { base, theme, fail, expect, report }) 
     tooltip: 0,
   };
 
-  for (const [drawer, pin] of DRAWERS) {
+  // `drawers` (from --drawers) narrows the run for a quick look; the full check takes all four.
+  for (const [drawer, pin] of DRAWERS.filter(([id]) => !drawers || drawers.includes(id))) {
     await page.evaluate(() => {
       window.__archive.timeScale = 1;
     });
@@ -180,14 +182,14 @@ export async function hoverSection(page, { base, theme, fail, expect, report }) 
       const me = lifted[tab.index];
       const dy = tab.y - me.y;
       const dx = me.x - tab.x;
-      const share = dy / viewport.height;
+      const share = dy / canvas.window;
       summary.e.min = Math.min(summary.e.min, share);
       summary.e.max = Math.max(summary.e.max, share);
       if (dy < 0) summary.e.down += 1;
       summary.e.dxRatio = Math.max(summary.e.dxRatio, Math.abs(dx) / Math.max(0.001, Math.abs(dy)));
       expect(
         share >= 0.025 && share <= 0.06,
-        `hover e ${where}: the tab of ${tab.id} moves ${round(dy)} px up (${round(share * 100, 2)} % of ${viewport.height} px)`,
+        `hover e ${where}: the tab of ${tab.id} moves ${round(dy)} px up (${round(share * 100, 2)} % of the ${round(canvas.window, 0)} px window)`,
       );
       expect(
         Math.abs(dx) <= 0.4 * Math.abs(dy),
@@ -264,9 +266,10 @@ export async function hoverSection(page, { base, theme, fail, expect, report }) 
         const cells = {};
         const wrong = [];
         let total = 0;
+        // Cell centres sit on pixel centres (x + 0.5), where the id picture samples too.
         for (let y = grid / 2; y < height; y += grid)
           for (let x = grid / 2; x < width; x += grid) {
-            const hit = d.pick(x, y);
+            const hit = d.pick(x + 0.5, y + 0.5);
             const picked = hit?.kind === 'folder' ? hit.id : null;
             const seen = visibleAt(x, y);
             if (!picked && !seen) continue;
@@ -346,7 +349,7 @@ export async function hoverSection(page, { base, theme, fail, expect, report }) 
       await page.evaluate(() => {
         window.__hover.state.opened.length = 0;
       });
-      await moveTo(...centre.target);
+      await moveTo(centre.target[0] + 0.5, centre.target[1] + 0.5);
       await step(SETTLE);
       await page.mouse.down();
       await page.mouse.up();
@@ -407,37 +410,68 @@ export async function hoverSection(page, { base, theme, fail, expect, report }) 
       const points = direction === 1 ? path : [...path].reverse();
       await reset();
       const seen = [];
+      // Steps without a selection must lie where no folder is drawn: the id picture of
+      // that very moment (lifted folder included) shows none within 2 px.
+      let blind = 0;
       for (const [x, y] of points) {
         await moveTo(x, y);
-        seen.push(await step(1));
+        const got = await step(1);
+        seen.push(got);
+        if (got !== null) continue;
+        const drawn = await page.evaluate(
+          ([px, py]) => {
+            const m = window.__archive.inspect().idMap();
+            const cx = Math.floor(px);
+            const cy = Math.floor(py);
+            for (let dy = -2; dy <= 2; dy += 1)
+              for (let dx = -2; dx <= 2; dx += 1)
+                if ((m.data[(cy + dy) * m.width + (cx + dx)] ?? 0) === 0) return false;
+            return true;
+          },
+          [x, y],
+        );
+        if (drawn) blind += 1;
       }
-      let extreme = direction === 1 ? -1 : Infinity;
-      let deviate = 0;
-      let empty = 0;
-      let reversed = 0;
-      let last = null;
-      for (const id of seen) {
-        if (id === null) {
-          empty += 1;
-          continue;
+      // Deviating steps: the selected steps outside the longest monotonic run through the
+      // sequence (forwards non-decreasing, backwards non-increasing). A short look at a folder
+      // further back counts with its own steps, not with everything up to the next folder.
+      const order = seen.filter((id) => id !== null).map((id) => indexOf(id) * direction);
+      const tails = [];
+      for (const value of order) {
+        let lo = 0;
+        let hi = tails.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (tails[mid] <= value) lo = mid + 1;
+          else hi = mid;
         }
-        const index = indexOf(id);
-        if (last !== null && (index - last) * direction < 0) reversed += 1;
-        last = index;
-        extreme = direction === 1 ? Math.max(extreme, index) : Math.min(extreme, index);
-        if (index !== extreme) deviate += 1;
+        tails[lo] = value;
+      }
+      const deviate = order.length - tails.length;
+      const empty = seen.length - order.length;
+      let reversed = 0;
+      for (let i = 1; i < order.length; i += 1) if (order[i] < order[i - 1]) reversed += 1;
+      if (process.env.HOVER_TRACE) {
+        const runs = [];
+        for (const [i, id] of seen.entries()) {
+          const label = id === null ? '-' : String(indexOf(id));
+          if (runs.at(-1)?.[0] === label) runs.at(-1)[1] += 1;
+          else runs.push([label, 1, i]);
+        }
+        console.log(`[trace] ${where} ${direction}: ${runs.map(([l, n, i]) => `${l}x${n}@${i}`).join(' ')}`);
       }
       const reached = new Set(seen.filter(Boolean));
       const missing = ids.filter((id) => !reached.has(id));
       summary.b.steps += seen.length;
-      summary.b.deviate += deviate + empty;
+      summary.b.deviate += deviate + blind;
       summary.b.empty += empty;
+      summary.b.blind += blind;
       summary.b.reversed += reversed;
       summary.b.unreached += missing.length;
       const name = direction === 1 ? 'forwards' : 'backwards';
       expect(
-        deviate + empty <= 0.03 * seen.length,
-        `hover b ${where} ${name}: ${deviate} of ${seen.length} steps go against the order, ${empty} select nothing`,
+        deviate + blind <= 0.03 * seen.length,
+        `hover b ${where} ${name}: ${deviate} of ${seen.length} steps go against the order, ${blind} select nothing over a drawn folder (${empty} without selection)`,
       );
       expect(missing.length === 0, `hover b ${where} ${name}: never reached ${missing.join(', ')}`);
     }
@@ -492,7 +526,7 @@ export async function hoverSection(page, { base, theme, fail, expect, report }) 
   });
   const pct = (value) => `${round(value * 100, 2)} %`;
   report(
-    `hover: a ${summary.a[0]}/${summary.a[1]}, b ${summary.b.deviate}/${summary.b.steps} deviating steps (${summary.b.empty} empty, ${summary.b.reversed} reversals, ${summary.b.unreached} unreached), c max ${summary.c} changes, d max ${summary.d} changes, e ${pct(summary.e.min)} to ${pct(summary.e.max)} up (${summary.e.down} down, |dx|/|dy| max ${round(summary.e.dxRatio, 2)}, neighbours max ${round(summary.e.neighbours)} px), f max ${round(summary.f, 0)} ms, g ${summary.g.wrong}/${summary.g.cells} cells wrong (${summary.g.inner} inner, min ${summary.g.minCells} cells per folder), h ${summary.h[0]}/${summary.h[1]}, tooltip covers ${summary.tooltip} tabs`,
+    `hover: a ${summary.a[0]}/${summary.a[1]}, b ${summary.b.deviate}/${summary.b.steps} deviating steps (${summary.b.empty} without selection, ${summary.b.blind} of them over a folder, ${summary.b.reversed} reversals, ${summary.b.unreached} unreached), c max ${summary.c} changes, d max ${summary.d} changes, e ${pct(summary.e.min)} to ${pct(summary.e.max)} up (${summary.e.down} down, |dx|/|dy| max ${round(summary.e.dxRatio, 2)}, neighbours max ${round(summary.e.neighbours)} px), f max ${round(summary.f, 0)} ms, g ${summary.g.wrong}/${summary.g.cells} cells wrong (${summary.g.inner} inner, min ${summary.g.minCells} cells per folder), h ${summary.h[0]}/${summary.h[1]}, tooltip covers ${summary.tooltip} tabs`,
   );
   return summary;
 }

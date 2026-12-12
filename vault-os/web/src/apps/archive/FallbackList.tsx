@@ -41,7 +41,13 @@ function DrawerTable({
           </thead>
           <tbody>
             {files.map((file) => (
-              <tr key={file.id} className={cx(selected === file.id && s.listSelected)}>
+              // (Opus 5.5) The whole row is the target, like the visible folder in 3D; the
+              // button stays the stop for the keyboard.
+              <tr
+                key={file.id}
+                className={cx(s.listRow, selected === file.id && s.listSelected)}
+                onClick={() => onSelect(file.id)}
+              >
                 <th scope="row">
                   <button
                     type="button"

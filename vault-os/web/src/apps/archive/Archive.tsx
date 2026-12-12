@@ -250,7 +250,16 @@ function Scene({
       </ul>
 
       {ui.tooltip && hovered && ui.phase === 'drawer' && (
-        <div className={s.tooltip} role="tooltip" style={{ left: ui.tooltip.x, top: ui.tooltip.y }}>
+        <div
+          className={cx(s.tooltip, ui.tooltip.side === 'left' && s.tooltipLeft)}
+          role="tooltip"
+          data-side={ui.tooltip.side}
+          style={{
+            left: ui.tooltip.x,
+            top: ui.tooltip.y,
+            maxWidth: Math.max(140, Math.min(280, ui.tooltip.room)),
+          }}
+        >
           <strong>{hovered.id}</strong>
           <span>{hovered.title}</span>
           <span>

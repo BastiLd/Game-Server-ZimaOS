@@ -1274,3 +1274,92 @@ Offen:           check:os im Pixel-Theme einmal durchgefallen (Ziehen), Ursache 
                  beim Bauen `NEXT_PUBLIC_SITE_URL` gesetzt sein. Veröffentlichung, Lizenz und
                  Impressum entscheidet Basti.
 Credits:         verbraucht 0, Rest 29,06 von 50
+
+## Runde nach Etappe 10, Teil A: Archiv-Hover und Klick repariert (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-12
+Gebaut von:      Opus 5.5 (Commits „Archiv-Hover: Prüfung mit echter Maus (zuerst rot)“ und
+                 „Archiv-Hover: Akte hebt sich, die sichtbare Akte ist das Ziel“)
+Auftrag:         Auftrag vom 12.12.2026, Teil A. Weicht bewusst von PLAN 10.3 ab
+                 (FOLDER_HOVER: „kippt 14° nach vorn, hebt sich 0.04, Nachbarn weichen 2 mm
+                 aus“; „Reiter haben unsichtbare, etwas größere Trefferflächen“).
+
+Vorgehen:        Zuerst der neue Abschnitt `hover` in `scripts/check-archive.mjs` (Helfer in
+                 `scripts/lib/archive-hover.mjs`), dann rot gesehen, dann repariert. Der
+                 Abschnitt fährt mit der echten Maus (`page.mouse`), hält die Uhr an
+                 (`timeScale = 0`) und schaltet Bild für Bild weiter (16,7 ms). Reiterpunkte
+                 kommen aus der Kamera-Projektion wie im Tooltip. Für g zeichnet ein Dev-Hook
+                 (`src/archive3d/debug.ts`) jede Akte einmal als Vollfarbe ohne Licht und ohne
+                 Nachbearbeitung mit derselben Kamera (ID-Bild) und vergleicht im 10-px-Raster
+                 mit der Auswahl. b zählt als „abweichend“ die Schritte außerhalb der längsten
+                 monotonen Folge plus Schritte ohne Auswahl, unter denen im ID-Bild eine Akte
+                 liegt. Bezug für e ist die Höhe des ARCHIV-Fensters (720 px im Test).
+Rot (vorher):    280 Fehler. Aquarell: a 6/37, b 4270/8882 Schritte abweichend (295
+                 Umkehrungen, 10 Akten nie erreicht), c 90 Wechsel, d 27 Wechsel, e −4,6 % bis
+                 −3,59 % (also nach unten, |dx|/|dy| bis 1,11), g 4456/5337 Zellen falsch,
+                 h 3/37, Tooltip verdeckt 2 Reiter. Pixel praktisch gleich (a 6/37, b 4266/8872,
+                 c 90, d 27, e −4,59 % bis −3,58 %, g 4462/5351, h 3/37). Realistisch: 139
+                 Fehler, dann brach der Lauf ab (Browser geschlossen); zum Beispiel wanderte der
+                 Reiter von 2025-ITM-71204 um 43,3 px nach unten und 48,1 px zur Seite.
+Ursachen:        (1) Kippen 14° gegen Heben 0,04 m: bei der schrägen Kamera gewinnt das Kippen,
+                 der Reiter geht nach unten und zur Seite. (2) Trefferziel war je Akte eine
+                 unsichtbare Box an der animierten Akte; sie wanderte mit, lag in der Treppe
+                 hinter den Körpern der Akten davor, und die Auswahl nahm nur die nächste Fläche
+                 und verwarf sie, wenn das ein Aktenkörper war. (3) check:archive prüfte Hover
+                 nur über den Tastatur-Fokus.
+Fertig:          **Reines Heben.** `FOLDER.tilt`, `lift` und `nudge` entfallen. Die Akte steigt
+                 nur in Welt-Richtung +Y (150 ms easeOutCubic wie bisher, beim Verlassen zurück),
+                 die Nachbarn bleiben stehen, die Such-Hervorhebung (`highlightLift` 0,03) addiert
+                 sich ohne Kippen. Hubhöhe je Theme in `HOVER_LIFT` (`dims.ts`): Realistisch
+                 0,0215 m, Aquarell 0,0216 m, Pixel 0,0218 m.
+                 **Das Sichtbare ist das Ziel.** Die unsichtbaren Treffer-Boxen der Akten sind
+                 weg; Körper und Reiter tragen selbst `userData.hit` mit der ID. Eine Funktion
+                 `pickHit` (`src/archive3d/pick.ts`) entscheidet für Hover, Klick, Doppelklick,
+                 Tooltip, `data-hover` und die Prüfungen: Nicht Gezeichnetes zählt nicht, die
+                 nächste gezeichnete Fläche entscheidet; unsichtbare Trefferflächen (Schubladen-
+                 fronten, Seitenecken) gewinnen nur vor Flächen ohne eigenes Ziel. Trenner
+                 (ITEM-DNA, LOG & CHAT) haben weiter keinen Hover. Hysterese war nicht nötig
+                 (c = 0 Wechsel ohne sie).
+                 **Hover-Zeichen je Theme**, per Bild gewählt: Realistisch ein warmer heller
+                 Rahmen um den Reiter und ein schwacher additiver Schimmer (der Reiter wirkt
+                 beleuchtet), Aquarell ein Rahmen in der Tintenfarbe der Linien (der Reiter wirkt
+                 kräftiger gezeichnet), Pixel ein Umkehr-Rahmen (Zielfarbe invertiert, wie ein
+                 XOR-Cursor) auf dem Pixelraster.
+                 **Tooltip** steht neben allen Reitern der offenen Schublade (auf der Seite mit
+                 mehr Platz, in Höhe des gehobenen Reiters), hat `pointer-events: none` und
+                 verdeckt keinen Reiter.
+                 **2D-Ersatz:** In der Liste ist die ganze Zeile das Ziel, der Knopf bleibt der
+                 Tastatur-Halt.
+                 `scripts/shoot-hover.mjs` nimmt Ruhe und Hover auf Akte 3, 7 und 12 auf.
+Hubhöhe:         Das Fenster ist schmal. Unter etwa 0,0215 m fällt der kleinste Hub unter 2,5 %
+                 (Aquarell und Pixel bei 0,0215 m: 2,49 %; Pixel bei 0,0216 m noch ein Reiter
+                 knapp darunter, 2026-CHT-0090 mit knapp 18 px). Ab etwa 0,022 m verdeckt eine
+                 gehobene Akte hinten in Schublade 2026 den Reiter der übernächsten Akte (dort
+                 stehen die Reiter nur 11,6 px auseinander, ein halber Reiter ist 9,6 px), und
+                 der senkrechte Weg durch den Reiter von 2026-CHT-0081 wechselt dreimal statt
+                 höchstens zweimal (0,0225 m und 0,022 m gemessen, in Aquarell und Pixel). Daher
+                 0,0215 bis 0,0218 m: e liegt bei 2,5 bis 3,1 %. Mehr Hub ginge nur mit weiter
+                 auseinander stehenden Reitern, das wäre eine Änderung am Schrank.
+Grün (nachher):  Realistisch: a 37/37, b 38/9282 abweichend (186 ohne Auswahl, davon 0 über
+                 einer Akte, 6 Umkehrungen, 0 nicht erreicht), c 0, d höchstens 2, e 2,6 % bis
+                 3,06 % nach oben (0 nach unten, |dx|/|dy| höchstens 0,35, Nachbarn 0 px),
+                 f 17 ms, g 0/3902 Zellen falsch (mindestens 49 Zellen je Akte), h 37/37,
+                 Tooltip verdeckt 0 Reiter.
+                 Aquarell: a 37/37, b 68/8882 (179 ohne Auswahl, 0 über einer Akte, 8
+                 Umkehrungen, 0 nicht erreicht), c 0, d höchstens 2, e 2,5 % bis 2,94 % nach oben
+                 (|dx|/|dy| 0,35, Nachbarn 0 px), f 17 ms, g 1/3765 Zellen falsch (0 im Inneren,
+                 mindestens 39 Zellen je Akte), h 37/37, Tooltip verdeckt 0 Reiter.
+                 Pixel: a 37/37, b 71/8872 (177 ohne Auswahl, 0 über einer Akte, 9 Umkehrungen,
+                 0 nicht erreicht), c 0, d höchstens 2, e 2,52 % bis 2,96 % nach oben
+                 (|dx|/|dy| 0,35, Nachbarn 0 px), f 17 ms, g 1/3786 Zellen falsch (0 im Inneren,
+                 mindestens 39 Zellen je Akte), h 37/37, Tooltip verdeckt 0 Reiter.
+                 Gemessen bei Qualität Niedrig (Layout gleich wie Hoch); die Bilder bei Hoch
+                 zeigen dieselbe Lage. Für schnelle Läufe beim Einstellen nimmt check:archive
+                 `--drawers 2026`; die Abnahme lief mit allen vier Schubladen.
+                 Eine Zelle sind 10 × 10 px, 39 Zellen also rund 3900 px² (Ziel: 300 px²).
+Bilder:          Ruhe und Hover auf Akte 3, 7 und 12 in allen drei Themes, Qualität hoch,
+                 vorher und nachher angesehen; in den Projektdateien unter
+                 `game-server/vault-os/hover/` (nicht im Repository).
+Offen:           Der Reiter des Trenners LOG & CHAT verdeckt in Ruhe einen Teil des Reiters
+                 von 2026-LOG-0388 (schon vorher so, Anordnung im Schrank, nicht Teil dieses
+                 Auftrags). Gemessen ist mit Software-Rendering; mit echter Grafikkarte nicht
+                 geprüft.
