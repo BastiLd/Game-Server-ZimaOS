@@ -25,6 +25,19 @@ export interface PageJob {
   stamp?: boolean;
 }
 
+/**
+ * (Opus 5.5) Rows each drawn page left to the reading mode, by `theme:file:page number`.
+ * The checks read it through the archive controller; it never grows past the pages drawn.
+ */
+export const pageOmissions = new Map<string, number>();
+
+/** (Opus 5.5) The hint for rows that found no room; it also counts them for the checks. */
+function more(sheet: Sheet, count: number): void {
+  if (count <= 0) return;
+  sheet.omitted += count;
+  sheet.text(t.more(count), { font: 'small', color: sheet.tk.dim });
+}
+
 function footer(sheet: Sheet, job: PageJob): void {
   const { tk } = sheet;
   const text = t.footer(job.file.id, job.index + 1, job.file.pages.length);
@@ -278,7 +291,7 @@ function drawCoords(sheet: Sheet, data: Data<'coords'>, job: PageJob): void {
   const extrasHeight = extras ? (sheet.pixel ? 84 : 330) : 0;
   const noteHeight = data.note ? tk.size.small * tk.leading * 3 : 0;
   const left = sheet.table(data.columns, data.rows, [1.25, 1.35, 1.9, 1.5], extrasHeight + noteHeight);
-  if (left > 0) sheet.text(t.more(left), { font: 'small', color: tk.dim });
+  more(sheet, left);
   if (data.note) {
     sheet.space(0.4);
     sheet.text(data.note, { font: 'small', maxLines: 2 });
@@ -506,8 +519,8 @@ function drawRadar(sheet: Sheet, data: Data<'radar'>, job: PageJob): void {
       row.lineOfSight,
       [row.status, ...row.tags.filter((tag) => !row.status.includes(tag))].join(' · '),
     ]);
-    const left = sheet.table([...t.radarColumns], rows, [1.2, 0.9, 0.9, 2.4], scopeHeight);
-    if (left > 0) sheet.text(t.more(left), { font: 'small', color: tk.dim });
+    const left = sheet.table([...t.radarColumns], rows, [1.2, 0.9, 0.9, 2.4], scopeHeight, 1);
+    more(sheet, left);
   }
   const rect = sheet.block(Math.min(scopeHeight, sheet.room - tk.size.small * 0.5));
   if (rect.h < (sheet.pixel ? 70 : 260)) return;
@@ -617,8 +630,7 @@ function drawChat(sheet: Sheet, data: Data<'chat'>, job: PageJob): void {
     sheet.y += Math.round(size * 0.25);
     shown += 1;
   }
-  if (shown < data.lines.length)
-    sheet.text(t.more(data.lines.length - shown), { font: 'small', color: tk.dim });
+  more(sheet, data.lines.length - shown);
 }
 
 // ---- 8 person --------------------------------------------------------------------------------
@@ -761,6 +773,7 @@ export function renderPage(canvas: HTMLCanvasElement, job: PageJob): void {
   }
   footer(sheet, job);
   finish(ctx, job.theme);
+  pageOmissions.set(`${job.theme}:${job.file.id}:${job.index + 1}`, sheet.omitted);
 }
 
 /** The back of a sheet: empty paper with the spine on the right. */

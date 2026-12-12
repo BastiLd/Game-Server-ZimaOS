@@ -55,6 +55,8 @@ export class Sheet {
   bottom: number;
   /** The writing position; every block moves it down. */
   y: number;
+  /** (Opus 5.5) Rows or lines that found no room and wait in the reading mode. */
+  omitted = 0;
   private readonly rand: () => number;
 
   constructor(ctx: Ctx, tk: PageTokens, seed: number) {
@@ -325,9 +327,11 @@ export class Sheet {
 
   /**
    * A table. When the columns do not fit (pixel pages), every row becomes a small record.
+   * `inline`: (Opus 5.5) a column that a pixel record puts right-aligned on the line of the
+   * first column, when both fit, so that a short value costs no line of its own.
    * Returns the number of rows that found no room.
    */
-  table(columns: string[], rows: string[][], fractions: number[], reserve = 0): number {
+  table(columns: string[], rows: string[][], fractions: number[], reserve = 0, inline?: number): number {
     const { tk } = this;
     const limit = this.bottom - reserve;
     const { size } = this.fontOf('small');
@@ -335,11 +339,17 @@ export class Sheet {
     if (this.pixel) {
       let drawn = 0;
       for (const row of rows) {
-        const needed = step * Math.min(row.length, 3) + 3;
+        const name = row[0] ?? '';
+        const side = inline === undefined ? '' : (row[inline] ?? '');
+        const sideFits =
+          side !== '' && this.measure(name, 'label') + this.measure(side, 'small') + 8 <= this.width;
+        const needed = step * Math.min(row.length - (sideFits ? 1 : 0), 3) + 3;
         if (this.y + needed > limit) break;
-        this.line(row[0] ?? '', this.left, this.y + size, 'label', tk.blue);
+        this.line(name, this.left, this.y + size, 'label', tk.blue);
+        if (sideFits) this.line(side, this.right - this.measure(side, 'small'), this.y + size, 'small');
         this.y += step;
         for (let c = 1; c < row.length; c += 1) {
+          if (sideFits && c === inline) continue;
           const value = row[c] ?? '';
           if (value === '–' || value === '') continue;
           const lines = this.wrap(value, this.width - 6, 'small').slice(0, 2);

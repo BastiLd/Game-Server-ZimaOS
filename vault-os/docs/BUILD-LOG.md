@@ -1086,3 +1086,18 @@ Entscheidungen:  1. Musik bei Higgsfield erzeugt (20,94 Credits); der Download-S
                  Ausschnitte aller drei Stücke statt eines vierten (spart Credits). 3. Aufnahmen
                  mit 1280x720 CSS-Pixeln bei Faktor 1,5, damit die Oberfläche im Bild groß genug
                  ist. 4. Videos nicht im Repository (zusammen rund 180 MB).
+
+## Korrektur: Zeugen-Radar im Pixel-Theme (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-12
+Befund:          Pixel-Theme, Akte 2026-ITM-88492, Seite 5 zeigte drei von vier Zeugen und
+                 „… 1 weitere im Lesemodus“.
+Umsetzung:       Im Pixel-Theme steht die Entfernung jetzt rechtsbündig in der Zeile des
+                 Spielernamens (`Sheet.table`, Parameter `inline`), statt eine eigene Zeile zu
+                 belegen. Damit passen alle vier Zeugen auf das Blatt; Schriftgröße und Abstände
+                 bleiben unverändert, C3 bleibt erfüllt, keine Abweichung. Der Radarkreis darunter
+                 wird dadurch etwas kleiner.
+Prüfung:         `check:archive` zählt jetzt, wie viele Zeilen jede gezeichnete Seite an den
+                 Lesemodus abgibt (`window.__archive.omissions()`), und verlangt für Seite 5 in
+                 jedem Theme 0. Grün in allen drei Themes; mit dem alten Layout schlägt die
+                 Prüfung im Pixel-Theme an („page 5 leaves 1 witness rows to the reading mode“).
+Screenshot:      docs/screenshots/archiv-pixel-seite5-lesen.png neu aufgenommen.

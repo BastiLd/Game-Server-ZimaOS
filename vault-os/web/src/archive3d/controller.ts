@@ -22,6 +22,7 @@ import {
   TIMING,
 } from './dims';
 import type { PageCache } from './pages/cache';
+import { pageOmissions } from './pages/render';
 import type { CabinetRig, FolderSlot, Hit } from './rig/cabinet';
 import { type DeskFolderRig, SHEET_POOL } from './rig/deskFolder';
 
@@ -140,6 +141,21 @@ export class ArchiveController {
   debug(): Record<string, number> {
     const out: Record<string, number> = {};
     for (const key of this.tl.keys('')) out[key] = Math.round(this.tl.get(key) * 1000) / 1000;
+    return out;
+  }
+
+  /**
+   * (Opus 5.5) Rows that the drawn pages of the open file left to the reading mode, keyed
+   * `theme:page number`, for the checks.
+   */
+  omissions(): Record<string, number> {
+    const out: Record<string, number> = {};
+    const id = this.store.getState().file?.id;
+    if (!id) return out;
+    for (const [key, count] of pageOmissions) {
+      const [theme, file, page] = key.split(':');
+      if (file === id) out[`${theme}:${page}`] = count;
+    }
     return out;
   }
 

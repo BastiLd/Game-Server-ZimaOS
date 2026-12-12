@@ -5,6 +5,7 @@
 // counts the 37 folders and keeps the draw calls at "Hoch" under 120. In the first theme it
 // also turns every page of the main files, runs 30 quick open/close cycles (memory must not
 // grow), tries the quality levels, minimising and a theme switch with an open folder.
+// (Opus 5.5) In every theme the witness radar on page 5 must show all its rows on the sheet.
 // Needs a running dev server on http://localhost:3000 (or --base); `window.__archive` exists
 // only in development.
 import { existsSync, mkdirSync } from 'node:fs';
@@ -186,6 +187,13 @@ for (const [index, theme] of THEMES.entries()) {
       await page.keyboard.press('ArrowRight');
       await idle(`[data-page="${next}"]`);
     }
+    // (Opus 5.5) Page 5 is the witness radar: every witness row must be on the sheet itself,
+    // none may be left to the reading mode (C3 keeps the pixel font, so the layout has to fit).
+    const omissions = await page.evaluate(() => window.__archive.omissions());
+    expect(
+      omissions[`${theme}:5`] === 0,
+      `page 5 leaves ${omissions[`${theme}:5`] ?? 'unknown'} witness rows to the reading mode`,
+    );
     await page.locator(WIN).getByRole('button', { name: 'Lupe', exact: true }).click();
     await idle('[data-reading]');
     await shot('seite5-lesen');
