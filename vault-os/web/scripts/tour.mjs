@@ -203,7 +203,12 @@ for (const theme of themes) {
     await page.waitForTimeout(800);
     await shot(4, 'dialog');
     await page.waitForSelector(REPLAY_SCENE, { timeout: 120000 });
-    await page.waitForTimeout(1500);
+    // (Opus 5.5) Ready the way check-archive's idle() waits: the progress dialog is gone, the
+    // fonts are loaded, the canvas has drawn its first frame, then one quiet moment.
+    await page.waitForSelector('[data-progress="true"]', { state: 'detached', timeout: 60000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => (window.__replay?.frames() ?? 0) > 0, null, { timeout: 60000 });
+    await page.waitForTimeout(500);
     await shot(4, 'replay');
   });
 

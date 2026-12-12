@@ -23,7 +23,7 @@ entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
 | --- | --- |
 | `npm run dev` | Entwicklungsserver auf Port 3000 |
 | `npm run build` | statischer Export nach `web/out/` |
-| `npm run start` | liefert `web/out/` aus (nach `build`); `npx` holt beim ersten Aufruf das Paket `serve` aus der npm-Registry |
+| `npm run start` | liefert `web/out/` aus (nach `build`) mit dem fest eingetragenen Paket `serve` 14.2.8 aus den devDependencies |
 | `npm run typecheck` / `npm run lint` / `npm run format:check` | Prüfungen |
 | `npm test` | Vitest (Choreografie, Mock-Daten, Config-Prüfung, Auto-Qualität) |
 | `npm run shoot -- --route / --name start` | Screenshots in allen drei Themes nach `docs/screenshots/`, mit Konsolen- und Netzprüfung |
