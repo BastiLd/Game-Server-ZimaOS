@@ -6,12 +6,15 @@
 // also turns every page of the main files, runs 30 quick open/close cycles (memory must not
 // grow), tries the quality levels, minimising and a theme switch with an open folder.
 // (Opus 5.5) In every theme the witness radar on page 5 must show all its rows on the sheet.
+// (Opus 5.5) Section "hover" (scripts/lib/archive-hover.mjs) moves the real mouse over the
+// folders of all four drawers, frame by frame: selection, lift, flicker, hit map, clicks.
 // Needs a running dev server on http://localhost:3000 (or --base); `window.__archive` exists
 // only in development.
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { hoverSection } from './lib/archive-hover.mjs';
 import { counts } from './lib/console.mjs';
 
 const arg = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
@@ -256,6 +259,16 @@ for (const [index, theme] of THEMES.entries()) {
     // The PIN is asked once per session and drawer.
     await openDrawer('personen');
     await toOverview();
+  });
+
+  await section('hover', async () => {
+    await hoverSection(page, {
+      base,
+      theme,
+      fail,
+      expect,
+      report: (line) => console.log(`[check] ${theme}: ${line}`),
+    });
   });
 
   await section('replay', async () => {

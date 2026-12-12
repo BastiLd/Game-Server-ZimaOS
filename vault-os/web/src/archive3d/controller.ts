@@ -21,6 +21,7 @@ import {
   SPREAD,
   TIMING,
 } from './dims';
+import type { ArchiveDebug } from './debug';
 import type { PageCache } from './pages/cache';
 import { pageOmissions } from './pages/render';
 import type { CabinetRig, FolderSlot, Hit } from './rig/cabinet';
@@ -74,6 +75,8 @@ export interface SceneView {
   size: () => { width: number; height: number };
   setLabelGlow: (opacity: number) => void;
   setHighlight: (opacity: number) => void;
+  /** (Opus 5.5) Hooks for the checks, development only. */
+  debug?: ArchiveDebug;
 }
 
 interface OutFolder {
@@ -159,6 +162,11 @@ export class ArchiveController {
     return out;
   }
 
+  /** (Opus 5.5) Pick, tab positions and the id picture of the open drawer, for the checks. */
+  inspect(): ArchiveDebug | null {
+    return this.view?.debug ?? null;
+  }
+
   get ui(): ArchiveUi {
     return this.store.getState();
   }
@@ -194,6 +202,12 @@ export class ArchiveController {
   /** Advances the animations by `ms` and writes them into the scene. True: draw again. */
   frame(ms: number): boolean {
     const moving = this.tl.step(Math.min(ms, 100) * this.timeScale);
+    // (Opus 5.5) A stopped clock (checks) draws no further pictures by itself; the checks
+    // step it by hand.
+    if (this.timeScale === 0) {
+      this.apply();
+      return false;
+    }
     if (this.ui.highlight) this.pulse = (this.pulse + ms / TIMING.highlightPulse) % 1;
     this.apply();
     return moving || Boolean(this.ui.highlight && !this.reduced) || Boolean(this.drag);

@@ -12,7 +12,6 @@ import {
   Group,
   type Material,
   NoToneMapping,
-  type Object3D,
   PCFShadowMap,
   type PerspectiveCamera,
   PMREMGenerator,
@@ -36,10 +35,12 @@ import { watchContext } from '@/theme/gfx/context';
 import { debugMode, frameDone, registerCanvas } from '@/theme/gfx/registry';
 import { STILL_MS } from '@/os/saver/draw';
 import type { ArchiveController, SceneView } from './controller';
+import { createArchiveDebug } from './debug';
 import { CAMERA_OVERVIEW, FOV, ORBIT } from './dims';
 import { paintAtlas } from './labels';
 import { PageCache } from './pages/cache';
 import { ensurePageFonts } from './pages/fonts';
+import { pickHit } from './pick';
 import { CabinetRig, type Hit } from './rig/cabinet';
 import { CrtRig } from './rig/crt';
 import { DeskFolderRig } from './rig/deskFolder';
@@ -184,8 +185,6 @@ function setOpacity(material: Material, opacity: number): void {
   material.opacity = opacity;
 }
 
-const hitOf = (object: Object3D): Hit | null => (object.userData.hit as Hit | undefined) ?? null;
-
 interface StageProps extends Omit<ArchiveCanvasProps, 'visible' | 'onContext'> {
   spec: QualitySpec;
 }
@@ -274,10 +273,21 @@ function Stage({
       size: () => ({ width: gl.domElement.clientWidth, height: gl.domElement.clientHeight }),
       setLabelGlow: (opacity) => setOpacity(rigs.library.get('labelGlow', lookRef.current.theme), opacity),
       setHighlight: (opacity) => setOpacity(rigs.library.get('highlight', lookRef.current.theme), opacity),
+      debug:
+        process.env.NODE_ENV === 'development'
+          ? createArchiveDebug({
+              gl,
+              scene,
+              camera,
+              root: rigs.root,
+              cabinet: rigs.cabinet,
+              openDrawer: () => controller.ui.drawer,
+            })
+          : undefined,
     };
     controller.attach(view);
     return () => controller.attach(null);
-  }, [controller, rigs, camera, gl, invalidate]);
+  }, [controller, rigs, camera, gl, scene, invalidate]);
 
   useEffect(() => {
     controller.setReducedMotion(still || spec.reducedMotion);
@@ -381,9 +391,10 @@ function Stage({
   }, 2);
 
   const first = (event: ThreeEvent<MouseEvent>): Hit | null => {
-    // Only the nearest object counts; what lies behind it is covered.
+    // (Opus 5.5) One pick rule for every pointer event (pick.ts); the handler sits on the
+    // root, so it runs once per event.
     event.stopPropagation();
-    return hitOf(event.object);
+    return pickHit(event.intersections);
   };
 
   return (
