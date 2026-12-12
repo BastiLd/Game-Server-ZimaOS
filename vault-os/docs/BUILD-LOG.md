@@ -1078,7 +1078,9 @@ Umsetzung:       `web/scripts/trailer/`: `rec.mjs` nimmt Bild für Bild auf. Die
                  sichtbarem Mauszeiger, `titles.html` und `cards.mjs` machen Titel, Bauchbinden
                  und Infografiken mit Alphakanal, `sfx.py` die Klicks und Übergänge, `edit.py`
                  schneidet auf die gemessenen Abschnitte der Musik (Lautstärke und Einsätze).
-Ergebnis:        Trailer 1 bis 3 je 48 s, Trailer 4 62 s, 1920x1080, 30 fps, -14 LUFS.
+Ergebnis:        Trailer 1 bis 3 je 48 s, Trailer 4 62 s, 1920x1080, 30 fps. Ziel war -14 LUFS;
+                 gemessen (Korrektur 12.12.2026, `edit.py measure`) -14,0 bis -14,2 LUFS
+                 integriert, True Peak -2,3 bis +0,1 dBTP, Werte je Video in docs/TRAILER.md.
 Entscheidungen:  1. Musik bei Higgsfield erzeugt (20,94 Credits); der Download-Server war aus
                  der Sitzung gesperrt, die Dateien wurden vom Auftraggeber hochgeladen. 2. Trailer 4 nutzt
                  Ausschnitte aller drei Stücke statt eines vierten (spart Credits). 3. Aufnahmen

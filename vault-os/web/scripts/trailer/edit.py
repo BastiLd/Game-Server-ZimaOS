@@ -2,7 +2,10 @@
 """Cuts the VAULT-OS trailers from the recorded shots, cards, music and effects.
 
 Written by Claude Opus 5.5.
-    python3 edit.py realistic|watercolor|pixel|all [--work /tmp/tr]
+    python3 edit.py realistic|watercolor|pixel|all|combined [--work /tmp/tr]
+    python3 edit.py measure <video.mp4> [...]
+`combined` cuts trailer 4 with all three themes. (Opus 5.5) `measure` runs ffmpeg's loudnorm
+filter in analysis mode and prints integrated loudness (LUFS) and true peak (dBTP) per file.
 Inputs (under --work): clips/<theme>/<shot>.mp4 (shots.mjs), music/<theme>.mp3, sfx/*.wav
 (sfx.py). Cards are rendered on demand with cards.mjs. Output: out/<name>.mp4.
 """
@@ -347,9 +350,24 @@ def build(plan, music_parts=None):
     return out
 
 
+def measure(path):
+    """(Opus 5.5) Integrated loudness and true peak of a file, measured by loudnorm (EBU R128)."""
+    proc = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(path), '-map', '0:a:0',
+                           '-af', 'loudnorm=print_format=json', '-f', 'null', '-'],
+                          capture_output=True, text=True, check=True)
+    report = proc.stderr[proc.stderr.rindex('{'):proc.stderr.rindex('}') + 1]
+    data = json.loads(report)
+    return float(data['input_i']), float(data['input_tp']), float(data['input_lra'])
+
+
 if __name__ == '__main__':
     which = ARGS[0] if ARGS else 'realistic'
-    if which == 'combined':
+    if which == 'measure':
+        print('file\tLUFS (integrated)\ttrue peak (dBTP)\tLRA (LU)')
+        for path in ARGS[1:]:
+            lufs, peak, lra = measure(path)
+            print(f'{Path(path).name}\t{lufs:.1f}\t{peak:.1f}\t{lra:.1f}')
+    elif which == 'combined':
         plan, music = all_plan()
         build(plan, music)
     else:
