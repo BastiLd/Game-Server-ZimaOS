@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { APPS, appsOfGroup, getApp, GROUPS, type AppGroup } from '@/apps/registry';
 import { useAudioStore } from '@/audio/engine';
-import { CASE_IDS, OS_NAME, THEMES } from '@/config/brand';
+import { ALPHA_LABEL, CASE_IDS, OS_NAME, THEMES } from '@/config/brand';
 import { de } from '@/i18n/de';
 import { useThemeStore } from '@/theme/store';
 import {
@@ -23,6 +23,7 @@ import {
 import { formatLongDate, formatTime, useMockNow } from './clock';
 import { ask, showProgress } from './dialogs';
 import { launch } from './launch';
+import { openExternal, PREVIEW_LINKS } from './links';
 import s from './os.module.css';
 import { AppIcon } from './AppIcon';
 import { unreadCount, useAlarmStore } from '@/state/alarms';
@@ -93,6 +94,17 @@ function StartMenu({ onClose }: { onClose: () => void }) {
     },
     { id: 'settings', label: t.settings, icon: icon16('settings'), onSelect: () => void launch('settings') },
     { id: 'search', label: t.search, icon: icon16('search'), onSelect: () => void launch('dna') },
+    // (Opus 5.5) Stage 10, B4: "Feedback geben" above Hilfe, only when FEEDBACK_URL is set.
+    ...(PREVIEW_LINKS.feedback
+      ? [
+          {
+            id: 'feedback',
+            label: de.alpha.feedback,
+            icon: icon16('notepad'),
+            onSelect: () => openExternal(PREVIEW_LINKS.feedback ?? ''),
+          },
+        ]
+      : []),
     { id: 'help', label: t.help, icon: icon16('help'), shortcut: 'F1', onSelect: () => void launch('help') },
     { id: 'sep', separator: true },
     { id: 'logout', label: t.logout, icon: icon16('key'), onSelect: () => void logout() },
@@ -297,6 +309,11 @@ export function Taskbar() {
             <span className={s.db} tabIndex={0} data-tray="db" data-tray-server={serverDown ? 'down' : 'up'}>
               <Led color={disconnected || serverDown ? 'var(--c-error)' : undefined} />
               {disconnected ? t.dbOffline : serverDown ? t.serverOffline : t.dbOnline}
+            </span>
+          </Tooltip>
+          <Tooltip text={de.alpha.trayTip} alignRight>
+            <span className={s.alpha} tabIndex={0} data-alpha-label="tray">
+              {ALPHA_LABEL}
             </span>
           </Tooltip>
           <Clock />

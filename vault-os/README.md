@@ -6,6 +6,12 @@ drei Themes und Sounds, ausschließlich mit erfundenen Mock-Daten. Nichts davon
 spricht mit einem echten Server. Der Bauplan steht in [`PLAN.md`](./PLAN.md),
 der Stand jeder Etappe in [`docs/BUILD-LOG.md`](./docs/BUILD-LOG.md).
 
+**Stand: ALPHA 0.1** (Etappe 10). Die Kennzeichnung steht im Boot-Logo, in der
+Taskleiste und im Fenster „Über VAULT-OS“. Beim ersten Besuch erscheint vor der
+Anmeldung einmal der Hinweis „Alpha 0.1. Alle Daten sind erfunden. Gib keine
+echten Passwörter ein.“ Wie man die Vorschau als Webseite veröffentlicht, steht
+Schritt für Schritt in [`docs/DEPLOY.md`](./docs/DEPLOY.md).
+
 ## Start
 
 Voraussetzung ist Node.js 20.9 oder neuer (gebaut und geprüft mit Node.js 22).
@@ -31,6 +37,10 @@ entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
 | `npm run check:os`, `check:p0`, `check:p1`, `check:p2` | Prüfskripte der Etappen 2, 3, 4 und 9 |
 | `npm run check:archive`, `check:replay`, `check:themes`, `check:gfx`, `check:states` | Prüfskripte der 3D-Etappen 5 bis 7 |
 | `npm run check:plugin` | statische Prüfung des Plugin-Skeletts (Etappe 8) |
+| `npm run check:export` | prüft den gebauten Ordner `out/` ohne Entwicklungsserver, `-- --base-path /vault-os-demo --build` für einen Unterordner (Etappe 10) |
+| `npm run check:alpha` | Alpha-Kennzeichnung, Hinweis vor der Anmeldung, Mojang-Hinweis (Etappe 10) |
+| `npm run og-image` | nimmt das Vorschaubild `public/og-image.png` neu auf |
+| `npm run clips` | nimmt den Rundgang je Theme als Video nach `docs/clips/` auf (nicht im Repository, braucht ffmpeg) |
 
 Die Skripte für die Trailer liegen in `web/scripts/trailer/`. `python3 edit.py measure
 <datei.mp4>` prüft die Pegel einer fertigen Datei, die Ziele und Werte stehen in
@@ -38,6 +48,17 @@ Die Skripte für die Trailer liegen in `web/scripts/trailer/`. `python3 edit.py 
 
 Die `check:*`-Skripte und `tour` brauchen den laufenden Entwicklungsserver.
 Mit Software-Rendering (ohne Grafikkarte) dauern die 3D-Prüfungen 5 bis 15 Minuten.
+
+`npm run clips` filmt die Seite so, wie der Browser sie gerade zeichnet. Ohne
+Grafikkarte ruckeln die 3D-Szenen dabei. Eine Aufnahme mit OBS am eigenen Rechner
+läuft flüssiger.
+
+**Kontakt-Konstanten.** In `web/src/config/brand.ts` stehen `FEEDBACK_URL`,
+`DISCORD_URL` und `CONTACT_EMAIL`. Alle drei sind leer. Ein leerer Wert blendet
+den Eintrag aus. Ist `FEEDBACK_URL` gesetzt, erscheint „Feedback geben“ im
+Startmenü und in HILFE.hlp. `DISCORD_URL` zeigt „Community“ in HILFE.hlp und im
+Über-Dialog. `CONTACT_EMAIL` zeigt einen Mail-Link im Über-Dialog und unter der
+Anmeldung.
 
 Im CraftControl-Panel öffnet der Knopf „VAULT-OS Vorschau“ den Prototyp unter
 `/vault/`. Das Panel-Image baut ihn dafür mit `VAULT_BASE_PATH=/vault`.

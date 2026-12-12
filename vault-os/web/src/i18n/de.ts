@@ -741,6 +741,18 @@ export const de = {
   widget,
   crt,
   minimap,
+  /** (Opus 5.5) Stage 10: the public alpha preview. */
+  alpha: {
+    noticeTitle: 'Hinweis',
+    notice: 'Alpha 0.1. Alle Daten sind erfunden. Gib keine echten Passwörter ein.',
+    trayTip: 'Öffentliche Vorschau, Stand Alpha 0.1',
+    feedback: 'Feedback geben',
+    community: 'Community',
+    contact: 'Kontakt',
+    linksTitle: 'Rückmeldung',
+    mojang:
+      'Kein offizielles Minecraft-Produkt. Nicht von Mojang oder Microsoft genehmigt oder damit verbunden.',
+  },
 } as const;
 
 export type Texts = typeof de;

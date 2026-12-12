@@ -93,6 +93,23 @@
 .aboutLine {
   margin: 0;
 }
+/* (Opus 5.5) Stage 10, B5: the trademark note in the about dialog. */
+.aboutLegal {
+  max-width: 34em;
+  margin: 4px 0 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-small);
+  text-align: center;
+  white-space: normal;
+}
+/* (Opus 5.5) Stage 10, B4: feedback and community, only when the constants are set. */
+.helpLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
 .dim {
   color: var(--c-text-dim);
   font-size: var(--fs-small);

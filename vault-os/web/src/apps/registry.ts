@@ -318,7 +318,7 @@ const ROWS: Row[] = [
   {
     id: 'about',
     icon: 'computer',
-    defaultSize: { w: 440, h: 360 },
+    defaultSize: { w: 460, h: 430 },
     group: 'system',
     priority: 'P2',
     section: '9.23',

@@ -8,6 +8,7 @@
 //   npm run tour                     all three themes, one after the other
 //   npm run tour -- --theme pixel    one theme
 //   npm run tour -- --base http://localhost:3000
+//   npm run tour -- --video ../docs/clips     (Opus 5.5) also records each theme as a video
 //
 // Without a server at --base the script starts `next dev` itself and stops it again.
 // The same steps stand as a numbered list in vault-os/README.md.
@@ -16,6 +17,8 @@ import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { closeAlphaNotice } from './lib/browser.mjs';
+import { startScreencast } from './lib/screencast.mjs';
 import { counts } from './lib/console.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -82,6 +85,10 @@ const ARCHIVE_SCENE = `${ARCHIVE} [data-scene-ready]`;
 const REPLAY = '[data-window="replay"]';
 const REPLAY_SCENE = `${REPLAY} [data-scene-ready]`;
 
+// (Opus 5.5) Stage 10, B8: --video <dir> records each theme as MP4 (scripts/clips.mjs); the
+// frames come from Chromium's screencast and are joined with the system ffmpeg.
+const videoDir = arg('--video') ? path.resolve(arg('--video')) : null;
+
 for (const theme of themes) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -97,6 +104,7 @@ for (const theme of themes) {
     }
   }, theme);
   const page = await context.newPage();
+  const stopVideo = videoDir ? await startScreencast(context, page) : null;
   page.setDefaultTimeout(60000);
   const fail = (message) => problems.push(`[${theme}] ${message}`);
   page.on('console', (msg) => {
@@ -155,6 +163,8 @@ for (const theme of themes) {
     await shot(1, 'boot');
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-screen="login"]');
+    // (Opus 5.5) Stage 10: the alpha notice comes first on a fresh visit.
+    await closeAlphaNotice(page);
     await page.fill('[data-login="user"]', 'pruefer');
     await page.fill('[data-login="password"]', 'rundgang');
     for (let i = 0; i < 6; i += 1) await page.fill(`[data-login-code="${i}"]`, String((i + 4) % 10));
@@ -318,6 +328,11 @@ for (const theme of themes) {
     await shot(10, 'ende');
   });
 
+  if (stopVideo) {
+    const target = path.join(videoDir, `rundgang-${theme}.mp4`);
+    const frames = await stopVideo(target);
+    console.log(`[tour] video ${path.relative(process.cwd(), target)} (${frames} frames)`);
+  }
   await context.close();
 }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { play } from '@/audio/engine';
-import { OS_NAME } from '@/config/brand';
+import { ALPHA_LABEL, OS_NAME } from '@/config/brand';
 import { de } from '@/i18n/de';
 import { useTheme } from '@/theme/ThemeProvider';
 import { cx, Icon, ProgressBar } from '@/ui';
@@ -106,6 +106,9 @@ export function Boot({ onDone }: { onDone: () => void }) {
         <Icon name="start" size={128} />
         <h1 className={s.logoName}>{OS_NAME}</h1>
         <p className={s.logoLine}>{t.logoLine}</p>
+        <p className={s.logoAlpha} data-alpha-label="boot">
+          {ALPHA_LABEL}
+        </p>
         <div className={s.logoBar}>
           {reduced ? (
             <ProgressBar value={60} label={t.logoWait} width={260} />

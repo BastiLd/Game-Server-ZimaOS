@@ -11,6 +11,17 @@ export const PLUGIN_NAME = 'VaultLog';
 export const PLUGIN_VERSION = '0.1.0';
 export const CLIENT_VERSION = '1.21.4';
 
+/** (Opus 5.5) Release label of the public preview (stage 10); OS_VERSION and PLUGIN_VERSION stay. */
+export const ALPHA_LABEL = 'ALPHA 0.1';
+
+/**
+ * (Opus 5.5) Contact points of the public preview. They stay empty until the owner sets them;
+ * an empty value hides the entry everywhere (see `os/links.ts`).
+ */
+export const FEEDBACK_URL = '';
+export const DISCORD_URL = '';
+export const CONTACT_EMAIL = '';
+
 /** Seed for all deterministic filler data (PLAN 4). */
 export const MOCK_SEED = 88492;
 

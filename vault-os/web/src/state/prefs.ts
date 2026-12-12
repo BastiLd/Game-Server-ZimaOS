@@ -16,6 +16,8 @@ interface Stored {
   fontScale: FontScale;
   /** (Opus 5.5) Screensaver after 120 s without input (PLAN 9.23), on by default. */
   screensaver: boolean;
+  /** (Opus 5.5) The alpha notice before the login has been read and closed (stage 10). */
+  alphaNoticeSeen: boolean;
 }
 
 interface PrefsState extends Stored {
@@ -25,6 +27,9 @@ interface PrefsState extends Stored {
   setReducedMotion: (on: boolean) => void;
   setFontScale: (scale: FontScale) => void;
   setScreensaver: (on: boolean) => void;
+  setAlphaNoticeSeen: () => void;
+  /** False until the stored values have been read once. */
+  hydrated: boolean;
   hydrate: () => void;
 }
 
@@ -39,10 +44,10 @@ function apply(state: Pick<PrefsState, 'motionReduced' | 'fontScale'>): void {
 
 function save(state: Stored): void {
   try {
-    const { quality, reducedMotion, fontScale, screensaver } = state;
+    const { quality, reducedMotion, fontScale, screensaver, alphaNoticeSeen } = state;
     window.localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ quality, reducedMotion, fontScale, screensaver }),
+      JSON.stringify({ quality, reducedMotion, fontScale, screensaver, alphaNoticeSeen }),
     );
   } catch {
     /* blocked storage: the values hold until the page is reloaded */
@@ -62,6 +67,7 @@ function load(): Partial<Stored> {
     if ((FONT_SCALES as readonly unknown[]).includes(record.fontScale))
       out.fontScale = record.fontScale as FontScale;
     if (typeof record.screensaver === 'boolean') out.screensaver = record.screensaver;
+    if (typeof record.alphaNoticeSeen === 'boolean') out.alphaNoticeSeen = record.alphaNoticeSeen;
     return out;
   } catch {
     return {};
@@ -73,6 +79,8 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
   reducedMotion: null,
   fontScale: 100,
   screensaver: true,
+  alphaNoticeSeen: false,
+  hydrated: false,
   motionReduced: false,
   setQuality: (quality) => {
     set({ quality });
@@ -92,10 +100,14 @@ export const usePrefsStore = create<PrefsState>((set, get) => ({
     set({ screensaver });
     save(get());
   },
+  setAlphaNoticeSeen: () => {
+    set({ alphaNoticeSeen: true });
+    save(get());
+  },
   hydrate: () => {
     const stored = load();
     const reducedMotion = stored.reducedMotion ?? null;
-    set({ ...stored, reducedMotion, motionReduced: reducedMotion ?? systemReduced() });
+    set({ ...stored, reducedMotion, motionReduced: reducedMotion ?? systemReduced(), hydrated: true });
     apply(get());
   },
 }));

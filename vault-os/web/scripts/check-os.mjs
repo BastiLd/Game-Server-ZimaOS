@@ -5,6 +5,7 @@
 // Needs a running dev server on http://localhost:3000 (or --base).
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { closeAlphaNotice } from './lib/browser.mjs';
 import { counts } from './lib/console.mjs';
 import { measureContrast, measureFonts, MIN_FONT } from './lib/a11y.mjs';
 
@@ -110,6 +111,8 @@ for (const theme of THEMES) {
   await page.keyboard.press('Escape');
   await page.waitForSelector('[data-screen="login"]');
   expect(Date.now() - bootStarted < 2500, 'boot was not skipped by a key');
+  // (Opus 5.5) Stage 10: the alpha notice comes first on a fresh visit.
+  await closeAlphaNotice(page);
 
   // ---- 2. login: wrong password, invalid code, success ----------------------------------------
   await page.fill('input[type="password"]', 'falsch');

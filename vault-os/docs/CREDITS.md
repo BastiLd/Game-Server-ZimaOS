@@ -35,6 +35,16 @@ es gibt keine generierten Dateien (`web/public/assets/generated/` enthält nur `
 Die Lizenzliste im Fenster ÜBER VAULT-OS 95 erzeugt `web/scripts/sync-licenses.mjs`
 beim Start aus `package.json` und den Paketen in `node_modules`.
 
+## Eigene Bilddateien der Etappe 10 (Opus 5.5)
+
+| Datei | Herkunft | Lizenz |
+| --- | --- | --- |
+| `web/public/favicon.ico` (16, 32, 48 px) | aus `web/src/app/icon.svg` gerendert (eigene Zeichnung aus Etappe 0) | wie das Projekt |
+| `web/public/apple-touch-icon.png` (180 px) | ebenso aus `icon.svg` | wie das Projekt |
+| `web/public/og-image.png` (1200 × 630) | Screenshot des eigenen Desktops im Theme Realistisch, `web/scripts/og-image.mjs` | wie das Projekt |
+
+Keine Higgsfield-Credits, keine fremden Bilder, keine Inhalte aus Minecraft.
+
 ## Schriften
 
 Alle Schriften stehen unter der SIL Open Font License 1.1 (Special Elite:

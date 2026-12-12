@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isAppId } from '@/apps/registry';
 import { MIN_VIEWPORT } from '@/config/brand';
 import { de } from '@/i18n/de';
@@ -20,6 +20,7 @@ import { useOsStore, type ForcedState, type Phase } from './store';
 import { Taskbar } from './Taskbar';
 import { ToastHost } from './Toasts';
 import { useAlarmStore } from '@/state/alarms';
+import { usePrefsStore } from '@/state/prefs';
 import { useSettingsStore } from '@/state/settings';
 import { useServerStore } from '@/state/server';
 import { useSystemStore } from '@/state/system';
@@ -55,6 +56,30 @@ function SmallScreenNotice() {
   );
 }
 
+/** (Opus 5.5) ?start=desktop (development and the checks) skips the alpha notice for the visit. */
+let alphaSuppressed = false;
+
+/**
+ * (Opus 5.5) Stage 10: the alpha notice opens once per visitor when the login screen appears,
+ * before anybody types a password. Closing it is remembered in the prefs storage.
+ */
+function useAlphaNotice(phase: Phase): void {
+  const hydrated = usePrefsStore((prefs) => prefs.hydrated);
+  const seen = usePrefsStore((prefs) => prefs.alphaNoticeSeen);
+  const shown = useRef(false);
+  useEffect(() => {
+    if (phase !== 'login' || !hydrated || seen || alphaSuppressed || shown.current) return;
+    shown.current = true;
+    void dialogs
+      .showMessage({
+        kind: 'info',
+        title: de.alpha.noticeTitle,
+        message: <span data-alpha-notice="true">{de.alpha.notice}</span>,
+      })
+      .then(() => usePrefsStore.getState().setAlphaNoticeSeen());
+  }, [phase, hydrated, seen]);
+}
+
 function useStartParams(): void {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -63,6 +88,7 @@ function useStartParams(): void {
     const start = params.get('start');
     if (start === 'boot' || start === 'login') os.setPhase(start);
     if (start === 'desktop') {
+      alphaSuppressed = true;
       startMockClock();
       os.setPhase('desktop');
       const wanted = (params.get('open') ?? '').split(',').filter(isAppId);
@@ -126,6 +152,7 @@ function useShortcuts(phase: Phase): void {
 export function OsRoot() {
   const phase = useOsStore((os) => os.phase);
   useStartParams();
+  useAlphaNotice(phase);
   useShortcuts(phase);
   useIdleSaver(phase);
 

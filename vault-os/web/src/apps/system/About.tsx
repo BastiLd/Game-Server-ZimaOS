@@ -1,10 +1,11 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { OS_NAME } from '@/config/brand';
+import { ALPHA_LABEL, OS_NAME } from '@/config/brand';
 import { LICENSES, type LicenseRow } from '@/data/licenses.generated';
 import { de } from '@/i18n/de';
 import { AppFrame, useFrame } from '@/os/AppFrame';
+import { openExternal, PREVIEW_LINKS } from '@/os/links';
 import { useSystemStore } from '@/state/system';
 import { Button, Icon, ListView } from '@/ui';
 import type { AppWindowProps } from '../registry';
@@ -69,8 +70,39 @@ export default function About(_props: AppWindowProps) {
           </button>
           <h2 className={s.aboutName}>{OS_NAME}</h2>
           <p className={s.aboutLine}>{t.version}</p>
+          <p className={s.aboutLine} data-alpha-label="about">
+            {ALPHA_LABEL}
+          </p>
           <p className={s.aboutLine}>{t.server}</p>
           <p className={s.aboutLine}>{t.fiction}</p>
+          <p className={s.aboutLegal} data-legal="about">
+            {de.alpha.mojang}
+          </p>
+          {PREVIEW_LINKS.community ? (
+            <p className={s.aboutLine}>
+              {de.alpha.community}:{' '}
+              <a
+                href={PREVIEW_LINKS.community}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-link="community"
+                onClick={(event) => {
+                  event.preventDefault();
+                  openExternal(PREVIEW_LINKS.community ?? '');
+                }}
+              >
+                {PREVIEW_LINKS.community}
+              </a>
+            </p>
+          ) : null}
+          {PREVIEW_LINKS.contact ? (
+            <p className={s.aboutLine}>
+              {de.alpha.contact}:{' '}
+              <a href={PREVIEW_LINKS.contact} data-link="contact">
+                {PREVIEW_LINKS.contact.replace(/^mailto:/, '')}
+              </a>
+            </p>
+          ) : null}
           <span className={s.spacer} />
           <div className={s.row}>
             <Button onClick={() => setLicenses(true)} data-about-licenses-button="true">

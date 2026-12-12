@@ -6,6 +6,7 @@ import { PLAYERS } from '@/config/brand';
 import { de } from '@/i18n/de';
 import { Button, cx, Icon, PasswordField, TextField, Window } from '@/ui';
 import { showMessage, showProgress } from './dialogs';
+import { PREVIEW_LINKS } from './links';
 import s from './os.module.css';
 
 const LOCK_SECONDS = 30;
@@ -178,6 +179,18 @@ export function Login({ onSuccess, onCancel }: { onSuccess: () => void; onCancel
             </div>
           </form>
         </Window>
+        {/* (Opus 5.5) Stage 10, B5: the trademark note, read before anybody signs in. */}
+        <p className={s.loginLegal} data-legal="login">
+          {de.alpha.mojang}
+          {PREVIEW_LINKS.contact ? (
+            <>
+              {' '}
+              <a href={PREVIEW_LINKS.contact} data-link="contact">
+                {de.alpha.contact}
+              </a>
+            </>
+          ) : null}
+        </p>
       </div>
     </div>
   );

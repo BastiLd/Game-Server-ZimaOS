@@ -320,6 +320,19 @@
   outline: var(--focus-outline-field);
   outline-offset: 1px;
 }
+/* (Opus 5.5) Stage 10: small release label in the tray; it never wraps. */
+.alpha {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid var(--c-border);
+  white-space: nowrap;
+  font-size: var(--fs-small);
+  line-height: 1.3;
+}
+.alpha:focus-visible {
+  outline: var(--focus-outline-field);
+  outline-offset: 1px;
+}
 .clock {
   min-width: 3.2em;
   text-align: right;
@@ -645,6 +658,14 @@
 .logoWait {
   color: var(--logo-text);
 }
+/* (Opus 5.5) Stage 10: release label on the start logo. */
+.logoAlpha {
+  margin: 0;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  font-size: var(--fs-small);
+  letter-spacing: 0.08em;
+}
 
 /* ---- Login ------------------------------------------------------------------------ */
 .login {
@@ -721,6 +742,19 @@
 .codeCell:disabled {
   color: var(--c-text-disabled);
   background: var(--c-face);
+}
+/* (Opus 5.5) Stage 10, B5: trademark note under the login window, same colours as the banner. */
+.loginLegal {
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  background: var(--c-tooltip-bg);
+  color: var(--c-tooltip-text);
+  box-shadow: 0 0 0 1px var(--c-border);
+  font-size: var(--fs-small);
+  white-space: normal;
+}
+.loginLegal a {
+  color: inherit;
 }
 .loginHint {
   margin: 2px 0 0;

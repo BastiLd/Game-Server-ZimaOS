@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { de } from '@/i18n/de';
 import { AppFrame } from '@/os/AppFrame';
-import { Icon, Panel, TreeView } from '@/ui';
+import { openExternal, PREVIEW_LINKS } from '@/os/links';
+import { Button, Icon, Panel, TreeView } from '@/ui';
 import type { AppId, AppWindowProps } from '../registry';
 import s from './system.module.css';
 
@@ -58,6 +59,22 @@ export default function Help({ params }: AppWindowProps) {
           {body.slice(1).map((text) => (
             <p key={text}>{text}</p>
           ))}
+          {/* (Opus 5.5) Stage 10, B4: only shown once the constants in config/brand.ts are set. */}
+          {PREVIEW_LINKS.feedback || PREVIEW_LINKS.community ? (
+            <div className={s.helpLinks} data-help-links="true">
+              <strong>{de.alpha.linksTitle}</strong>
+              {PREVIEW_LINKS.feedback ? (
+                <Button onClick={() => openExternal(PREVIEW_LINKS.feedback ?? '')} data-link="feedback">
+                  {de.alpha.feedback}
+                </Button>
+              ) : null}
+              {PREVIEW_LINKS.community ? (
+                <Button onClick={() => openExternal(PREVIEW_LINKS.community ?? '')} data-link="community">
+                  {de.alpha.community}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </Panel>
       </div>
     </AppFrame>

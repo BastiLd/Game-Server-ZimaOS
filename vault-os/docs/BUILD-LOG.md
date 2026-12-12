@@ -17,6 +17,7 @@ Nach jeder Etappe steht hier: fertig, offen, Entscheidungen, Credits, Commit.
 | 7 | 3D-Themes, Sound, Leistung | Rest von Abschnitt 12, Sound-Durchgang, Budgets | fertig (Opus 5.5) |
 | 8 | Plugin-Skelett und Doku | Abschnitt 13 | fertig (Opus 5.5) |
 | 9 | P2, Querschnitt, Abnahme | 9.23, 9.24, Abschnitt 15, README | fertig (Opus 5.5) |
+| 10 | Alpha-Release vorbereitet | statischer Export belegt, ALPHA-Kennzeichnung, Hinweise, DEPLOY.md (Auftrag vom 12.12.2026, nicht im Bauplan) | fertig (Opus 5.5) |
 
 Verfeinerung gegenüber Abschnitt 14: keine Etappe gestrichen. Jede Etappe
 folgt dem Rhythmus aus 14.2 (Plan, Bau, typecheck/lint/build, Screenshots in
@@ -1148,4 +1149,128 @@ Neuschnitt:      Zur Kontrolle alle vier Trailer mit `edit.py` neu geschnitten (
                  LUFS/-1,3 dBTP (2 Durchläufe), Aquarell -14,0/-1,5, Pixel -14,1/-2,4, alle
                  Themes -14,1/-2,1 (je 1 Durchlauf), alle PASS, `measure` Exit-Code 0. Diese
                  Neuschnitte sind nicht ausgeliefert; ausgeliefert bleiben die Dateien oben.
+Credits:         verbraucht 0, Rest 29,06 von 50
+
+## Etappe 10: Alpha-Release vorbereitet (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-12
+Gebaut von:      Opus 5.5 (ganze Etappe, ein Commit „Etappe 10: Alpha-Release vorbereitet“)
+Auftrag:         Auftrag vom 12.12.2026, nicht im Bauplan. Nichts veröffentlichen (kein Tag,
+                 kein Release, kein Deploy, keine LICENSE), keine Credits.
+Plan:            B1 statischer Export mit beiden Basispfaden belegen, B2 Größe, B3 ALPHA-
+                 Kennzeichnung und Hinweisfenster, B4 Feedback-Konstanten, B5 Mojang-Hinweis,
+                 B6 Titel, Favicon, Vorschaubild, B7 DEPLOY.md, B8 Rundgang-Videos, B9 Prüflauf.
+
+Fertig:          **Statischer Export (B1)**: frisch gebaut mit leerem `VAULT_BASE_PATH` und mit
+                 `VAULT_BASE_PATH=/vault-os-demo`. Neues Skript `scripts/check-export.mjs`
+                 (`npm run check:export`, Optionen `--base-path`, `--build`): kopiert `out/`
+                 unter den Basispfad, liefert es mit dem gepinnten `serve` aus und geht nur über
+                 die Oberfläche: Start, Hinweisfenster, Anmeldung als Besucher, Desktop, jedes
+                 Programm aus dem Startmenü samt Untermenüs (19 Einträge, ARCHIV mit PIN 2580),
+                 beide 3D-Szenen bis `data-scene-ready`, dann mit offenem Archiv durch die drei
+                 Themes in der Taskleiste. Schlägt fehl bei Konsolenfehlern, eigenen Antworten
+                 ab 400, jeder Anfrage an einen fremden Host und wenn die Dev-Hooks (`__vault`)
+                 im Export auftauchen. Ruft außerdem jede Icon- und Vorschaubild-Datei aus dem
+                 Seitenkopf ab und verlangt 200. Beide Basispfade bestanden.
+                 Stellen, die nicht statisch gehen: keine gefunden. Die Seiten unter
+                 `/styleguide/` werden ebenfalls statisch exportiert; sie sind ein Werkzeug
+                 und aus der Oberfläche nicht verlinkt.
+                 **Größe (B2)**: `out/` 3,98 MB in 119 Dateien. Die fünf größten:
+                 `_next/static/chunks/057bdjjxec-wq.js` 0,39 MB, `2i-q-o1ow7wtx.js` 0,36 MB,
+                 `2dmup4gabbxoo.js` 0,33 MB, `2q97673wgcr0t.js` 0,25 MB, `og-image.png` 0,24 MB.
+                 Keine Datei über 10 MB, Summe unter 50 MB, also nichts komprimiert.
+                 **ALPHA (B3)**: `ALPHA_LABEL = 'ALPHA 0.1'` in `src/config/brand.ts`
+                 (`OS_VERSION`, `PLUGIN_VERSION` unverändert). Sichtbar im Boot-Logobildschirm,
+                 im Dialog „Über VAULT-OS“ und klein im Tray links neben der Uhr (mit Tooltip).
+                 Hinweisfenster „Hinweis“ mit dem vorgegebenen Satz erscheint beim ersten
+                 Besuch auf dem Anmeldebildschirm vor jeder Eingabe, über den bestehenden
+                 Info-Dialog. Gemerkt wird es als `alphaNoticeSeen` in `src/state/prefs.ts`,
+                 Speicherfehler abgefangen wie dort. `?start=desktop` unterdrückt es.
+                 `check-os.mjs` und `tour.mjs` schließen es, weil sie den echten Start
+                 durchlaufen; die Anmeldung selbst ist unverändert. Eigener Check
+                 `scripts/check-alpha.mjs` (`npm run check:alpha`).
+                 **Feedback-Konstanten (B4)**: `FEEDBACK_URL`, `DISCORD_URL`, `CONTACT_EMAIL`
+                 als leere Strings in `brand.ts`. Die reine Funktion `previewLinks()` in
+                 `src/os/links.ts` entscheidet, was sichtbar ist (leer oder nur Leerzeichen =
+                 unsichtbar). „Feedback geben“ im Startmenü über „Hilfe“ und in HILFE.hlp,
+                 „Community“ in HILFE.hlp und im Über-Dialog, „Kontakt“ als mailto-Link im
+                 Über-Dialog und im Login. Externe Links öffnen über
+                 `window.open(url, '_blank', 'noopener,noreferrer')`. Vitest:
+                 `src/os/links.test.ts` (vier Fälle).
+                 **Mojang-Hinweis (B5)**: der vorgegebene Satz im Über-Dialog und im
+                 Login-Fenster, die Kontaktzeile nur bei gesetzter `CONTACT_EMAIL`. Prüfung:
+                 `public/` enthält nur die drei eigenen Bilder dieser Etappe; es gibt keine
+                 Audiodateien (alle Töne sind WebAudio-Synthese); die Schriften sind die neun
+                 @fontsource-Pakete aus docs/CREDITS.md (OFL oder Apache), keine davon eine
+                 Minecraft-Schrift. Kein Logo, keine Texturen oder Töne aus dem Spiel.
+                 „Minecraft“ kommt nur in erfundenen Texten, Kommentaren und Item-IDs vor.
+                 **Titel, Favicon, Vorschaubild (B6)**: Titel „VAULT-OS 95 (Alpha)“.
+                 `src/app/icon.svg` geprüft und nach `public/` verschoben, dazu `favicon.ico`
+                 (16, 32, 48 px) und `apple-touch-icon.png` (180 px), alle drei explizit mit
+                 Basispfad verlinkt. Grund: Next verlinkt `app/favicon.ico` unter einem
+                 Basispfad nicht, und sobald `icons` gesetzt ist, fällt der Link auf
+                 `app/icon.svg` weg. Vorschaubild `public/og-image.png`: Desktop im Theme
+                 Realistisch mit TRACKER und DNA, aufgenommen bei 1920 × 1008, verkleinert auf
+                 1200 × 630, 234 KB (`npm run og-image`). `metadataBase` kommt aus
+                 `NEXT_PUBLIC_SITE_URL`; ist sie leer, stehen og- und twitter-Angaben mit
+                 relativen Pfaden im Kopf, weil Next sonst eine erfundene Ersatzadresse
+                 einsetzen würde. Geprüft mit `https://example.org` und
+                 `https://example.org/vault-os-demo/`: das Bild wird zu
+                 `https://example.org/vault-os-demo/og-image.png`. `robots` bleibt `noindex`.
+                 Dazu eine leere `public/.nojekyll` für GitHub Pages.
+                 **DEPLOY.md (B7)**: `docs/DEPLOY.md` mit Bauen (Node 22, `npm ci`,
+                 `npm run build`, beide Umgebungsvariablen), Netlify Drop, Cloudflare Pages,
+                 GitHub Pages in einem eigenen neuen Repository, Prüfliste, Robots, ein
+                 neutraler Satz zur Anbieterkennzeichnung. Die Anbieterseiten wurden
+                 nachgelesen (Quellen in der Datei), die Oberflächen selbst nicht durchgeklickt:
+                 dort steht „Stand der Oberflächen nicht geprüft“.
+                 **Rundgang-Videos (B8)**: `scripts/clips.mjs` (`npm run clips`) startet
+                 `tour.mjs --video ../docs/clips` je Theme. Playwrights eigene Videoaufnahme
+                 braucht ein eigenes ffmpeg, das hier fehlt; deshalb nimmt
+                 `scripts/lib/screencast.mjs` über den CDP-Screencast auf und setzt die Bilder
+                 mit dem System-ffmpeg zu einer MP4 mit 30 Bildern pro Sekunde zusammen.
+                 `docs/clips/` steht in `.gitignore`, die Videos sind nicht committet (Kopie in
+                 den Projektdateien unter `game-server/vault-os/clips/`). Die
+                 README empfiehlt OBS für flüssigere Aufnahmen.
+Prüflauf (B9):   typecheck, lint, format:check, test (7 Dateien, 43 Tests), build,
+                 check:export (beide Basispfade), check:alpha, check:styleguide, check:p0,
+                 check:p1, check:p2, check:archive (`--themes pixel,watercolor,realistic`,
+                 421 s), check:replay, check:themes, check:gfx, check:states, check:plugin und
+                 `npm run tour` in allen drei Themes: bestanden. check:os ist im ersten Lauf im
+                 Pixel-Theme durchgefallen: „window did not follow the drag“, das Fenster
+                 bewegte sich nur um den ersten der acht Mausschritte (23/11 statt 180/90 px).
+                 Realistisch und Aquarell bestanden im selben Lauf. Die Wiederholung mit
+                 `--themes pixel` bestand. Das sieht nach einem Zeitfehler im Test unter Last
+                 aus, die Ursache ist aber nicht nachgewiesen; offen.
+
+### Abnahme Etappe 10 (Opus 5.5)
+| Punkt | Ergebnis | Womit geprüft |
+|---|---|---|
+| B1 Export ohne Basispfad | erfüllt | frischer Build, `npm run check:export` |
+| B1 Export unter `/vault-os-demo/` | erfüllt | Build mit `VAULT_BASE_PATH=/vault-os-demo`, `check:export --base-path /vault-os-demo` |
+| B1 jede App, beide 3D-Szenen, drei Themes | erfüllt | `check:export` (19 Startmenü-Einträge, `data-scene-ready`, Theme-Knöpfe) |
+| B1 keine Konsolenfehler, keine 404, kein fremder Host | erfüllt | `check:export` lauscht auf Konsole, Antworten und Anfragen |
+| B1 Stellen, die nicht statisch gehen | keine gefunden | Export beider Basispfade, Dev-Hooks im Export abwesend (`check:export`) |
+| B2 Größe | erfüllt, 3,98 MB | Messung von `out/`, keine Komprimierung nötig |
+| B3 ALPHA im Boot, Über-Dialog, Tray | erfüllt | `check:alpha` (alle drei Themes), Screenshots angesehen |
+| B3 Tray bei 1280 px ohne Umbruch | erfüllt | `check:alpha` (eine Zeile, gleiche Reihe, nichts überläuft) |
+| B3 Hinweisfenster genau einmal, vor der Anmeldung | erfüllt | `check:alpha` (Titel, Fokus, nach Reload weg), Screenshots angesehen |
+| B3 `?start=desktop` unterdrückt das Fenster | erfüllt | alle übrigen Checks und `tour` laufen darüber |
+| B4 leer = unsichtbar, gesetzt = sichtbar | erfüllt | Vitest `links.test.ts`; `check:alpha` prüft, dass bei leeren Konstanten nichts erscheint |
+| B4 gesetzte Links in der Oberfläche | nicht geprüft | mit echten Adressen nicht ausprobiert, weil keine vorliegen |
+| B5 Mojang-Satz in Über-Dialog und Login | erfüllt | `check:alpha` (Wortlaut) |
+| B5 keine Spiel-Assets | erfüllt | Durchsicht von `public/`, Schriftenliste, Suche nach Audiodateien |
+| B6 Titel, Favicon, Apple-Icon | erfüllt | gebautes HTML beider Basispfade; `check:export` ruft alle Icon- und Vorschaubild-Links aus dem Kopf ab (4 Dateien, je 200) |
+| B6 Vorschaubild 1200 × 630 unter 300 KB | erfüllt | 234 KB, Bild angesehen |
+| B6 metadataBase aus `NEXT_PUBLIC_SITE_URL` | erfüllt | Build mit Beispieladressen, `og:image` im HTML gelesen |
+| B6 Link-Vorschau in einem echten Dienst | nicht geprüft | nichts veröffentlicht, also keine Adresse |
+| B7 DEPLOY.md | erfüllt | Text gelesen, Befehle lokal ausgeführt |
+| B7 Oberflächen der Anbieter | nicht geprüft | nur Dokumentation gelesen, steht so in DEPLOY.md |
+| B8 Rundgang-Videos | erfüllt | `npm run clips`: drei MP4 mit 1440 × 900 und 30 Bildern/s (Realistisch 74 s, Aquarell 76 s, Pixel 48 s), Standbilder angesehen; die Aufnahme liefert unter Last etwa 12 echte Bilder pro Sekunde, deshalb der OBS-Hinweis |
+| B9 alle Checks | erfüllt bis auf einen Fund | siehe Prüflauf; check:os im Pixel-Theme einmal durchgefallen, Wiederholung bestanden |
+
+Offen:           check:os im Pixel-Theme einmal durchgefallen (Ziehen), Ursache nicht
+                 nachgewiesen. `FEEDBACK_URL`, `DISCORD_URL`, `CONTACT_EMAIL` sind leer und
+                 müssen gesetzt werden, bevor die Einträge erscheinen. Für Link-Vorschauen muss
+                 beim Bauen `NEXT_PUBLIC_SITE_URL` gesetzt sein. Veröffentlichung, Lizenz und
+                 Impressum entscheidet Basti.
 Credits:         verbraucht 0, Rest 29,06 von 50

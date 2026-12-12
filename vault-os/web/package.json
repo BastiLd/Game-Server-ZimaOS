@@ -33,6 +33,10 @@
     "check:plugin": "node scripts/check-plugin.mjs",
     "check:p2": "node scripts/check-p2.mjs",
     "tour": "node scripts/tour.mjs",
+    "check:export": "node scripts/check-export.mjs",
+    "check:alpha": "node scripts/check-alpha.mjs",
+    "og-image": "node scripts/og-image.mjs",
+    "clips": "node scripts/clips.mjs",
     "sync:licenses": "node scripts/sync-licenses.mjs"
   },
   "dependencies": {
