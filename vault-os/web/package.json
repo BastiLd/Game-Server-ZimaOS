@@ -37,7 +37,8 @@
     "check:alpha": "node scripts/check-alpha.mjs",
     "og-image": "node scripts/og-image.mjs",
     "clips": "node scripts/clips.mjs",
-    "sync:licenses": "node scripts/sync-licenses.mjs"
+    "sync:licenses": "node scripts/sync-licenses.mjs",
+    "check:texturen": "node scripts/check-texturen.mjs"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

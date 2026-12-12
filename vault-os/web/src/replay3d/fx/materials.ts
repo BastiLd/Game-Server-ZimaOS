@@ -30,6 +30,8 @@ import type { SkinSpec } from '@/data/types';
 import { addShaderPatch, pixelSnap } from '@/theme/gfx/materials';
 import { toonRamp } from '@/theme/gfx/textures';
 import { drawSkin } from '../players/skin';
+import { textures } from '@/textures';
+import { packTiles } from '@/textures/tiles';
 import { drawAtlas } from '../world/atlas';
 import { LAVA_FRAME_STEP } from '../world/mesh';
 
@@ -132,7 +134,7 @@ export class ReplayMaterials {
     const key = `atlas:${theme}`;
     let texture = this.textures.get(key);
     if (!texture) {
-      const canvas = drawAtlas(theme, this.seed);
+      const canvas = drawAtlas(theme, this.seed, packTiles(textures()));
       texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
       texture.magFilter = NearestFilter;
@@ -143,6 +145,28 @@ export class ReplayMaterials {
       this.textures.set(key, texture);
     }
     return texture;
+  }
+
+  /**
+   * (Opus 5.5) Round after stage 10, part B: repaints every atlas after a resource pack change.
+   * A new size (another pack resolution) needs a new GPU texture, so the old one is freed.
+   */
+  refreshAtlases(): void {
+    const tiles = packTiles(textures());
+    for (const theme of ['realistic', 'watercolor', 'pixel'] as const) {
+      const texture = this.textures.get(`atlas:${theme}`);
+      if (!texture) continue;
+      const old = texture.image as HTMLCanvasElement;
+      const canvas = drawAtlas(theme, this.seed, tiles);
+      if (canvas.width !== old.width) texture.dispose();
+      texture.image = canvas;
+      texture.needsUpdate = true;
+    }
+  }
+
+  /** (Opus 5.5) The atlas canvas of a theme as uploaded (dev hook of check:texturen). */
+  atlasCanvas(theme: ThemeName): HTMLCanvasElement | null {
+    return (this.textures.get(`atlas:${theme}`)?.image as HTMLCanvasElement | undefined) ?? null;
   }
 
   skin(theme: ThemeName, name: string, spec: SkinSpec): Texture {

@@ -1,7 +1,7 @@
 # VAULT-OS 95
 
 Klickbarer Prototyp eines Retro-Ermittlungs-Betriebssystems für einen
-Minecraft-Server. Gebaut ist nur das Visuelle: 23 Fenster, zwei 3D-Szenen,
+Minecraft-Server. Gebaut ist nur das Visuelle: 24 Fenster, zwei 3D-Szenen,
 drei Themes und Sounds, ausschließlich mit erfundenen Mock-Daten. Nichts davon
 spricht mit einem echten Server. Der Bauplan steht in [`PLAN.md`](./PLAN.md),
 der Stand jeder Etappe in [`docs/BUILD-LOG.md`](./docs/BUILD-LOG.md).
@@ -39,6 +39,7 @@ entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
 | `npm run check:plugin` | statische Prüfung des Plugin-Skeletts (Etappe 8) |
 | `npm run check:export` | prüft den gebauten Ordner `out/` ohne Entwicklungsserver, `-- --base-path /vault-os-demo --build` für einen Unterordner (Etappe 10) |
 | `npm run check:alpha` | Alpha-Kennzeichnung, Hinweis vor der Anmeldung, Mojang-Hinweis (Etappe 10) |
+| `npm run check:texturen` | Ressourcenpakete in TEXTUREN.exe: zwei im Test erzeugte Pakete, Duplikat-Regel, DNA-Suche, Replay, Inventar, alle Themes |
 | `npm run og-image` | nimmt das Vorschaubild `public/og-image.png` neu auf |
 | `npm run clips` | nimmt den Rundgang je Theme als Video nach `docs/clips/` auf (nicht im Repository, braucht ffmpeg) |
 
@@ -59,6 +60,14 @@ den Eintrag aus. Ist `FEEDBACK_URL` gesetzt, erscheint „Feedback geben“ im
 Startmenü und in HILFE.hlp. `DISCORD_URL` zeigt „Community“ in HILFE.hlp und im
 Über-Dialog. `CONTACT_EMAIL` zeigt einen Mail-Link im Über-Dialog und unter der
 Anmeldung.
+
+**Ressourcenpakete.** TEXTUREN.exe (Startmenü, Gruppe System) lädt ein oder
+mehrere Ressourcenpakete der Java Edition ab 1.13 als ZIP, per Dateidialog oder
+per Ziehen auf das Fenster. Aus dem zweiten und jedem weiteren Paket kommen nur
+Texturen, die vorher noch fehlten. DNA-Suche, Replay und Inventar zeigen danach
+die Bilder aus den Paketen. Die Dateien bleiben im Browser (IndexedDB), es wird
+nichts hochgeladen, und mit der App wird kein Paket ausgeliefert. Was geht und
+was nicht, steht in [`docs/TEXTUREN.md`](./docs/TEXTUREN.md).
 
 Im CraftControl-Panel öffnet der Knopf „VAULT-OS Vorschau“ den Prototyp unter
 `/vault/`. Das Panel-Image baut ihn dafür mit `VAULT_BASE_PATH=/vault`.

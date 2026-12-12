@@ -140,6 +140,11 @@
 }
 .picture {
   image-rendering: pixelated;
+  width: 96px;
+  height: 96px;
+}
+.picture > svg {
+  display: block;
 }
 .glint {
   fill: var(--glint);

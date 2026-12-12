@@ -33,7 +33,7 @@ import { EffectsRig } from './fx/effects';
 import { ReplayMaterials, SHIELD } from './fx/materials';
 import { OverlayRig } from './fx/overlays';
 import { createArmGeometry, createFigureGeometry, FigureRig, UNIT } from './players/figure';
-import { createItemGeometry, paintItem } from './players/item';
+import { createItemGeometry, paintItem, type PackItem } from './players/item';
 import { cavityEdges } from './world/cavity';
 import { BOUNDS, CHUNK, HUT, LAMP } from './world/layout';
 import { type MeshData, Mesher } from './world/mesh';
@@ -165,7 +165,7 @@ export class ReplayScene {
   private readonly armGeometry = createArmGeometry();
   private readonly arm: Mesh;
   private readonly armItem: Mesh;
-  private readonly itemGeometry = createItemGeometry();
+  private itemGeometry = createItemGeometry();
   private readonly item: Mesh;
   private readonly blobGeometry = new CircleGeometry(0.4, 12);
   private readonly blobMaterial = new MeshBasicMaterial({
@@ -290,6 +290,21 @@ export class ReplayScene {
       distance: 9,
       when: (state) => state.lamp,
     });
+  }
+
+  /**
+   * (Opus 5.5) Round after stage 10, part B: a resource pack changed. The atlases are
+   * repainted and the dropped item takes the pack's iron shovel (or the own drawing again).
+   */
+  applyTextures(item: PackItem | null): void {
+    this.materials.refreshAtlases();
+    const old = this.itemGeometry;
+    if (!item && !old.userData.pack) return;
+    this.itemGeometry = createItemGeometry(item);
+    paintItem(this.itemGeometry, this.theme);
+    this.item.geometry = this.itemGeometry;
+    this.armItem.geometry = this.itemGeometry;
+    old.dispose();
   }
 
   /** Materials, lights, fog and limits of a theme and level (PLAN 12.7: in one frame). */

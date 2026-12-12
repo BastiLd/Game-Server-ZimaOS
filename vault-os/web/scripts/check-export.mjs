@@ -13,12 +13,13 @@
 // --build first runs `next build` with VAULT_BASE_PATH set to the base path; otherwise the
 // existing out/ is used and must have been built for the same base path.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argOf, closeAlphaNotice, launchBrowser } from './lib/browser.mjs';
 import { counts } from './lib/console.mjs';
+import { RED, makePack, solid } from './lib/minipack.mjs';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(WEB, 'out');
@@ -67,6 +68,12 @@ for (let i = 0; i < 50; i += 1) {
 
 const problems = [];
 const fail = (message) => problems.push(message);
+
+// (Opus 5.5) Round after stage 10, part B: the export ships no resource pack (no ZIP, no
+// pack.mcmeta, no Minecraft assets folder).
+const shipped = readdirSync(OUT, { recursive: true }).map(String);
+for (const file of shipped)
+  if (/\.zip$|pack\.mcmeta$|(^|\/)assets\/minecraft\//i.test(file)) fail(`the export ships ${file}`);
 const expect = (condition, message) => {
   if (!condition) fail(message);
 };
@@ -201,6 +208,20 @@ try {
       await page.waitForSelector(`[data-window="${id}"] [data-scene-ready]`, { timeout: 180000 });
       await page.waitForTimeout(1500);
       console.log(`[check:export] ${title}: 3D scene ready`);
+    } else if (id === 'textures') {
+      // (Opus 5.5) Part B: a pack made here is read in the worker of the export, then removed.
+      const zip = join(mkdtempSync(join(tmpdir(), 'vault-export-pack-')), 'Probe.zip');
+      writeFileSync(zip, makePack({ name: 'Probe', textures: { 'minecraft:block/stone': solid(RED) } }));
+      await page.setInputFiles('[data-window="textures"] [data-textures="input"]', [zip]);
+      await page.waitForSelector('[data-window="textures"] [data-pack="Probe"]');
+      const reader = await page.getAttribute(
+        '[data-window="textures"] [data-textures-root]',
+        'data-textures-reader',
+      );
+      expect(reader === 'worker', `TEXTUREN.exe read the pack on ${reader}, not in the worker`);
+      await page.click('[data-pack-remove="Probe"]');
+      await page.waitForSelector('[data-window="textures"] [data-pack="Probe"]', { state: 'detached' });
+      console.log(`[check:export] TEXTUREN.exe: pack read in the ${reader} and removed`);
     } else {
       await page.waitForTimeout(400);
     }

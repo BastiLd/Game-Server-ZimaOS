@@ -376,6 +376,29 @@ export const ICONS = {
 ................`,
     ['#FFFF55', '#AAAAAA'],
   ),
+  // (Opus 5.5) Round after stage 10, part B: TEXTUREN.exe, four block tiles.
+  textures: art(
+    `
+................
+###############.
+#tttttt#gggkgg#.
+#tttttt#gkgggg#.
+#aaaaaa#ggggkg#.
+#aaataa#gkgggg#.
+#aaaaaa#ggggkg#.
+#aaaaaa#gggkgg#.
+###############.
+#bbbbbb#nnnnnn#.
+#kkkkkk#nwnnnn#.
+#bbbbbb#nnnnnn#.
+#bbbbbb#nnnnwn#.
+#kkkkkk#nnnnnn#.
+###############.
+................`,
+    ['#AA5500', '#FFFF55'],
+    ['#AA5500', '#FFFF55'],
+    ['#A0703C', '#E2C48A'],
+  ),
   taskmgr: art(
     `
 ................

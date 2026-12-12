@@ -3,11 +3,16 @@
 // drawn in code from seeded noise; no game textures and no copies of known textures.
 // Each theme paints its own version: realistic as drawn, watercolor washed and grained,
 // pixel quantised to the EGA palette with a 4 × 4 Bayer dither.
+// (Opus 5.5) Round after stage 10, part B: tiles that an active resource pack supplies are
+// copied unchanged (no theme painting; the theme's post-processing still runs over the
+// whole picture). The tile size grows to the largest pack resolution in use (at most
+// 128 px); the layout keeps its proportions (border = tile / 8), so the UVs of the meshes
+// stay the same. Smaller tiles are enlarged with nearest neighbour, never smoothed.
 import type { ThemeName } from '@/config/brand';
 import { EGA_PALETTE } from '@/theme/gfx/profiles';
+import { tileSize, type PackTiles } from '@/textures/tiles';
 import { hash3, valueNoise } from './generate';
 import { TILE, TILE_COUNT } from './blocks';
-import { ATLAS_SIZE, TILE_CELL } from './mesh';
 
 type Rgba = [number, number, number, number];
 type Painter = (x: number, y: number, seed: number) => Rgba;
@@ -256,32 +261,65 @@ function tilePixels(tile: number, theme: ThemeName, seed: number): Uint8ClampedA
   return out;
 }
 
-/** Paints the atlas of a theme (about 50 ms). Callers cache it per theme. */
-export function drawAtlas(theme: ThemeName, seed: number): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = ATLAS_SIZE;
-  canvas.height = ATLAS_SIZE;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return canvas;
-  const image = ctx.createImageData(ATLAS_SIZE, ATLAS_SIZE);
-  for (let tile = 0; tile < TILE_COUNT; tile += 1) {
-    const px = tilePixels(tile, theme, seed);
-    const ox = (tile % 16) * TILE_CELL;
-    const oy = Math.floor(tile / 16) * TILE_CELL;
-    for (let y = 0; y < TILE_CELL; y += 1) {
-      for (let x = 0; x < TILE_CELL; x += 1) {
-        // The border repeats the edge pixels against bleeding.
-        const sx = Math.max(0, Math.min(15, x - 2));
-        const sy = Math.max(0, Math.min(15, y - 2));
-        const si = (sy * 16 + sx) * 4;
-        const di = ((oy + y) * ATLAS_SIZE + ox + x) * 4;
-        image.data[di] = px[si] as number;
-        image.data[di + 1] = px[si + 1] as number;
-        image.data[di + 2] = px[si + 2] as number;
-        image.data[di + 3] = px[si + 3] as number;
+/** (Opus 5.5) The theme's own 16 px placeholder of a tile, for the TEXTUREN preview. */
+export function placeholderTile(
+  tile: number,
+  theme: ThemeName,
+  seed = 88492,
+): { width: number; height: number; data: Uint8Array; packId: string } {
+  return { width: 16, height: 16, data: new Uint8Array(tilePixels(tile, theme, seed).buffer), packId: '' };
+}
+
+/**
+ * Atlas pixels of a theme: placeholders painted per theme, pack tiles copied as they are.
+ * Pure, so the tests can check the scaling without a canvas.
+ */
+export function paintAtlas(
+  theme: ThemeName,
+  seed: number,
+  packs: PackTiles = {},
+): { size: number; tile: number; data: Uint8ClampedArray } {
+  const tile = tileSize(packs);
+  const border = tile / 8;
+  const cell = tile + 2 * border;
+  const size = cell * 16;
+  const data = new Uint8ClampedArray(size * size * 4);
+  for (let t = 0; t < TILE_COUNT; t += 1) {
+    const pack = packs[t];
+    const width = pack ? pack.width : 16;
+    const height = pack ? pack.height : 16;
+    const px = pack ? pack.data : tilePixels(t, theme, seed);
+    const ox = (t % 16) * cell;
+    const oy = Math.floor(t / 16) * cell;
+    for (let y = 0; y < cell; y += 1) {
+      // The border repeats the edge pixels against bleeding; nearest sampling scales the tile.
+      const ty = Math.max(0, Math.min(tile - 1, y - border));
+      const sy = Math.min(height - 1, Math.floor((ty * height) / tile));
+      for (let x = 0; x < cell; x += 1) {
+        const tx = Math.max(0, Math.min(tile - 1, x - border));
+        const sx = Math.min(width - 1, Math.floor((tx * width) / tile));
+        const si = (sy * width + sx) * 4;
+        const di = ((oy + y) * size + ox + x) * 4;
+        data[di] = px[si] as number;
+        data[di + 1] = px[si + 1] as number;
+        data[di + 2] = px[si + 2] as number;
+        data[di + 3] = px[si + 3] as number;
       }
     }
   }
+  return { size, tile, data };
+}
+
+/** Paints the atlas of a theme (about 50 ms at 16 px). Callers cache it per theme. */
+export function drawAtlas(theme: ThemeName, seed: number, packs: PackTiles = {}): HTMLCanvasElement {
+  const painted = paintAtlas(theme, seed, packs);
+  const canvas = document.createElement('canvas');
+  canvas.width = painted.size;
+  canvas.height = painted.size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+  const image = ctx.createImageData(painted.size, painted.size);
+  image.data.set(painted.data);
   ctx.putImageData(image, 0, 0);
   return canvas;
 }

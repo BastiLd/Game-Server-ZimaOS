@@ -34,7 +34,32 @@ const COLORS: Record<string, string> = {
 /** Size of one pixel of the drawing in blocks: the entity is half a block wide. */
 export const ITEM_PIXEL = 1 / 32;
 
-const filled = (x: number, y: number): boolean => (DRAWING[y]?.[x] ?? '.') !== '.';
+/**
+ * (Opus 5.5) Round after stage 10, part B: the item can come from a resource pack. Its picture
+ * is sampled to 16 × 16 (nearest), so a 128 px texture keeps the triangle count of the own
+ * drawing; the colours are taken as they are in every theme.
+ */
+export interface PackItem {
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
+type Shape = { filled: (x: number, y: number) => boolean; pack: PackItem | null };
+
+const drawn = (x: number, y: number): boolean => (DRAWING[y]?.[x] ?? '.') !== '.';
+function packPixel(pack: PackItem, x: number, y: number): [number, number, number, number] {
+  const sx = Math.min(pack.width - 1, Math.floor(((x + 0.5) * pack.width) / 16));
+  const sy = Math.min(pack.height - 1, Math.floor(((y + 0.5) * pack.height) / 16));
+  const i = (sy * pack.width + sx) * 4;
+  return [pack.data[i] ?? 0, pack.data[i + 1] ?? 0, pack.data[i + 2] ?? 0, pack.data[i + 3] ?? 0];
+}
+function shapeOf(pack: PackItem | null): Shape {
+  if (!pack) return { filled: drawn, pack: null };
+  return {
+    pack,
+    filled: (x, y) => x >= 0 && y >= 0 && x < 16 && y < 16 && packPixel(pack, x, y)[3] >= 128,
+  };
+}
 
 const PAPER = [246, 240, 228];
 function colorOf(char: string, theme: ThemeName, x: number, y: number): [number, number, number] {
@@ -54,7 +79,9 @@ function colorOf(char: string, theme: ThemeName, x: number, y: number): [number,
 }
 
 /** Geometry of the shovel, centred on its middle, lying in the x/y plane. */
-export function createItemGeometry(): BufferGeometry {
+export function createItemGeometry(pack: PackItem | null = null): BufferGeometry {
+  const shape = shapeOf(pack);
+  const filled = shape.filled;
   const position: number[] = [];
   const normal: number[] = [];
   const index: number[] = [];
@@ -146,17 +173,25 @@ export function createItemGeometry(): BufferGeometry {
   geometry.setIndex(index);
   geometry.computeBoundingSphere();
   geometry.userData.pixels = pixels;
+  geometry.userData.pack = shape.pack;
   return geometry;
 }
 
 /** Paints the vertex colours of the shovel for a theme. */
 export function paintItem(geometry: BufferGeometry, theme: ThemeName): void {
   const pixels = geometry.userData.pixels as number[];
+  const pack = (geometry.userData.pack as PackItem | null) ?? null;
   const color = geometry.getAttribute('color');
+  const lin = (v: number): number => (v / 255) ** 2.2;
   for (let i = 0; i < color.count; i += 1) {
     const pixel = pixels[i] ?? 0;
     const px = pixel % 16;
     const py = Math.floor(pixel / 16);
+    if (pack) {
+      const c = packPixel(pack, px, py);
+      color.setXYZ(i, lin(c[0]), lin(c[1]), lin(c[2]));
+      continue;
+    }
     const [r, g, b] = colorOf(DRAWING[py]?.[px] ?? 'b', theme, px, py);
     color.setXYZ(i, r, g, b);
   }

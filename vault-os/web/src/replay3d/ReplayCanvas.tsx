@@ -20,6 +20,9 @@ import type { ReplayEngine } from './engine';
 import h from './hud/hud.module.css';
 import { type MeterMode, QualityMeter } from '@/theme/gfx/autoQuality';
 import { ReplayScene, type SceneLabel, type SceneLevel } from './scene';
+import { textures } from '@/textures';
+import { itemPicture } from '@/textures/draw';
+import { TILE_SOURCES } from '@/textures/map';
 
 export interface ReplayCanvasProps {
   engine: ReplayEngine;
@@ -326,6 +329,29 @@ function Stage({
   const [rigs] = useState(() => new ReplayScene(engine, engine.data.seed));
   useEffect(() => () => rigs.dispose(), [rigs]);
   const [driver] = useState(() => new FrameDriver(engine, rigs));
+  // (Opus 5.5) Round after stage 10, part B: resource packs. Every change of the packs (order,
+  // on/off, a decoded texture) repaints the atlases at once, without a reload.
+  useEffect(() => {
+    const store = textures();
+    let seen = -1;
+    const apply = () => {
+      if (store.getVersion() === seen) return;
+      seen = store.getVersion();
+      rigs.applyTextures(itemPicture(store, 'iron_shovel'));
+      invalidate();
+    };
+    for (const tile of Object.values(TILE_SOURCES)) tile?.keys.forEach((key) => store.resolve(key));
+    apply();
+    const unsubscribe = store.subscribe(apply);
+    if (process.env.NODE_ENV === 'development')
+      (window as unknown as { __replayAtlas?: unknown }).__replayAtlas = (t: ThemeName) =>
+        rigs.materials.atlasCanvas(t);
+    return () => {
+      unsubscribe();
+      if (process.env.NODE_ENV === 'development')
+        delete (window as unknown as { __replayAtlas?: unknown }).__replayAtlas;
+    };
+  }, [rigs, invalidate]);
   useEffect(() => {
     const host = labels.current;
     if (!host) return;

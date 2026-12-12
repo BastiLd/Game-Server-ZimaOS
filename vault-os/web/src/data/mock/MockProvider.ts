@@ -48,6 +48,7 @@ import {
   BATCH_TREE,
   CASES,
   EVENT_WITNESSES,
+  FILLER_MATERIALS,
   ITEM_EVENTS,
   ITEM_HITS,
   MAIN_ITEM,
@@ -226,7 +227,9 @@ export class MockProvider implements DataProvider {
     return {
       dnaId: hit.id,
       caseId: hit.caseId,
-      material: batch ? 'DIAMOND' : 'ITEM',
+      material: batch
+        ? 'DIAMOND'
+        : ((FILLER_MATERIALS as Readonly<Record<string, string>>)[hit.label] ?? 'ITEM'),
       displayName: hit.label,
       enchantments:
         batch || rng.chance(0.4)

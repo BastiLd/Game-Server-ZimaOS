@@ -9,7 +9,16 @@ import type { AppId, AppWindowProps } from '../registry';
 import s from './system.module.css';
 
 const t = de.help;
-export const HELP_TOPICS = ['start', 'files', 'dna', 'replay', 'themes', 'keys', 'trouble'] as const;
+export const HELP_TOPICS = [
+  'start',
+  'files',
+  'dna',
+  'replay',
+  'textures',
+  'themes',
+  'keys',
+  'trouble',
+] as const;
 export type HelpTopic = (typeof HELP_TOPICS)[number];
 
 /** F1 opens the topic of the active window (PLAN 9.23); windows without their own topic start at the beginning. */
@@ -20,6 +29,7 @@ const TOPIC_OF: Partial<Record<AppId, HelpTopic>> = {
   replay: 'replay',
   settings: 'themes',
   taskmgr: 'keys',
+  textures: 'textures',
 };
 
 const topicOf = (param: string | undefined): HelpTopic => {

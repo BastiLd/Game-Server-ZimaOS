@@ -641,6 +641,20 @@ const FILLER_ITEMS = [
   'Angel',
   'Goldhelm',
 ] as const;
+/**
+ * (Opus 5.5) Round after stage 10, part B: the Minecraft material of each filler item, so that
+ * a resource pack (item/<material>) can draw it in the DNA search.
+ */
+export const FILLER_MATERIALS: Readonly<Record<(typeof FILLER_ITEMS)[number], string>> = {
+  Diamantspitzhacke: 'DIAMOND_PICKAXE',
+  Netheritschwert: 'NETHERITE_SWORD',
+  Elytren: 'ELYTRA',
+  Bogen: 'BOW',
+  Dreizack: 'TRIDENT',
+  Eisenaxt: 'IRON_AXE',
+  Angel: 'FISHING_ROD',
+  Goldhelm: 'GOLDEN_HELMET',
+};
 const FILLER_OWNERS = [
   'NordwindMC',
   'Lavendel',

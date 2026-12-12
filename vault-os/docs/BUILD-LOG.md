@@ -1363,3 +1363,92 @@ Offen:           Der Reiter des Trenners LOG & CHAT verdeckt in Ruhe einen Teil 
                  von 2026-LOG-0388 (schon vorher so, Anordnung im Schrank, nicht Teil dieses
                  Auftrags). Gemessen ist mit Software-Rendering; mit echter Grafikkarte nicht
                  geprüft.
+
+## Runde nach Etappe 10, Teil B: Ressourcenpakete (TEXTUREN.exe) (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-12
+Gebaut von:      Opus 5.5 (Commit „Ressourcenpakete: TEXTUREN.exe und TextureStore“)
+Auftrag:         Auftrag vom 12.12.2026, Teil B, Festlegungen 1 bis 10 wie vorgegeben.
+
+Fertig:          **TEXTUREN.exe** (`src/apps/textures/`, Gruppe System, Startmenü, HILFE-Thema
+                 „Ressourcenpakete“, Texte in `src/i18n/p11/textures.ts`, eigenes Symbol in
+                 allen drei Themes). Reiter Pakete (Reihenfolge mit Pfeil-Knöpfen, Häkchen,
+                 Entfernen, Bericht je Paket), Doppelte (beide Versionen nebeneinander,
+                 „stattdessen diese nehmen“), „Das nutzt VAULT-OS“ (jede benutzte Item- und
+                 Block-ID, Platzhalter grau markiert). Eingabe per Dateidialog (mehrere ZIP) und
+                 per Ziehen auf das Fenster, alles per Tastatur erreichbar. Hinweis im Fenster
+                 wörtlich: „Nutze nur Pakete, die du verwenden darfst. Die Dateien bleiben in
+                 deinem Browser.“
+                 **Lesen** (`src/textures/zip.ts`, `png.ts`, `pack.ts`): eigener ZIP-Leser mit
+                 `DecompressionStream('deflate-raw')` und eigener PNG-Decoder, keine neue
+                 Abhängigkeit (fflate also nicht nötig, sync:licenses unverändert). Gelesen
+                 werden nur `assets/*/textures/block/**.png`, `assets/*/textures/item/**.png`,
+                 deren `.png.mcmeta` und `pack.mcmeta`; alles andere wird nie entpackt. Ein
+                 Paket eine Ebene tiefer (`MeinPaket/assets/...`) wird gefunden, Pakete mit
+                 `textures/blocks` oder `items` (vor 1.13) bekommen „nicht unterstützt“.
+                 Grenzen: 250 MB entpackt je Paket (auch gegen gelogene Größen im Verzeichnis),
+                 20 000 Dateien, 4096 × 4096 px je PNG. Defekt, verschlüsselt, zu groß, kein
+                 Paket: verständliche Meldung, kein Absturz. Das Lesen läuft in einem Web
+                 Worker (`pack.worker.ts`) mit Fortschritt; ohne Worker auf dem Hauptthread.
+                 Nachweis, dass wirklich der Worker liest: `data-textures-reader="worker"`, von
+                 check:texturen (Dev-Server) und check:export (gebauter Export unter `/vault`)
+                 verlangt.
+                 **TextureStore** (`src/textures/store.ts`, `index.ts`): `resolve(key)`,
+                 `subscribe`, `useTexture(key)`, Reihenfolge, An/Aus, Override, Bericht (gesamt,
+                 neu, doppelt, davon pixelgleich, davon andere Größe). Pixelgleich = gleicher
+                 64-Bit-Hash über Breite, Höhe und RGBA (eigener Hash, weil VAULT-OS oft über
+                 HTTP läuft und dort kein `crypto.subtle` hat). Ablage in IndexedDB
+                 (`vault-os-textures`), bleibt nach dem Neuladen, „Alle entfernen“ löscht alles.
+                 **Duplikat-Regel**: Paket 1 hat Vorrang; ein Schlüssel, den ein früheres
+                 aktives Paket liefert, wird später übersprungen. Jede Änderung rechnet sofort
+                 neu, offene Fenster folgen ohne Neuladen.
+                 **Besondere Texturen**: animierte Streifen nehmen das erste Bild, Lava bekommt
+                 bis zu 4 gleichmäßig verteilte Bilder für die 4 Lava-Kacheln. Gras-Oberseite,
+                 Gras-Seiten-Overlay, Laub und Wasser werden fest eingefärbt (#91BD59, #77AB2F,
+                 #3F76E4, Richtwerte, nicht geprüft; so in TEXTUREN.md). Gemischte Auflösungen:
+                 Die Atlas-Kachel ist die größte genutzte Auflösung (höchstens 128 px),
+                 kleinere werden ganzzahlig mit Nearest vergrößert, die Textur nutzt
+                 NearestFilter. Der Atlas behält seine Proportionen (Rand = Kachel / 8), damit
+                 die UVs der Meshes gleich bleiben (bei 128 px: Atlas 2560 px).
+                 **Theme-Entscheidung**: Paket-Texturen bleiben in allen Themes unverändert;
+                 die Nachbearbeitung der Themes (Aquarell, Pixel) wirkt wie bisher über das
+                 ganze Bild. Nur die eigenen Platzhalter-Kacheln werden je Theme gemalt.
+                 **Tabelle ID zu Schlüssel** (`src/textures/map.ts`), gegen `blocks.ts` und
+                 `atlas.ts` geprüft und in TEXTUREN.md ausgeschrieben. Truhe und Schild
+                 (entity/) und das eigene Dach bleiben beim Platzhalter. Block-Items werden als
+                 Würfel aus Oberseite und zwei Seiten gezeichnet.
+Angeschlossen:   Gesucht mit `grep` nach `itemIcon(`, `<ItemIcon`, `artFor(`, `TILE.` und dem
+                 Atlas-Aufbau. Angeschlossen: DNA-Suche (Item-Karte und Lebenslinie über
+                 `apps/dna/itemArt.ts` und `Lifeline.tsx`), `apps/shared/ItemIcon.tsx` (damit
+                 Inventar-App, Spielerkarte mit Inventar, Hotbar im Replay-HUD
+                 `replay3d/hud/Hud.tsx` und die Vorschau in TEXTUREN.exe), Replay-Atlas
+                 (`replay3d/world/atlas.ts`, `fx/materials.ts` baut die Atlanten neu und setzt
+                 `needsUpdate`), das fallende Item und das Item in der Hand
+                 (`replay3d/players/item.ts`, `scene.ts`). Truhen-Inhalte zeichnet das Replay
+                 nicht. Archiv-Seiten, Rollback, Spielerkarte (außer dem Inventar), Forum und
+                 Karte zeichnen keine Item- oder Blockbilder (nur Text und Marker); dort war
+                 nichts anzuschließen. Für die Mock-Akten mit Füll-Gegenständen
+                 (Diamantspitzhacke, Netheritschwert, ...) gibt es jetzt echte Item-IDs
+                 (`FILLER_MATERIALS` in `data/mock/case.ts`), damit auch deren Karten ein
+                 Paket-Bild bekommen können.
+Prüfung:         Vitest `src/textures/textures.test.ts` (14 Tests, Pakete im Code erzeugt mit
+                 `node:zlib`, keine Mojang-Dateien): ZIP gespeichert und deflate, PNG-Varianten,
+                 Schlüssel und Namespaces, Unterordner, Duplikat-Regel und Gewinnerwechsel,
+                 Zähler, An/Aus, Override, animierter Streifen, gemischte Auflösungen und
+                 Färbung, kaputtes und verschlüsseltes ZIP, Größengrenzen, Paket vor 1.13.
+                 Neu `npm run check:texturen` (Playwright, Hilfen in
+                 `scripts/lib/minipack.mjs`): lädt per `setInputFiles` „Rot“ (Stein und
+                 Diamant-Spitzhacke rot) und „Blau“ (dieselben Schlüssel blau, dazu Erde grün)
+                 und beweist per Pixel: (a) DNA-Suche zeigt die Spitzhacke rot, (b) im Replay ist
+                 Stein rot und Erde grün, (c) das Inventar-Symbol stimmt, (d) Tausch ergibt
+                 Blau, (e) Entfernen bringt die Platzhalter zurück, (f) nach dem Neuladen sind
+                 die Pakete noch da, (g) in allen drei Themes. Dazu ein 128-px-Paket für die
+                 Budgets. Ergebnis auf dem Endstand: alle drei Themes bestanden; mit dem
+                 128-px-Paket Atlas 2560 px, Replay bei Hoch höchstens 47.860 Dreiecke und 87
+                 Draw Calls (Realistisch; Aquarell 47.844 / 71, Pixel 29.628 / 39), Archiv
+                 höchstens 40 Draw Calls (Grenzen 150.000 / 250 und 120).
+                 check:export prüft zusätzlich, dass der Export kein ZIP, kein `pack.mcmeta` und
+                 keinen Ordner `assets/minecraft/` enthält.
+Offen:           Modelle, Blockstates, Entity-Texturen, OptiFine/CTM und Pakete vor 1.13 werden
+                 bewusst nicht unterstützt (TEXTUREN.md). Die Einfärbung ist ein Richtwert, je
+                 Biom färbt das Spiel anders. Mit echten Paketen aus dem Netz nicht geprüft (nur
+                 mit im Test erzeugten Paketen).

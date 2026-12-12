@@ -1,4 +1,5 @@
 // Hand-drawn 16×16 pixel art for the item card (PLAN 9.9). Own drawings, no game textures.
+import { ITEM_ICON_IDS, itemIcon } from '@/lib/itemIcons';
 export interface ItemArt {
   rows: readonly string[];
   palette: Readonly<Record<string, string>>;
@@ -75,8 +76,38 @@ const CRATE: ItemArt = {
   glint: 'wv',
 };
 
+/** (Opus 5.5) The 16×16 inventory icon as card art, for materials without an own drawing. */
+function fromIcon(id: string): ItemArt {
+  const palette: Record<string, string> = {};
+  const keys = new Map<string, string>();
+  const rows = itemIcon(id).map((row) =>
+    row
+      .map((color) => {
+        if (!color) return '.';
+        let key = keys.get(color);
+        if (!key) {
+          key = String.fromCharCode(65 + keys.size);
+          keys.set(color, key);
+          palette[key] = color;
+        }
+        return key;
+      })
+      .join(''),
+  );
+  return {
+    rows,
+    palette,
+    glint: [...keys]
+      .filter(([color]) => color !== '#1b1b1f')
+      .map(([, key]) => key)
+      .join(''),
+  };
+}
+
 export function artFor(material: string): ItemArt {
   if (material === 'IRON_SHOVEL') return SHOVEL;
   if (material === 'DIAMOND') return GEM;
+  const id = material.toLowerCase();
+  if (ITEM_ICON_IDS.includes(id)) return fromIcon(id);
   return CRATE;
 }

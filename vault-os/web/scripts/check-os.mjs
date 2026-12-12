@@ -553,6 +553,7 @@ for (const theme of THEMES) {
       'help',
       'notepad',
       'taskmgr',
+      'textures',
     ];
     ids.forEach((id) => window.__vault.os.getState().openWindow(id));
     const area = window.__vault.os.getState().area;
@@ -562,7 +563,7 @@ for (const theme of THEMES) {
       .map((w) => w.id);
   });
   expect(fits.length === 0, `windows do not fit on 1280x720: ${fits.join(', ')}`);
-  expect((await page.locator('[data-task]').count()) === 21, 'registry does not hold 21 programs');
+  expect((await page.locator('[data-task]').count()) === 22, 'registry does not hold 22 programs');
 
   await context.close();
 

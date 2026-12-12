@@ -63,6 +63,7 @@ export const help = {
     files: 'Akten lesen',
     dna: 'Item-DNA verstehen',
     replay: 'Replay bedienen',
+    textures: 'Ressourcenpakete',
     themes: 'Themes und Töne',
     keys: 'Tastenkürzel',
     trouble: 'Fehlerbehebung',
@@ -83,6 +84,11 @@ export const help = {
     replay: [
       'REPLAY.exe spielt einen Fall in 3D nach. Leertaste startet und hält an, die Pfeiltasten springen, die Tasten 1 bis 5 wählen die Kamera, X schaltet das Röntgenbild.',
       'Die Taste K blendet die Minikarte unten rechts ein.',
+    ],
+    textures: [
+      'TEXTUREN.exe (Startmenü, Gruppe System) lädt Ressourcenpakete der Java Edition ab 1.13 als ZIP-Datei, per Dateidialog oder per Ziehen auf das Fenster. Die Dateien bleiben in diesem Browser.',
+      'Paket 1 hat Vorrang. Aus jedem weiteren Paket kommen nur Texturen, die vorher noch fehlten; die Pfeile ändern die Reihenfolge. DNA-Suche, Inventar und Replay zeigen das Ergebnis sofort.',
+      'Verwenden Sie nur Pakete, die Sie nutzen dürfen. Modelle, Blockstates und Entity-Texturen werden nicht ausgewertet.',
     ],
     themes: [
       'Unten rechts in der Taskleiste wechseln Sie zwischen Realistisch, Aquarell und Pixel. Der Wechsel wirkt sofort, auch in den 3D-Fenstern.',

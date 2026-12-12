@@ -4,6 +4,17 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Hinzugefügt
+- **VAULT-OS: Ressourcenpakete (TEXTUREN.exe)**. Ein oder mehrere Pakete der
+  Java Edition ab 1.13 als ZIP laden (Dateidialog oder Ziehen). Aus dem zweiten
+  und jedem weiteren Paket kommen nur Texturen, die vorher fehlten; Reihenfolge,
+  An/Aus, Entfernen und „stattdessen diese nehmen“ je Textur. DNA-Suche, Replay
+  und Inventar zeigen die Paket-Bilder sofort. Die Dateien bleiben im Browser
+  (IndexedDB), es wird nichts hochgeladen und kein Paket mitgeliefert. Siehe
+  `vault-os/docs/TEXTUREN.md`. (Opus 5.5)
+
 ## [1.3.0] - 2026-12-11
 
 Enthaelt alle Aenderungen aus 1.2.4 und 1.2.5 (Render-/Simulationsdistanz,

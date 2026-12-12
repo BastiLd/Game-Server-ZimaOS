@@ -24,6 +24,7 @@ import { audit, panel } from './p1/panel';
 import { inventory, players } from './p1/players';
 import { rollback } from './p1/rollback';
 import { settings } from './p1/settings';
+import { textures } from './p11/textures';
 
 export const de = {
   common: {
@@ -233,6 +234,7 @@ export const de = {
     taskmgr: 'TASK-MANAGER',
     editor: 'EDITOR',
     nbt: 'NBT-EDITOR',
+    textures: 'TEXTUREN.exe',
   },
   /** Short names below the desktop icons. */
   appLabels: {
@@ -259,6 +261,7 @@ export const de = {
     taskmgr: 'Task-Manager',
     editor: 'Editor',
     nbt: 'NBT-Editor',
+    textures: 'Texturen',
   },
   security: {
     none: 'keine',
@@ -741,6 +744,8 @@ export const de = {
   widget,
   crt,
   minimap,
+  /** (Opus 5.5) Round after stage 10, part B: TEXTUREN.exe (resource packs). */
+  textures,
   /** (Opus 5.5) Stage 10: the public alpha preview. */
   alpha: {
     noticeTitle: 'Hinweis',

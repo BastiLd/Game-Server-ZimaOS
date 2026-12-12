@@ -1,0 +1,175 @@
+/* (Opus 5.5) TEXTUREN.exe (round after stage 10, part B). */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+}
+.dragging {
+  outline: 2px dashed var(--c-accent-1);
+  outline-offset: -4px;
+}
+.notice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+}
+.drop {
+  border: 1px dashed var(--c-line);
+  padding: 8px 10px;
+  color: var(--c-text-dim);
+  min-height: 2.6em;
+  display: flex;
+  align-items: center;
+}
+.reading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  color: var(--c-text);
+}
+.errors {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+.errors ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.tabs {
+  flex: 1;
+  min-height: 0;
+}
+.tableWrap {
+  height: 100%;
+  overflow: auto;
+  padding-right: 4px;
+}
+.rule {
+  margin: 0 0 8px;
+  color: var(--c-text-dim);
+}
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  color: var(--c-text-dim);
+  text-align: center;
+}
+.table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--c-line);
+  vertical-align: top;
+}
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+.packName {
+  font-weight: 700;
+}
+.dim {
+  color: var(--c-text-dim);
+  font-size: 0.92em;
+}
+.actions {
+  display: flex;
+  gap: 4px;
+}
+.dupList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dup {
+  border-bottom: 1px solid var(--c-line);
+  padding-bottom: 8px;
+}
+.key {
+  font-family: var(--font-mono);
+}
+.versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 4px;
+}
+.version {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 4px;
+  border: 1px solid transparent;
+}
+.versionUsed {
+  border-color: var(--c-accent-1);
+}
+.badge {
+  font-size: 0.92em;
+}
+.blank {
+  display: block;
+  background: var(--c-face);
+}
+.subhead {
+  margin: 10px 0 6px;
+  font-size: 1em;
+}
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 1px solid var(--c-line);
+  text-align: center;
+}
+.cellName {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  word-break: break-all;
+}
+.placeholder {
+  border-style: dashed;
+  background: var(--c-face);
+}
+.placeholder canvas {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

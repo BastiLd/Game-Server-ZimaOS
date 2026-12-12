@@ -30,6 +30,7 @@ export const APP_IDS = [
   'taskmgr',
   'editor',
   'nbt',
+  'textures',
 ] as const;
 export type AppId = (typeof APP_IDS)[number];
 export type AppGroup = 'investigation' | 'server' | 'system';
@@ -95,6 +96,8 @@ const About = lazy(() => import('./system/About'));
 const Help = lazy(() => import('./system/Help'));
 const Notepad = lazy(() => import('./system/Notepad'));
 const TaskManager = lazy(() => import('./system/TaskManager'));
+// (Opus 5.5) Round after stage 10, part B: resource packs.
+const Textures = lazy(() => import('./textures/Textures'));
 const t = de.apps;
 const l = de.appLabels;
 const sec = de.security;
@@ -359,6 +362,19 @@ const ROWS: Row[] = [
     security: 'none',
     desktop: false,
     component: TaskManager,
+  },
+  // (Opus 5.5) Round after stage 10, part B: resource packs, only in the browser.
+  {
+    id: 'textures',
+    icon: 'textures',
+    defaultSize: { w: 820, h: 560 },
+    minSize: { w: 560, h: 380 },
+    group: 'system',
+    priority: 'P2',
+    section: 'docs/TEXTUREN.md',
+    security: 'none',
+    desktop: false,
+    component: Textures,
   },
   // Opened from SERVER_PANEL (PLAN 9.14); not on the desktop and not in the start menu.
   {

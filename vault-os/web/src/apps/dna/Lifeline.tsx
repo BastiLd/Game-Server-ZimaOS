@@ -8,6 +8,8 @@ import { Badge, Checkbox, cx } from '@/ui';
 import { CaseMap } from './CaseMap';
 import s from './dna.module.css';
 import { openEventFile } from './EventFile';
+import { useItemPicture } from '@/textures';
+import { TextureCanvas } from '../shared/TextureCanvas';
 import { artFor } from './itemArt';
 
 const t = de.dna;
@@ -18,7 +20,25 @@ export interface LifelineOptions {
   path: boolean;
 }
 
+/**
+ * (Opus 5.5) Round after stage 10, part B: the item card takes the picture of an active resource
+ * pack (item/<material>) when there is one; otherwise the own drawing below.
+ */
 function ItemPicture({ material, enchanted }: { material: string; enchanted: boolean }) {
+  const id = material.toLowerCase();
+  const picture = useItemPicture(id);
+  return (
+    <div className={s.picture} data-item-picture={id} data-texture={picture ? 'pack' : 'placeholder'}>
+      {picture ? (
+        <TextureCanvas picture={picture} size={96} />
+      ) : (
+        <DrawnPicture material={material} enchanted={enchanted} />
+      )}
+    </div>
+  );
+}
+
+function DrawnPicture({ material, enchanted }: { material: string; enchanted: boolean }) {
   const art = artFor(material);
   const cells: Array<{ x: number; y: number; fill: string; glint: boolean }> = [];
   art.rows.forEach((row, y) => {
@@ -28,14 +48,7 @@ function ItemPicture({ material, enchanted }: { material: string; enchanted: boo
     });
   });
   return (
-    <svg
-      className={s.picture}
-      viewBox="0 0 16 16"
-      width={96}
-      height={96}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
+    <svg viewBox="0 0 16 16" width={96} height={96} shapeRendering="crispEdges" aria-hidden="true">
       {cells.map((cell) => (
         <rect key={`${cell.x}:${cell.y}`} x={cell.x} y={cell.y} width={1} height={1} fill={cell.fill} />
       ))}
