@@ -1041,7 +1041,7 @@ Abnahme (15):    (Opus 5.5) Jeder Punkt geprüft am Endstand der Etappe 9. Alle 
 | D3 | erfüllt | `check:replay` (drei Zeitfenster, Fenster außerhalb der Daten zeigt „Keine Daten“) |
 | D4 | erfüllt | `check:replay` (Zeugenzeilen an beiden Fixzeitpunkten) |
 | D5 | erfüllt | `check:replay` und `check:states` mit `?quality=aus` (2D-Karte mit Hinweis) |
-| E1 | erfüllt | Skript über `docs/screenshots/INDEX.md`: 201 Zeilen, jede verlinkte Datei vorhanden, keine leere Zelle; alle Bilder der Etappe 9 angesehen |
+| E1 | erfüllt (Stand Etappe 9), seit 12.12.2026 nur außerhalb des Repositorys prüfbar | Skript über `docs/screenshots/INDEX.md`: 201 Zeilen, jede verlinkte Datei vorhanden, keine leere Zelle; alle Bilder der Etappe 9 angesehen. Nachtrag 12.12.2026 (Opus 5.5): Die Bilder liegen nicht mehr im Repository, sondern in den Projektdateien unter `game-server/vault-os/screenshots/`. Im Repository fehlt damit jede verlinkte Datei. Gegen den Ordner in den Projektdateien geprüft: alle 598 Dateinamen aus INDEX.md vorhanden |
 | E2 | erfüllt | `check:themes`: zehn Wechsel bei offenem ARCHIV und REPLAY, Kamera, Zeit, Schublade, Ordner und Seite unverändert, Speicher ab dem zweiten Besuch gleich, keine Fehler |
 | E3 | erfüllt | Bilder der drei Themes; EGA-Anteil im Pixel-Theme 100,00 % (`check:gfx`) und mindestens 98 % in `check:replay` |
 | E4 | erfüllt | Suche nach jedem der 20 Sound-Namen: jeder hat mindestens einen Aufruf außerhalb von `src/audio/` |
@@ -1080,7 +1080,10 @@ Umsetzung:       `web/scripts/trailer/`: `rec.mjs` nimmt Bild für Bild auf. Die
                  schneidet auf die gemessenen Abschnitte der Musik (Lautstärke und Einsätze).
 Ergebnis:        Trailer 1 bis 3 je 48 s, Trailer 4 62 s, 1920x1080, 30 fps. Ziel war -14 LUFS;
                  gemessen (Korrektur 12.12.2026, `edit.py measure`) -14,0 bis -14,2 LUFS
-                 integriert, True Peak -2,3 bis +0,1 dBTP, Werte je Video in docs/TRAILER.md.
+                 integriert, True Peak -2,3 bis +0,1 dBTP. Die Pegel kamen aus einem festen
+                 Nachschritt außerhalb von `edit.py`; seit dem Abschnitt „Trailer-Pegel“
+                 unten macht das die Endstufe in `edit.py`, Trailer 1 gibt es als v2.
+                 Werte je Video in docs/TRAILER.md.
 Entscheidungen:  1. Musik bei Higgsfield erzeugt (20,94 Credits); der Download-Server war aus
                  der Sitzung gesperrt, die Dateien wurden vom Auftraggeber hochgeladen. 2. Trailer 4 nutzt
                  Ausschnitte aller drei Stücke statt eines vierten (spart Credits). 3. Aufnahmen
@@ -1111,3 +1114,38 @@ Umsetzung:       Alle 598 PNGs aus `docs/screenshots/` liegen in den Projektdate
                  schreiben weiter in den Ordner, `.gitignore` hält die Bilder aus Git heraus.
 Entscheidungen:  Die Historie bleibt unverändert, die alten Bildstände stecken also weiter in
                  `.git`. Kleiner wird nur der Arbeitsstand und jeder künftige Commit.
+
+## Trailer-Pegel: Limiter und reproduzierbare Endstufe (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-12
+Auftrag:         Alle Trailer an der fertigen MP4 bei -14,0 ± 0,5 LUFS und höchstens -1,0 dBTP,
+                 die Endstufe in `edit.py` statt eines festen Nachschritts.
+Umsetzung:       `mix_audio` gibt das Float-Signal nach `tanh` zurück, der harte Schnitt bei ±1
+                 vor der WAV entfällt. Die neue Endstufe `master()` misst die Lautheit, setzt
+                 einen festen Gain auf -14,0 LUFS und begrenzt mit `alimiter` bei 4-facher
+                 Abtastrate auf -1,5 dBFS. Dann kodiert sie die Tonspur als AAC in die MP4 (Bild
+                 einmal kodiert, danach `-c:v copy`), misst die fertige Datei und wiederholt
+                 mit tieferer Grenze und angepasstem Gain, höchstens 6 Mal. Danach bricht sie
+                 mit Fehlermeldung ab, ebenso bei einer LRA-Verschiebung über 1 LU. Kein
+                 dynamisches `loudnorm`. `edit.py measure` hat die Spalte „Prüfung“ (PASS/FAIL)
+                 und endet mit Exit-Code 1, wenn eine Datei durchfällt. Neu sind `remaster` (fertige
+                 Tonspur durch die Endstufe, Bild kopiert) und `selftest` (Testsignal).
+Messung:         Testsignal (`edit.py selftest`, Sinus leise und laut mit 2-ms-Spitzen):
+                 vorher, fester Gain mit harter Begrenzung: -14,1 LUFS, +0,2 dBTP, LRA 16,6 LU,
+                 FAIL. Nachher, Endstufe: -14,2 LUFS, -1,5 dBTP, LRA 16,3 LU, PASS (1 Durchlauf).
+                 Mit absichtlich zu hoher Startgrenze 0 dBFS: Durchlauf 1 -0,0 dBTP, Durchlauf
+                 2 -14,0 LUFS und -1,2 dBTP, PASS.
+                 Trailer 1 v2 (`remaster` aus `work/vault-os-trailer-realistic/audio.wav`, also
+                 ohne doppelte AAC-Kodierung, Bild per `-c:v copy` mit gleichem MD5 des
+                 Videostroms): vorher -14,1 LUFS, +0,1 dBTP, LRA 22,7 LU (FAIL); nachher -14,4
+                 LUFS, -1,4 dBTP, LRA 22,2 LU (PASS, 2 Durchläufe). Die Trailer 2 bis 4
+                 unverändert gemessen: -14,0/-1,7, -14,2/-2,3, -14,1/-1,9 (LUFS/dBTP), alle
+                 PASS. `measure` über die vier aktuellen Dateien endet mit Exit-Code 0, mit
+                 der alten Trailer-1-Datei mit 1.
+Dateien:         `trailer-1-realistisch-v2.mp4` in den Projektdateien neben den anderen, die
+                 alte Datei bleibt unverändert. Werte und Verfahren in docs/TRAILER.md.
+Neuschnitt:      Zur Kontrolle alle vier Trailer mit `edit.py` neu geschnitten (Aufnahmen aus
+                 dem Arbeitsordner dieser Sitzung, ohne jeden Nachschritt): Realistisch -14,4
+                 LUFS/-1,3 dBTP (2 Durchläufe), Aquarell -14,0/-1,5, Pixel -14,1/-2,4, alle
+                 Themes -14,1/-2,1 (je 1 Durchlauf), alle PASS, `measure` Exit-Code 0. Diese
+                 Neuschnitte sind nicht ausgeliefert; ausgeliefert bleiben die Dateien oben.
+Credits:         verbraucht 0, Rest 29,06 von 50

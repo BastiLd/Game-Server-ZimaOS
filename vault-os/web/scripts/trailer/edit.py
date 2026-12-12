@@ -4,8 +4,14 @@
 Written by Claude Opus 5.5.
     python3 edit.py realistic|watercolor|pixel|all|combined [--work /tmp/tr]
     python3 edit.py measure <video.mp4> [...]
+    python3 edit.py remaster <video.mp4> <audio.wav> <out.mp4>
+    python3 edit.py selftest
 `combined` cuts trailer 4 with all three themes. (Opus 5.5) `measure` runs ffmpeg's loudnorm
-filter in analysis mode and prints integrated loudness (LUFS) and true peak (dBTP) per file.
+filter in analysis mode and prints integrated loudness (LUFS), true peak (dBTP) and LRA per
+file with a PASS/FAIL check against the targets; the exit code is 1 when a file fails.
+The master stage (gain to -14 LUFS, then a 4x oversampled limiter) runs on every build and
+repeats until the finished MP4 meets the targets. `remaster` puts a new soundtrack through
+it and copies the video stream unchanged; `selftest` runs it on a synthetic test tone.
 Inputs (under --work): clips/<theme>/<shot>.mp4 (shots.mjs), music/<theme>.mp3, sfx/*.wav
 (sfx.py). Cards are rendered on demand with cards.mjs. Output: out/<name>.mp4.
 """
@@ -24,6 +30,15 @@ SR = 44100
 ARGS = sys.argv[1:]
 WORK = Path(ARGS[ARGS.index('--work') + 1]) if '--work' in ARGS else Path('/tmp/tr')
 FINAL_LEN = 48.0
+
+# (Opus 5.5) Loudness targets, measured on the finished MP4 after AAC encoding.
+TARGET_LUFS = -14.0
+LUFS_TOLERANCE = 0.5
+MAX_TRUE_PEAK = -1.0
+# The limiter aims lower, because AAC can lift peaks by up to about 0.5 dB.
+LIMIT_START = -1.5
+MAX_PASSES = 6
+MAX_LRA_SHIFT = 1.0
 
 # Section starts measured on each track (louder part, peak, quiet tail).
 THEMES = {
@@ -269,7 +284,7 @@ def music_array(path, start=0.0, length=None):
     return np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
 
 
-def mix_audio(length, music_parts, events, out):
+def mix_audio(length, music_parts, events):
     mix = np.zeros((int(length * SR) + SR, 2), np.float32)
     for at, arr, gain_db, fade_in, fade_out in music_parts:
         a = arr * (10 ** (gain_db / 20))
@@ -295,9 +310,89 @@ def mix_audio(length, music_parts, events, out):
     k = int(0.8 * SR)
     mix[-k:] *= np.linspace(1, 0, k)[:, None]
     mix = np.tanh(mix * 1.1) / np.tanh(1.1)
-    data = (np.clip(mix, -1, 1) * 32767).astype('<i2')
-    with wave.open(str(out), 'wb') as w:
+    # (Opus 5.5) The float signal goes to the master stage; nothing is clipped here any more.
+    return mix
+
+
+def write_wav(path, x):
+    """Stereo float in -1..1 to 16-bit PCM. The clip is only a guard, the limiter keeps the
+    signal well below full scale."""
+    data = (np.clip(x, -1, 1) * 32767).astype('<i2')
+    with wave.open(str(path), 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(data.tobytes())
+
+
+def read_stereo(path):
+    """(Opus 5.5) Any audio file (first audio stream) as stereo float at SR."""
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(path), '-map', '0:a:0', '-ac', '2', '-ar', str(SR),
+                          '-f', 'f32le', '-'], check=True, capture_output=True).stdout
+    return np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
+
+
+def measure_pcm(x):
+    """(Opus 5.5) loudnorm analysis of a float signal: (LUFS, dBTP, LRA)."""
+    proc = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-',
+                           '-af', 'loudnorm=print_format=json', '-f', 'null', '-'],
+                          input=np.ascontiguousarray(x, np.float32).tobytes(), capture_output=True, check=True)
+    err = proc.stderr.decode()
+    data = json.loads(err[err.rindex('{'):err.rindex('}') + 1])
+    return float(data['input_i']), float(data['input_tp']), float(data['input_lra'])
+
+
+def limit(x, gain_db, ceiling_db):
+    """(Opus 5.5) Static gain, then ffmpeg's alimiter at 4x sample rate, so that the limit
+    also catches most peaks between the samples. A fixed gain keeps the dynamics; no
+    dynamic loudnorm."""
+    chain = (f'volume={gain_db:.3f}dB:precision=float,aresample={SR * 4},'
+             f'alimiter=limit={10 ** (ceiling_db / 20):.5f}:attack=5:release=50:level=0:latency=1,'
+             f'aresample={SR}')
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-',
+                          '-af', chain, '-f', 'f32le', '-'],
+                         input=np.ascontiguousarray(x, np.float32).tobytes(), check=True, capture_output=True).stdout
+    y = np.frombuffer(raw, np.float32).reshape(-1, 2)
+    out = np.zeros_like(x)
+    out[: min(len(x), len(y))] = y[: len(x)]
+    return out
+
+
+def passes(lufs, peak):
+    return TARGET_LUFS - LUFS_TOLERANCE <= lufs <= TARGET_LUFS + LUFS_TOLERANCE and peak <= MAX_TRUE_PEAK
+
+
+def master(mix, mux, work):
+    """(Opus 5.5) Master stage: loudness to -14 LUFS, limiter, encode, measure the finished
+    file, adjust and repeat (at most MAX_PASSES times). `mux(wav)` encodes the soundtrack
+    into the final file and returns its path."""
+    lufs0, peak0, lra0 = measure_pcm(mix)
+    print(f'[master] before: {lufs0:.1f} LUFS, {peak0:.1f} dBTP, LRA {lra0:.1f} LU')
+    gain, ceiling = TARGET_LUFS - lufs0, LIMIT_START
+    for n in range(1, MAX_PASSES + 1):
+        wav = work / 'audio.wav'
+        write_wav(wav, limit(mix, gain, ceiling))
+        out = mux(wav)
+        lufs, peak, lra = measure(out)
+        print(f'[master] pass {n}: gain {gain:+.2f} dB, limit {ceiling:.2f} dBFS -> '
+              f'{lufs:.1f} LUFS, {peak:.1f} dBTP, LRA {lra:.1f} LU')
+        if passes(lufs, peak):
+            if abs(lra - lra0) > MAX_LRA_SHIFT:
+                raise SystemExit(f'[master] {out}: LRA moved from {lra0:.1f} to {lra:.1f} LU, more than '
+                                 f'{MAX_LRA_SHIFT:.0f} LU; the limiter works too hard')
+            return out, (lufs0, peak0, lra0), (lufs, peak, lra)
+        if peak > MAX_TRUE_PEAK:
+            ceiling -= peak - MAX_TRUE_PEAK + 0.2
+        gain += TARGET_LUFS - lufs
+    raise SystemExit(f'[master] {out}: targets not met after {MAX_PASSES} passes '
+                     f'({lufs:.1f} LUFS, {peak:.1f} dBTP; target {TARGET_LUFS:.1f} ± {LUFS_TOLERANCE} LUFS, '
+                     f'at most {MAX_TRUE_PEAK:.1f} dBTP)')
+
+
+def mux_into(video, out):
+    """(Opus 5.5) A mux function for master(): video stream copied, soundtrack as AAC."""
+    def mux(wav):
+        run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(video), '-i', str(wav), '-map', '0:v:0', '-map', '1:a:0',
+             '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', str(out)])
+        return out
+    return mux
 
 
 def build(plan, music_parts=None):
@@ -337,14 +432,16 @@ def build(plan, music_parts=None):
     video = work / 'video.mp4'
     run(['ffmpeg', '-y', '-loglevel', 'error', *inputs, '-filter_complex', ';'.join(chain), '-map', '[vout]',
          '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-r', str(FPS), str(video)])
-    audio = work / 'audio.wav'
     if music_parts is None:
         music_parts = [(0.0, music_array(plan['music'], 0, length), 0, 0, 1.2)]
-    mix_audio(length, music_parts, sfx_events(plan) + plan.get('extra_sfx', []), audio)
+    mix = mix_audio(length, music_parts, sfx_events(plan) + plan.get('extra_sfx', []))
+    # (Opus 5.5) The final picture is encoded once; the master stage only remuxes the sound.
+    final_video = work / 'video-final.mp4'
+    run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(video), '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21',
+         '-maxrate', '16M', '-bufsize', '32M', '-pix_fmt', 'yuv420p', str(final_video)])
     out = WORK / 'out' / f'{name}.mp4'
     out.parent.mkdir(parents=True, exist_ok=True)
-    run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(video), '-i', str(audio), '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-maxrate', '16M', '-bufsize', '32M',
-         '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', str(out)])
+    master(mix, mux_into(final_video, out), work)
     (work / 'plan.json').write_text(json.dumps(plan, indent=1, default=str))
     print(f'[edit] {out} ({length:.2f} s)')
     return out
@@ -360,13 +457,59 @@ def measure(path):
     return float(data['input_i']), float(data['input_tp']), float(data['input_lra'])
 
 
+
+def selftest():
+    """(Opus 5.5) The master stage on a synthetic signal: 10 s quiet and 10 s loud sine (16 dB
+    apart), each with 2 ms bursts every two seconds that stand 15 dB above the sine. "Before" is the old way, a
+    fixed gain to -14 LUFS with the hard clip of the 16-bit conversion, "after" the same
+    signal through the master stage. Both are AAC in .m4a."""
+    work = WORK / 'selftest'
+    work.mkdir(parents=True, exist_ok=True)
+    expr = ('if(lt(t,10),0.012,0.08)*(sin(2*PI*220*t)'
+            '+if(lt(mod(t,2),0.002),6,0)*sin(2*PI*2500*t))')
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i', f"aevalsrc='{expr}|{expr}':s={SR}:d=20",
+                          '-f', 'f32le', '-'], check=True, capture_output=True).stdout
+    tone = np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
+    mix = np.tanh(tone * 1.1) / np.tanh(1.1)
+    old_wav, old_out = work / 'before.wav', work / 'before.m4a'
+    write_wav(old_wav, mix * 10 ** ((TARGET_LUFS - measure_pcm(mix)[0]) / 20))
+    run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(old_wav), '-c:a', 'aac', '-b:a', '192k', str(old_out)])
+    before = measure(old_out)
+
+    def mux(wav):
+        out = work / 'after.m4a'
+        run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'aac', '-b:a', '192k', str(out)])
+        return out
+
+    _, _, after = master(mix, mux, work)
+    for label, (lufs, peak, lra) in (('before', before), ('after', after)):
+        print(f'[selftest] {label}: {lufs:.1f} LUFS, {peak:.1f} dBTP, LRA {lra:.1f} LU, '
+              f'{"PASS" if passes(lufs, peak) else "FAIL"}')
+    if not passes(*after[:2]):
+        sys.exit(1)
+
+
 if __name__ == '__main__':
     which = ARGS[0] if ARGS else 'realistic'
     if which == 'measure':
-        print('file\tLUFS (integrated)\ttrue peak (dBTP)\tLRA (LU)')
+        print(f'file\tLUFS (integrated)\ttrue peak (dBTP)\tLRA (LU)\tPrüfung '
+              f'({TARGET_LUFS - LUFS_TOLERANCE:.1f} to {TARGET_LUFS + LUFS_TOLERANCE:.1f} LUFS, '
+              f'at most {MAX_TRUE_PEAK:.1f} dBTP)')
+        failed = 0
         for path in ARGS[1:]:
             lufs, peak, lra = measure(path)
-            print(f'{Path(path).name}\t{lufs:.1f}\t{peak:.1f}\t{lra:.1f}')
+            ok = passes(lufs, peak)
+            failed += not ok
+            print(f'{Path(path).name}\t{lufs:.1f}\t{peak:.1f}\t{lra:.1f}\t{"PASS" if ok else "FAIL"}')
+        sys.exit(1 if failed else 0)
+    elif which == 'remaster':
+        video, audio, out = (Path(a) for a in ARGS[1:4])
+        work = out.parent / f'.{out.stem}-work'
+        work.mkdir(parents=True, exist_ok=True)
+        master(read_stereo(audio), mux_into(video, out), work)
+        print(f'[edit] {out}')
+    elif which == 'selftest':
+        selftest()
     elif which == 'combined':
         plan, music = all_plan()
         build(plan, music)

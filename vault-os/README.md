@@ -32,6 +32,10 @@ entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
 | `npm run check:archive`, `check:replay`, `check:themes`, `check:gfx`, `check:states` | Prüfskripte der 3D-Etappen 5 bis 7 |
 | `npm run check:plugin` | statische Prüfung des Plugin-Skeletts (Etappe 8) |
 
+Die Skripte für die Trailer liegen in `web/scripts/trailer/`. `python3 edit.py measure
+<datei.mp4>` prüft die Pegel einer fertigen Datei, die Ziele und Werte stehen in
+[`docs/TRAILER.md`](./docs/TRAILER.md).
+
 Die `check:*`-Skripte und `tour` brauchen den laufenden Entwicklungsserver.
 Mit Software-Rendering (ohne Grafikkarte) dauern die 3D-Prüfungen 5 bis 15 Minuten.
 
