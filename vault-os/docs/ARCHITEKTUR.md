@@ -231,6 +231,7 @@ braucht keine Daten aus dem Plugin.
 | TASK-MANAGER (`taskmgr`) | `log/` (Länge der Warteschlange) | keine |
 | EDITOR (`editor`) | `config/`, sonst Server-Panel | keine |
 | NBT-EDITOR (`nbt`) | außerhalb: Dateien des Servers über das Server-Panel | keine |
+| TEXTUREN.exe (`textures`) | nur Oberfläche (Pakete bleiben im Browser, IndexedDB) | keine |
 
 ## Datenschutz vor dem Echtbetrieb
 

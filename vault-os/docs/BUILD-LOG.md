@@ -1452,6 +1452,10 @@ Offen:           Modelle, Blockstates, Entity-Texturen, OptiFine/CTM und Pakete 
                  bewusst nicht unterstützt (TEXTUREN.md). Die Einfärbung ist ein Richtwert, je
                  Biom färbt das Spiel anders. Mit echten Paketen aus dem Netz nicht geprüft (nur
                  mit im Test erzeugten Paketen).
+Nachtrag:        Im Gesamtlauf vor dem Release fiel check:plugin durch: Die Fenster-Tabelle
+                 in `docs/ARCHITEKTUR.md` muss jeden Eintrag der Registry nennen, TEXTUREN.exe
+                 fehlte seit diesem Teil. Die Zeile ist nachgetragen (eigener Commit), der
+                 Check ist wieder grün. Nach Teil B und C hatte ich check:plugin übersehen.
 
 ## Runde nach Etappe 10, Teil C: Welt als Text („vaultscene“) (Opus 5.5)
 Status:          fertig                          Datum: 2026-12-12
