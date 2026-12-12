@@ -11,6 +11,13 @@
   min-height: 0;
 }
 
+/* (Opus 5.5) Part C: six tabs (with WELT) do not fit the panel width: they wrap to a second
+   row instead of running out of the panel. */
+.tabs > [role='tablist'] {
+  flex-wrap: wrap;
+  padding-right: 4px;
+}
+
 .page {
   display: flex;
   flex-direction: column;
@@ -258,4 +265,23 @@
   padding: 0;
   list-style: none;
   font-size: 12px;
+}
+
+/* (Opus 5.5) Round after stage 10, part C: the WELT area. */
+.worldModes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.worldProgress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.factsWide {
+  grid-column: 1 / -1;
 }

@@ -34,9 +34,11 @@ export const TILE = {
   path: 29,
   roof: 30,
   redstone: 31,
+  /** (Opus 5.5) Round after stage 10, part C: the grey crate of a block the replay does not know. */
+  unknown: 32,
 } as const;
 export type TileName = keyof typeof TILE;
-export const TILE_COUNT = 32;
+export const TILE_COUNT = 33;
 
 export const B = {
   air: 0,
@@ -56,6 +58,8 @@ export const B = {
   piston: 14,
   path: 15,
   roof: 16,
+  /** (Opus 5.5) A block of a vaultscene file without an entry in blockNames.ts. */
+  unknown: 17,
 } as const;
 export type BlockId = (typeof B)[keyof typeof B];
 
@@ -120,6 +124,7 @@ export const BLOCKS: Record<BlockId, BlockDef> = {
   [B.piston]: def('trace', { top: TILE.pistonSide, bottom: TILE.pistonSide, side: TILE.pistonSide }),
   [B.path]: def('opaque', { top: TILE.path, bottom: TILE.dirt, side: TILE.dirt }, { earth: true }),
   [B.roof]: def('roof', same(TILE.roof)),
+  [B.unknown]: def('opaque', same(TILE.unknown)),
 };
 
 export const TORCH_LIGHT = 14;

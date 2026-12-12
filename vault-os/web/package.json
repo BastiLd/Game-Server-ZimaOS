@@ -38,7 +38,10 @@
     "og-image": "node scripts/og-image.mjs",
     "clips": "node scripts/clips.mjs",
     "sync:licenses": "node scripts/sync-licenses.mjs",
-    "check:texturen": "node scripts/check-texturen.mjs"
+    "scene:export": "vitest run -c vitest.tasks.config.ts scene.task",
+    "scene:measure": "vitest run -c vitest.tasks.config.ts measure.task",
+    "check:texturen": "node scripts/check-texturen.mjs",
+    "check:welt": "node scripts/check-welt.mjs"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

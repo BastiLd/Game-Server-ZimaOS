@@ -70,10 +70,13 @@ const problems = [];
 const fail = (message) => problems.push(message);
 
 // (Opus 5.5) Round after stage 10, part B: the export ships no resource pack (no ZIP, no
-// pack.mcmeta, no Minecraft assets folder).
+// pack.mcmeta, no Minecraft assets folder); the demo crime scene is the only scene file.
 const shipped = readdirSync(OUT, { recursive: true }).map(String);
 for (const file of shipped)
   if (/\.zip$|pack\.mcmeta$|(^|\/)assets\/minecraft\//i.test(file)) fail(`the export ships ${file}`);
+const scenes = shipped.filter((file) => file.includes('vaultscene'));
+if (scenes.join() !== 'scenes/tatort-demo.vaultscene.json')
+  fail(`scene files in the export: ${scenes.join(', ')}`);
 const expect = (condition, message) => {
   if (!condition) fail(message);
 };
@@ -208,6 +211,28 @@ try {
       await page.waitForSelector(`[data-window="${id}"] [data-scene-ready]`, { timeout: 180000 });
       await page.waitForTimeout(1500);
       console.log(`[check:export] ${title}: 3D scene ready`);
+      if (id === 'replay') {
+        // (Opus 5.5) Part C: the world comes from the scene file, built in the worker.
+        await page.getByRole('tab', { name: 'Welt', exact: true }).click();
+        const status = await page.getAttribute(
+          '[data-window="replay"] [data-world-panel]',
+          'data-world-status',
+        );
+        const file = await page.textContent('[data-window="replay"] [data-world-file]');
+        const error = await page.$('[data-window="replay"] [data-world-error]');
+        const where = await page.getAttribute(
+          '[data-window="replay"] [data-world-report]',
+          'data-world-where',
+        );
+        expect(
+          status === 'ready' &&
+            file?.trim() === 'tatort-demo.vaultscene.json' &&
+            !error &&
+            where === 'worker',
+          `REPLAY.exe world: status ${status}, file ${file}, error ${Boolean(error)}, built on ${where}`,
+        );
+        console.log(`[check:export] REPLAY.exe: world built from ${file?.trim()} in the ${where}`);
+      }
     } else if (id === 'textures') {
       // (Opus 5.5) Part B: a pack made here is read in the worker of the export, then removed.
       const zip = join(mkdtempSync(join(tmpdir(), 'vault-export-pack-')), 'Probe.zip');

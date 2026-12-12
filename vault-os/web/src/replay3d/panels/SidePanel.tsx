@@ -2,7 +2,7 @@
 
 // Side panel of REPLAY.exe (PLAN 11.8): events, witness radar, players, markers and info.
 // (Opus 5.5)
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useStore } from 'zustand';
 import { SkinHead } from '@/apps/shared/SkinHead';
 import type { ThemeName } from '@/config/brand';
@@ -382,10 +382,13 @@ export function SidePanel({
   engine,
   theme,
   onFullCase,
+  world,
 }: {
   engine: ReplayEngine;
   theme: ThemeName;
   onFullCase: () => void;
+  /** (Opus 5.5) Part C: the WELT area (the window owns the scene build). */
+  world?: ReactNode;
 }) {
   const tab = useStore(engine.store, (ui) => ui.tab);
   return (
@@ -403,6 +406,7 @@ export function SidePanel({
           label: t.tabs.info,
           content: <Info engine={engine} theme={theme} onFullCase={onFullCase} />,
         },
+        ...(world ? [{ id: 'world', label: t.tabs.world, content: world }] : []),
       ]}
     />
   );

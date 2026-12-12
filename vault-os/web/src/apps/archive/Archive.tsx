@@ -56,11 +56,29 @@ const isTyping = (target: EventTarget): boolean =>
   target instanceof HTMLTextAreaElement ||
   target instanceof HTMLSelectElement;
 
-/** Replay window of a file: the times of the case it belongs to. */
-function replayFor(file: ArchiveFile): void {
-  void showProgress(t.replay.steps[0], 3000, t.replay.title, t.replay.steps).then(() =>
-    openReplay({ caseId: file.id }),
-  );
+/**
+ * Replay window of a file: the times of the case it belongs to. (Opus 5.5) Part C: first the
+ * crime-scene snapshot as text (in the prototype from the diorama generator, kept in memory);
+ * the progress shows its size and chunk columns, the replay opens with that file.
+ */
+async function replayFor(file: ArchiveFile): Promise<void> {
+  let scene: string | undefined;
+  let steps: readonly string[] = t.replay.steps;
+  try {
+    const [data, snap, load] = await Promise.all([
+      getProvider().getReplay(file.id),
+      import('@/replay3d/world/demoScene'),
+      import('@/replay3d/world/loadScene'),
+    ]);
+    const shot = snap.snapshotText(data, new Date().toISOString());
+    scene = load.keepScene(shot.text, t.replay.fileName(file.id));
+    const size = `${(shot.bytes / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} KB`;
+    steps = [...t.replay.steps, t.replay.snapshot(size, shot.chunks)];
+  } catch {
+    // Without replay data the replay window shows its own state.
+  }
+  await showProgress(steps[0], 3000, t.replay.title, steps);
+  await openReplay({ caseId: file.id, scene });
 }
 
 interface SceneProps {
@@ -278,7 +296,7 @@ function Scene({
           </p>
         )}
         {inFolder && file?.hasReplay && (
-          <Button size="small" className={s.replay} data-replay-button onClick={() => replayFor(file)}>
+          <Button size="small" className={s.replay} data-replay-button onClick={() => void replayFor(file)}>
             {t.overlay.replay}
           </Button>
         )}

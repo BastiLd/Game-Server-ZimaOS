@@ -40,6 +40,9 @@ entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
 | `npm run check:export` | prüft den gebauten Ordner `out/` ohne Entwicklungsserver, `-- --base-path /vault-os-demo --build` für einen Unterordner (Etappe 10) |
 | `npm run check:alpha` | Alpha-Kennzeichnung, Hinweis vor der Anmeldung, Mojang-Hinweis (Etappe 10) |
 | `npm run check:texturen` | Ressourcenpakete in TEXTUREN.exe: zwei im Test erzeugte Pakete, Duplikat-Regel, DNA-Suche, Replay, Inventar, alle Themes |
+| `npm run check:welt` | Bereich WELT in REPLAY.exe: Auswahl der Chunks, „3D-Welt erstellen“, Akten-Assistent, alle Themes |
+| `npm run scene:export` | schreibt die Beispieldatei `public/scenes/tatort-demo.vaultscene.json` aus dem Diorama-Generator (Seed 88492) |
+| `npm run scene:measure` | Größenmessung mit einer großen Testwelt (32 × 32 Chunk-Spalten, Höhe −64 bis 320), dauert einige Minuten |
 | `npm run og-image` | nimmt das Vorschaubild `public/og-image.png` neu auf |
 | `npm run clips` | nimmt den Rundgang je Theme als Video nach `docs/clips/` auf (nicht im Repository, braucht ffmpeg) |
 
@@ -68,6 +71,13 @@ Texturen, die vorher noch fehlten. DNA-Suche, Replay und Inventar zeigen danach
 die Bilder aus den Paketen. Die Dateien bleiben im Browser (IndexedDB), es wird
 nichts hochgeladen, und mit der App wird kein Paket ausgeliefert. Was geht und
 was nicht, steht in [`docs/TEXTUREN.md`](./docs/TEXTUREN.md).
+
+**Welt als Text.** Das Replay liest den Tatort aus einer Textdatei
+(„vaultscene“, JSON oder JSON.gz mit Palette und Lauflängen je Chunk-Spalte) und
+baut die 3D-Welt erst im Browser, in einem Web Worker. Im Bereich WELT von
+REPLAY.exe wählt man, welche Chunks gebaut werden (nur wichtige, Radius 1 bis 8
+oder alle). Format, Messwerte und der Entwurf für das Plugin stehen in
+[`docs/WELTFORMAT.md`](./docs/WELTFORMAT.md).
 
 Im CraftControl-Panel öffnet der Knopf „VAULT-OS Vorschau“ den Prototyp unter
 `/vault/`. Das Panel-Image baut ihn dafür mit `VAULT_BASE_PATH=/vault`.

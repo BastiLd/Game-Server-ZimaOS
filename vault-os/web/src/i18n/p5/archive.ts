@@ -71,6 +71,9 @@ export const archive = {
   replay: {
     title: 'Replay wird erzeugt …',
     steps: ['Positionen laden', 'Blöcke rekonstruieren', 'Kameras vorbereiten'],
+    // (Opus 5.5) Round after stage 10, part C: the crime-scene snapshot of the case.
+    snapshot: (size: string, chunks: number) => `Tatort-Schnappschuss: ${size}, ${chunks} Chunk-Spalten`,
+    fileName: (caseId: string) => `tatort-${caseId}.vaultscene.json`,
   },
   fallback: {
     notice: '3D ist auf diesem Gerät nicht verfügbar.',

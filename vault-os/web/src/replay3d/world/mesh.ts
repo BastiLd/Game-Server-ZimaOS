@@ -4,7 +4,7 @@
 import { BLOCKS, type BlockId, TILE, type DrawKind } from './blocks';
 import type { World } from './generate';
 import type { LightField } from './light';
-import { BOUNDS, CHUNK, SIZE } from './layout';
+import { CHUNK } from './layout';
 
 export type MeshKind = 'opaque' | 'cutout' | 'lava' | 'roof';
 
@@ -47,8 +47,6 @@ const FACES: Face[] = [
   { n: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1], o: [0, 0, 0], dir: 'bottom', front: false },
 ];
 const AO_LEVELS = [0.42, 0.62, 0.8, 1];
-/** Index offsets of the six neighbours, in the order of FACES. */
-const NEIGHBOUR = [1, -1, SIZE.x, -SIZE.x, SIZE.x * SIZE.z, -SIZE.x * SIZE.z];
 export const ATLAS_SIZE = 320;
 export const TILE_CELL = 20;
 
@@ -71,6 +69,30 @@ class Builder {
   light: number[] = [];
   indices: number[] = [];
   faces = 0;
+
+  /** Lengths of all arrays, to take back what one column added (budget stop). */
+  mark(): number[] {
+    return [
+      this.positions.length,
+      this.normals.length,
+      this.uvs.length,
+      this.colors.length,
+      this.light.length,
+      this.indices.length,
+      this.faces,
+    ];
+  }
+
+  reset(mark: readonly number[]): void {
+    const [p, n, u, c, l, i, f] = mark as [number, number, number, number, number, number, number];
+    this.positions.length = p;
+    this.normals.length = n;
+    this.uvs.length = u;
+    this.colors.length = c;
+    this.light.length = l;
+    this.indices.length = i;
+    this.faces = f;
+  }
 
   data(kind: MeshKind, column: [number, number], band: 'surface' | 'deep'): MeshData {
     return {
@@ -98,9 +120,21 @@ const KIND_OF: Partial<Record<DrawKind, MeshKind>> = {
 /** Opaque blocks below this height go into the deep meshes (no shadow casting). */
 export const SHADOW_BAND = 56;
 
+/**
+ * (Opus 5.5) Round after stage 10, part C: limits of one build. The build stops before the
+ * column that would exceed them (the columns come nearest first).
+ */
+export interface MeshBudget {
+  triangles: number;
+  calls: number;
+}
+
 export class Mesher {
   /** Per cell: 1 opaque, 2 opaque but not hiding (roof). Outside the world everything is air. */
   private readonly opq: Uint8Array;
+  private readonly roofBuilder = new Builder();
+  /** Index offsets of the six neighbours, in the order of FACES. */
+  private readonly neighbour: number[];
 
   constructor(
     private readonly world: World,
@@ -111,15 +145,18 @@ export class Mesher {
       const def = BLOCKS[world.data[i] as BlockId];
       this.opq[i] = def.opaque ? (def.draw === 'roof' ? 2 : 1) : 0;
     }
+    const { x, z } = world.size;
+    this.neighbour = [1, -1, x, -x, x * z, -x * z];
   }
 
   /** Local cell index or -1 outside. */
   private at(x: number, y: number, z: number): number {
-    const lx = x - BOUNDS.x0;
-    const ly = y - BOUNDS.y0;
-    const lz = z - BOUNDS.z0;
-    if (lx < 0 || ly < 0 || lz < 0 || lx >= SIZE.x || ly >= SIZE.y || lz >= SIZE.z) return -1;
-    return lx + SIZE.x * (lz + SIZE.z * ly);
+    const { bounds, size } = this.world;
+    const lx = x - bounds.x0;
+    const ly = y - bounds.y0;
+    const lz = z - bounds.z0;
+    if (lx < 0 || ly < 0 || lz < 0 || lx >= size.x || ly >= size.y || lz >= size.z) return -1;
+    return lx + size.x * (lz + size.z * ly);
   }
 
   private occludes(x: number, y: number, z: number): boolean {
@@ -208,69 +245,121 @@ export class Mesher {
     b.faces += 1;
   }
 
-  /** All meshes of the world: per column of chunks and kind, plus the roof. */
-  build(): MeshData[] {
+  /**
+   * Meshes of one chunk column (aligned to world coordinates, cx = floor(x / 16)), per kind
+   * and band. Roof faces go into the shared roof mesh (`roof()`).
+   */
+  column(cx: number, cz: number): MeshData[] {
     const out: MeshData[] = [];
-    const columnsX = Math.ceil(SIZE.x / CHUNK);
-    const columnsZ = Math.ceil(SIZE.z / CHUNK);
-    const roof = new Builder();
+    const { bounds, size } = this.world;
+    const SIZE = size;
+    const NEIGHBOUR = this.neighbour;
     const data = this.world.data;
-    for (let cz = 0; cz < columnsZ; cz += 1) {
-      for (let cx = 0; cx < columnsX; cx += 1) {
-        const builders: Record<Exclude<MeshKind, 'roof'>, Builder> = {
-          opaque: new Builder(),
-          cutout: new Builder(),
-          lava: new Builder(),
-        };
-        const deep = new Builder();
-        const x0 = BOUNDS.x0 + cx * CHUNK;
-        const z0 = BOUNDS.z0 + cz * CHUNK;
-        const xEnd = Math.min(x0 + CHUNK, BOUNDS.x1);
-        const zEnd = Math.min(z0 + CHUNK, BOUNDS.z1);
-        for (let ly = 0; ly < SIZE.y; ly += 1) {
-          for (let z = z0; z < zEnd; z += 1) {
-            const lz = z - BOUNDS.z0;
-            let i = x0 - BOUNDS.x0 + SIZE.x * (lz + SIZE.z * ly);
-            for (let x = x0; x < xEnd; x += 1, i += 1) {
-              const id = data[i] as BlockId;
-              if (id === 0) continue;
-              const kind = KIND_OF[BLOCKS[id].draw];
-              if (!kind) continue;
-              const lx = x - BOUNDS.x0;
-              const b =
-                kind === 'roof'
-                  ? roof
-                  : kind === 'opaque' && ly + BOUNDS.y0 < SHADOW_BAND
-                    ? deep
-                    : builders[kind];
-              const solidKind = kind === 'opaque' || kind === 'roof';
-              for (let f = 0; f < 6; f += 1) {
-                const face = FACES[f] as Face;
-                const nx = lx + face.n[0];
-                const ny = ly + face.n[1];
-                const nz = lz + face.n[2];
-                let show = true;
-                if (nx >= 0 && ny >= 0 && nz >= 0 && nx < SIZE.x && ny < SIZE.y && nz < SIZE.z) {
-                  const ni = i + (NEIGHBOUR[f] as number);
-                  const o = this.opq[ni] as number;
-                  // The roof hides nothing, so the walls stay closed when it fades out.
-                  show = solidKind ? o !== 1 : o === 0 && data[ni] !== id;
-                }
-                if (show) this.emit(b, id, x, ly + BOUNDS.y0, z, face, kind);
-              }
+    const builders: Record<Exclude<MeshKind, 'roof'>, Builder> = {
+      opaque: new Builder(),
+      cutout: new Builder(),
+      lava: new Builder(),
+    };
+    const deep = new Builder();
+    const roof = this.roofBuilder;
+    const x0 = Math.max(bounds.x0, cx * CHUNK);
+    const z0 = Math.max(bounds.z0, cz * CHUNK);
+    const xEnd = Math.min(cx * CHUNK + CHUNK, bounds.x1);
+    const zEnd = Math.min(cz * CHUNK + CHUNK, bounds.z1);
+    for (let ly = 0; ly < SIZE.y; ly += 1) {
+      for (let z = z0; z < zEnd; z += 1) {
+        const lz = z - bounds.z0;
+        let i = x0 - bounds.x0 + SIZE.x * (lz + SIZE.z * ly);
+        for (let x = x0; x < xEnd; x += 1, i += 1) {
+          const id = data[i] as BlockId;
+          if (id === 0) continue;
+          const kind = KIND_OF[BLOCKS[id].draw];
+          if (!kind) continue;
+          const lx = x - bounds.x0;
+          const b =
+            kind === 'roof'
+              ? roof
+              : kind === 'opaque' && ly + bounds.y0 < SHADOW_BAND
+                ? deep
+                : builders[kind];
+          const solidKind = kind === 'opaque' || kind === 'roof';
+          for (let f = 0; f < 6; f += 1) {
+            const face = FACES[f] as Face;
+            const nx = lx + face.n[0];
+            const ny = ly + face.n[1];
+            const nz = lz + face.n[2];
+            let show = true;
+            if (nx >= 0 && ny >= 0 && nz >= 0 && nx < SIZE.x && ny < SIZE.y && nz < SIZE.z) {
+              const ni = i + (NEIGHBOUR[f] as number);
+              const o = this.opq[ni] as number;
+              // The roof hides nothing, so the walls stay closed when it fades out.
+              show = solidKind ? o !== 1 : o === 0 && data[ni] !== id;
             }
+            if (show) this.emit(b, id, x, ly + bounds.y0, z, face, kind);
           }
         }
-        for (const kind of ['opaque', 'cutout', 'lava'] as const) {
-          if (builders[kind].faces > 0)
-            out.push(builders[kind].data(kind, [cx, cz], kind === 'lava' ? 'deep' : 'surface'));
-        }
-        if (deep.faces > 0) out.push(deep.data('opaque', [cx, cz], 'deep'));
       }
     }
-    if (roof.faces > 0) out.push(roof.data('roof', [-1, -1], 'surface'));
+    for (const kind of ['opaque', 'cutout', 'lava'] as const) {
+      if (builders[kind].faces > 0)
+        out.push(builders[kind].data(kind, [cx, cz], kind === 'lava' ? 'deep' : 'surface'));
+    }
+    if (deep.faces > 0) out.push(deep.data('opaque', [cx, cz], 'deep'));
     return out;
   }
+
+  /** Roof faces so far, and a way to take back the last column's (budget stop). */
+  roofMark(): number[] {
+    return this.roofBuilder.mark();
+  }
+
+  roofReset(mark: readonly number[]): void {
+    this.roofBuilder.reset(mark);
+  }
+
+  /** The roof of every column built so far, or null without roof blocks. */
+  roof(): MeshData | null {
+    return this.roofBuilder.faces > 0 ? this.roofBuilder.data('roof', [-1, -1], 'surface') : null;
+  }
+
+  /** All meshes of the world: per column of chunks and kind, plus the roof. */
+  build(): MeshData[] {
+    return buildMeshes(this, this.world.columns()).meshes;
+  }
+}
+
+/**
+ * (Opus 5.5) Round after stage 10, part C: meshes column by column in the given order (nearest
+ * first) until the budget would be exceeded. The roof counts as one more call.
+ */
+export function buildMeshes(
+  mesher: Mesher,
+  order: readonly [number, number][],
+  budget: MeshBudget | null = null,
+  onProgress?: (done: number, total: number, triangles: number) => void,
+): { meshes: MeshData[]; built: [number, number][]; stopped: boolean; triangles: number } {
+  const meshes: MeshData[] = [];
+  const built: [number, number][] = [];
+  let triangles = 0;
+  let stopped = false;
+  for (const [cx, cz] of order) {
+    const mark = mesher.roofMark();
+    const column = mesher.column(cx, cz);
+    const roofMore = (mesher.roofMark()[6] as number) - (mark[6] as number);
+    const more = column.reduce((sum, m) => sum + m.faces * 2, 0) + roofMore * 2;
+    if (budget && (triangles + more > budget.triangles || meshes.length + column.length + 1 > budget.calls)) {
+      mesher.roofReset(mark);
+      stopped = true;
+      break;
+    }
+    meshes.push(...column);
+    built.push([cx, cz]);
+    triangles += more;
+    onProgress?.(built.length, order.length, triangles);
+  }
+  const roof = mesher.roof();
+  if (roof) meshes.push(roof);
+  return { meshes, built, stopped, triangles };
 }
 
 /** Lava frames are four tiles side by side; the shader shifts the U coordinate. */

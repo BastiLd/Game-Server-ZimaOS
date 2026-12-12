@@ -13,6 +13,8 @@ export interface ReplayRequest {
   camera?: number;
   /** Auto-direction is on unless a caller asks otherwise (PLAN 11.6). */
   autoDirector?: boolean;
+  /** (Opus 5.5) Part C: scene file of the crime scene (URL under public/ or "mem:<id>"). */
+  scene?: string;
 }
 
 /** The only way to open REPLAY.exe. An open replay window is reused with the new parameters. */
@@ -23,6 +25,7 @@ export function openReplay(request: ReplayRequest): Promise<string | null> {
   if (request.at !== undefined) params.at = String(request.at);
   if (request.camera !== undefined) params.camera = String(request.camera);
   params.autoDirector = request.autoDirector === false ? '0' : '1';
+  if (request.scene !== undefined) params.scene = request.scene;
   return launch('replay', params);
 }
 

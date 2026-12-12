@@ -16,7 +16,8 @@ import type { ReplayData, Vec3 } from '@/data/types';
 import { poseAt, type Track } from '../choreo/generate';
 import type { RadarRow } from '../choreo/radar';
 import { itemDrawPos } from '../choreo/state';
-import { BOUNDS, CHUNK, SIGNAL_LEVER_TO_DOOR, SIGNAL_WIRE_TO_LAMP } from '../world/layout';
+import type { WorldBounds } from '../world/generate';
+import { CHUNK, SIGNAL_LEVER_TO_DOOR, SIGNAL_WIRE_TO_LAMP } from '../world/layout';
 
 const TRAIL_MS = 20_000;
 const TRAIL_STEP = 500;
@@ -57,6 +58,8 @@ export class OverlayRig {
   constructor(
     private readonly data: ReplayData,
     private readonly tracks: ReadonlyMap<string, Track>,
+    /** (Opus 5.5) Round after stage 10, part C: the bounds of the world in view. */
+    private readonly bounds: WorldBounds,
   ) {
     for (const figure of data.figures) {
       if (!figure.inScene) continue;
@@ -194,10 +197,11 @@ export class OverlayRig {
       };
       const [gx, gy, gz] = options.gridAt;
       const y = Math.floor(gy / CHUNK) * CHUNK;
-      for (let x = Math.ceil(BOUNDS.x0 / CHUNK) * CHUNK; x <= BOUNDS.x1; x += CHUNK)
-        push([x, y, BOUNDS.z0], [x, y, BOUNDS.z1], 0.5);
-      for (let z = Math.ceil(BOUNDS.z0 / CHUNK) * CHUNK; z <= BOUNDS.z1; z += CHUNK)
-        push([BOUNDS.x0, y, z], [BOUNDS.x1, y, z], 0.5);
+      const b = this.bounds;
+      for (let x = Math.ceil(b.x0 / CHUNK) * CHUNK; x <= b.x1; x += CHUNK)
+        push([x, y, b.z0], [x, y, b.z1], 0.5);
+      for (let z = Math.ceil(b.z0 / CHUNK) * CHUNK; z <= b.z1; z += CHUNK)
+        push([b.x0, y, z], [b.x1, y, z], 0.5);
       const box = (
         x0: number,
         y0: number,

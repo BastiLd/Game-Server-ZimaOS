@@ -23,6 +23,11 @@ import { Minimap } from '@/replay3d/hud/Minimap';
 import { Hud } from '@/replay3d/hud/Hud';
 import h from '@/replay3d/hud/hud.module.css';
 import { SidePanel } from '@/replay3d/panels/SidePanel';
+import { buildFraction, WorldPanel } from '@/replay3d/panels/WorldPanel';
+import { importantColumns } from '@/replay3d/world/important';
+import { DEMO_SCENE } from '@/replay3d/world/loadScene';
+import { useSceneBuild } from '@/replay3d/world/useSceneBuild';
+import type { Selection } from '@/replay3d/world/vaultscene';
 import { Timeline } from '@/replay3d/timeline/Timeline';
 import { Transport } from '@/replay3d/timeline/Transport';
 import { QUALITY_LEVELS, type Quality, usePrefsStore } from '@/state/prefs';
@@ -62,6 +67,9 @@ declare global {
       setLayer: (key: LayerKey, on: boolean) => void;
       frames: () => number;
       engine: ReplayEngine;
+      /** (Opus 5.5) Part C: state of the scene build and a new build with a selection. */
+      world: () => Record<string, unknown>;
+      buildWorld: (selection: Selection) => void;
     };
   }
 }
@@ -268,8 +276,8 @@ function Toolbar({
         <span>{t.toolbar.cut}</span>
         <Slider
           aria-label={t.toolbar.cut}
-          min={CUT_RANGE.min}
-          max={CUT_RANGE.max}
+          min={engine.cutRange.min}
+          max={engine.cutRange.max}
           value={cutY}
           width={90}
           disabled={disabled3d || !xray}
@@ -397,15 +405,46 @@ export default function Replay({ windowId, params }: AppWindowProps) {
     [data, params.from, params.to, params.at],
   );
   const auto = params.autoDirector !== '0';
-  const engine = useMemo(
-    () =>
-      data && window0 && !window0.empty
-        ? new ReplayEngine(data, window0, { camera: cameraOf(params.camera), auto, still, play })
-        : null,
-    // The engine lives as long as the case; new parameters only move the window.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, window0?.empty],
+  // (Opus 5.5) Part C: the world comes from the scene file of the case (vaultscene), built in a
+  // worker; on opening with the important chunks, in the WELT area with another selection.
+  const important = useMemo(
+    () => (data && window0 && !window0.empty ? importantColumns(data, window0) : null),
+    [data, window0],
   );
+  const { build, rebuild } = useSceneBuild(
+    data && window0 && !window0.empty ? (params.scene ?? DEMO_SCENE) : null,
+    important,
+  );
+  const generation = build?.generation ?? 0;
+  // The engine lives as long as the case and its world; new parameters only move the window.
+  // A new world (new generation) keeps the playhead, the camera, the director and the open tab
+  // of the one before. Held in state and replaced while rendering, so the old engine is at hand.
+  const [held, setHeld] = useState<{
+    data: ReplayData | null;
+    generation: number;
+    engine: ReplayEngine | null;
+  }>({
+    data: null,
+    generation: 0,
+    engine: null,
+  });
+  const wanted = Boolean(data && window0 && !window0.empty && build && generation > 0);
+  if (wanted ? held.data !== data || held.generation !== generation : held.engine !== null) {
+    let next: ReplayEngine | null = null;
+    if (wanted && data && window0 && build) {
+      const before = held.data === data ? (held.engine?.ui ?? null) : null;
+      next = new ReplayEngine(data, before ? { ...window0, at: before.t } : window0, {
+        camera: before ? before.camera : cameraOf(params.camera),
+        auto: before ? before.auto : auto,
+        still,
+        play,
+        built: build.built ?? undefined,
+      });
+      if (before) next.setTab(before.tab);
+    }
+    setHeld({ data: wanted ? data : null, generation: wanted ? generation : 0, engine: next });
+  }
+  const engine = held.engine;
   useEffect(() => () => engine?.dispose(), [engine]);
   const applied = useRef<string>('');
   useEffect(() => {
@@ -423,6 +462,13 @@ export default function Replay({ windowId, params }: AppWindowProps) {
     engine?.setQuality(level);
   }, [engine, level]);
 
+  const buildRef = useRef(build);
+  const rebuildRef = useRef(rebuild);
+  useEffect(() => {
+    buildRef.current = build;
+    rebuildRef.current = rebuild;
+  });
+
   // Test handle (only with ?debug).
   useEffect(() => {
     if (!engine || !debugMode()) return;
@@ -437,6 +483,16 @@ export default function Replay({ windowId, params }: AppWindowProps) {
       },
       frames: () => engine.frames,
       engine,
+      world: () => ({
+        status: buildRef.current?.status ?? null,
+        generation: buildRef.current?.generation ?? 0,
+        selection: buildRef.current?.selection ?? null,
+        info: buildRef.current?.info ?? null,
+        error: buildRef.current?.error ?? null,
+        report: engine.report,
+        bounds: engine.world.bounds,
+      }),
+      buildWorld: (selection) => rebuildRef.current(selection),
     };
     return () => {
       if (window.__replay?.engine === engine) delete window.__replay;
@@ -602,7 +658,7 @@ export default function Replay({ windowId, params }: AppWindowProps) {
           ? 'loading'
           : window0?.empty
             ? 'empty'
-            : progress < 1
+            : progress < 1 || !engine
               ? 'loading'
               : 'ready';
   const disabled3d = fallback || level === 'off' || state !== 'ready';
@@ -619,6 +675,7 @@ export default function Replay({ windowId, params }: AppWindowProps) {
     t.status.cursor(live.cursor ? live.cursor.join(' / ') : t.status.none),
   ];
   const showPanelColumn = !frame.maximized;
+  const worldPanel = <WorldPanel build={build} important={important ?? NO_COLUMNS} onBuild={rebuild} />;
 
   return (
     <AppFrame
@@ -652,6 +709,8 @@ export default function Replay({ windowId, params }: AppWindowProps) {
           <div className={s.viewport}>
             {state === 'ready' && engine ? (
               <Viewport
+                // (Opus 5.5) Part C: a new world is a new engine; the canvas starts over with it.
+                key={generation}
                 engine={engine}
                 windowId={windowId}
                 level={level}
@@ -660,19 +719,37 @@ export default function Replay({ windowId, params }: AppWindowProps) {
                 onContextFail={() => setFallback(true)}
               />
             ) : null}
-            {state === 'loading' && <LoadingCard progress={forced === 'loading' ? 0.55 : progress} />}
+            {state === 'loading' && (
+              <LoadingCard
+                progress={
+                  forced === 'loading'
+                    ? 0.55
+                    : Math.min(progress, engine ? 1 : Math.min(0.99, buildFraction(build?.progress ?? null)))
+                }
+              />
+            )}
             {state === 'empty' && <EmptyCard onClose={frame.onClose} />}
             {state === 'error' && <ErrorCard onRetry={replay.reload} onClose={frame.onClose} />}
             {frame.maximized && panelOverlay && engine && state === 'ready' && (
               <aside className={s.panelOverlay}>
-                <SidePanel engine={engine} theme={theme} onFullCase={() => fullCase(engine, data)} />
+                <SidePanel
+                  engine={engine}
+                  theme={theme}
+                  onFullCase={() => fullCase(engine, data)}
+                  world={worldPanel}
+                />
               </aside>
             )}
           </div>
           {showPanelColumn && (
             <aside className={s.panel} data-replay-panel>
               {engine && state === 'ready' ? (
-                <SidePanel engine={engine} theme={theme} onFullCase={() => fullCase(engine, data)} />
+                <SidePanel
+                  engine={engine}
+                  theme={theme}
+                  onFullCase={() => fullCase(engine, data)}
+                  world={worldPanel}
+                />
               ) : (
                 <div className={s.skeleton} aria-hidden="true" />
               )}
@@ -708,6 +785,8 @@ function fullCase(engine: ReplayEngine, data: ReplayData | null): void {
     { auto: engine.ui.auto },
   );
 }
+
+const NO_COLUMNS: [number, number][] = [];
 
 const fallbackStore = {
   getState: () => EMPTY_UI,

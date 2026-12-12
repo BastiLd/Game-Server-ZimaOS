@@ -145,6 +145,12 @@ const sign: Painter = (x, y, s) => planks(['#a8844e', '#b48f57', '#c09a60'])(x, 
 const path: Painter = (x, y, s) =>
   ramp(['#7c6a3c', '#8a7746', '#968250'], n2(x, y, s, 3) * 0.5 + grain(x, y, s) * 0.5);
 const redstone: Painter = (x, y, s) => ramp(['#7a0d08', '#b0160d', '#e02a16'], grain(x, y, s));
+/** (Opus 5.5) Unknown block: a grey crate with a dark frame and a cross brace. */
+const unknown: Painter = (x, y, s) => {
+  if (x === 0 || y === 0 || x === 15 || y === 15) return [70, 70, 74, 255];
+  if (x === y || x === 15 - y || x === 1 || y === 1 || x === 14 || y === 14) return [104, 104, 110, 255];
+  return ramp(['#8e8e94', '#9a9aa0', '#a4a4aa'], grain(x, y, s));
+};
 
 const PAINTERS: Record<number, Painter> = {
   [TILE.grassTop]: grassTop,
@@ -179,6 +185,7 @@ const PAINTERS: Record<number, Painter> = {
   [TILE.path]: path,
   [TILE.roof]: planks(ROOF),
   [TILE.redstone]: redstone,
+  [TILE.unknown]: unknown,
 };
 
 const EGA = EGA_PALETTE.map(hex);

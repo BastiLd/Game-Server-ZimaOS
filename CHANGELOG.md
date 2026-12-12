@@ -14,6 +14,12 @@ nach [SemVer](https://semver.org/lang/de/).
   und Inventar zeigen die Paket-Bilder sofort. Die Dateien bleiben im Browser
   (IndexedDB), es wird nichts hochgeladen und kein Paket mitgeliefert. Siehe
   `vault-os/docs/TEXTUREN.md`. (Opus 5.5)
+- **VAULT-OS: Welt als Text („vaultscene“)**. Das Replay liest den Tatort aus
+  einer Textdatei (Palette und Lauflängen je Chunk-Spalte, auch gezippt) und
+  baut die 3D-Welt erst im Browser in einem Web Worker. Im neuen Bereich WELT
+  von REPLAY.exe wählt man nur die wichtigen Chunks, einen Radius von 1 bis 8
+  Chunks oder alles. Format, Messwerte und Plugin-Entwurf in
+  `vault-os/docs/WELTFORMAT.md`. (Opus 5.5)
 
 ## [1.3.0] - 2026-12-11
 

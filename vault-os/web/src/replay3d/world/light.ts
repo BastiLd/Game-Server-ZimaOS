@@ -2,17 +2,17 @@
 // in the game. (Opus 5.5) The mesher averages them per vertex; the shaders read them back.
 import { BLOCKS, type BlockId } from './blocks';
 import { lightSources, type World } from './generate';
-import { SIZE } from './layout';
 
 export interface LightField {
   sky: Uint8Array;
   block: Uint8Array;
 }
 
-const STRIDE_Y = SIZE.x * SIZE.z;
-
 function spread(world: World, field: Uint8Array, queue: Int32Array, length: number): void {
   const data = world.data;
+  // (Opus 5.5) Round after stage 10, part C: the size of this world, not a fixed one.
+  const SIZE = world.size;
+  const STRIDE_Y = SIZE.x * SIZE.z;
   let head = 0;
   let tail = length;
   const cap = queue.length;
@@ -46,6 +46,7 @@ export function computeLight(world: World): LightField {
   const sky = new Uint8Array(total);
   const block = new Uint8Array(total);
   const queue = new Int32Array(total + 1);
+  const SIZE = world.size;
   // Sky: full light down to the first opaque block of every column.
   let length = 0;
   for (let z = 0; z < SIZE.z; z += 1) {

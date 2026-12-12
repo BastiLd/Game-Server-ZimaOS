@@ -17,9 +17,11 @@ import { computeRadar, fixedRadar, type RadarRow } from './choreo/radar';
 import { cueAt, eyeOf, itemAt, itemDrawPos, sceneAt, type SceneState } from './choreo/state';
 import { clockText } from './choreo/time';
 import type { ReplayWindow } from './choreo/window';
+import type { BuildReport, BuiltWorld } from './world/build';
 import { generateWorld, type World } from './world/generate';
 import { CHEST } from './world/layout';
 import { computeLight, type LightField } from './world/light';
+import type { MeshData } from './world/mesh';
 
 export const LAYER_KEYS = ['N', 'T', 'C', 'V', 'E', 'I', 'R', 'S', 'G', 'H'] as const;
 export type LayerKey = (typeof LAYER_KEYS)[number];
@@ -40,7 +42,7 @@ export const SPEEDS = [0.25, 0.5, 1, 2, 4, 8] as const;
 export const TICK_MS = 50;
 export const MAX_MARKERS = 20;
 export const CUT_RANGE = { min: -12, max: 76 } as const;
-export type PanelTab = 'events' | 'witnesses' | 'players' | 'markers' | 'info';
+export type PanelTab = 'events' | 'witnesses' | 'players' | 'markers' | 'info' | 'world';
 export type RadarRef = 'take' | 'drop' | 'now';
 
 export interface Marker {
@@ -143,6 +145,14 @@ export interface FigureView {
 export class ReplayEngine {
   readonly world: World;
   readonly field: LightField;
+  /**
+   * (Opus 5.5) Round after stage 10, part C: meshes and report of a world built from a
+   * vaultscene (null: the diorama from the seed, meshed by the scene itself).
+   */
+  readonly meshes: MeshData[] | null;
+  readonly report: BuildReport | null;
+  /** Height range of the X-ray cut: the bounds of this world. */
+  readonly cutRange: { min: number; max: number };
   readonly tracks: Map<string, Track>;
   readonly cameras: CameraRig;
   readonly store: StoreApi<ReplayUi>;
@@ -182,14 +192,20 @@ export class ReplayEngine {
       auto: boolean;
       still: boolean;
       play?: (sound: ReplaySound) => void;
+      /** A world built from a vaultscene (loadScene); without it the generator runs. */
+      built?: BuiltWorld;
     },
   ) {
     this.sound = options.play ?? (() => undefined);
     const t0 = performance.now();
-    this.world = generateWorld(data.seed);
+    const built = options.built ?? null;
+    this.world = built ? built.world : generateWorld(data.seed);
     const t1 = performance.now();
-    this.field = computeLight(this.world);
+    this.field = built ? built.field : computeLight(this.world);
     const t2 = performance.now();
+    this.meshes = built ? built.meshes : null;
+    this.report = built ? built.report : null;
+    this.cutRange = { min: this.world.bounds.y0, max: this.world.bounds.y1 };
     this.tracks = buildChoreography(data, this.world);
     const t3 = performance.now();
     this.timings = { world: t1 - t0, light: t2 - t1, choreo: t3 - t2 };
@@ -225,7 +241,7 @@ export class ReplayEngine {
       camera: options.camera ?? 'marker',
       target: this.targets[0] ?? '',
       xray: false,
-      cutY: CUT_RANGE.max,
+      cutY: this.cutRange.max,
       auto,
       night: false,
       hud: true,
@@ -617,7 +633,7 @@ export class ReplayEngine {
   }
 
   setCut(y: number): void {
-    this.set({ cutY: Math.max(CUT_RANGE.min, Math.min(CUT_RANGE.max, Math.round(y))) });
+    this.set({ cutY: Math.max(this.cutRange.min, Math.min(this.cutRange.max, Math.round(y))) });
   }
 
   toggleNight(): void {

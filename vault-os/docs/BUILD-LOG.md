@@ -1452,3 +1452,93 @@ Offen:           Modelle, Blockstates, Entity-Texturen, OptiFine/CTM und Pakete 
                  bewusst nicht unterstützt (TEXTUREN.md). Die Einfärbung ist ein Richtwert, je
                  Biom färbt das Spiel anders. Mit echten Paketen aus dem Netz nicht geprüft (nur
                  mit im Test erzeugten Paketen).
+
+## Runde nach Etappe 10, Teil C: Welt als Text („vaultscene“) (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-12
+Gebaut von:      Opus 5.5 (Commit „Welt als Text: vaultscene, Leser im Worker, Bereich WELT“)
+Auftrag:         Auftrag vom 12.12.2026, Teil C. Format und Messwerte in
+                 `docs/WELTFORMAT.md`, dort auch die Plugin-Regeln als ENTWURF.
+
+Fertig:          **Format** (`src/replay3d/world/vaultscene.ts`): JSON, auch als `.json.gz`
+                 (an den ersten Bytes erkannt, `DecompressionStream('gzip')`). Pflicht:
+                 `format`, `version` 1, `world`, `dimension`, `bounds`, `palette` (echte
+                 Blockzustände als Text), `chunks`, `focus`; dazu `important`, `extras`,
+                 `source`, `createdAt`. Chunks an Weltkoordinaten ausgerichtet, je Spalte Paare
+                 aus Anzahl und Palette-Index in der Reihenfolge y, z, x, leere Luftschichten
+                 oben und unten entfallen. Eine Zeile je Chunk, damit Diffs lesbar bleiben.
+                 **Spalte statt Sektion** nach Messung: gezippt 2,59 MB gegen 2,72 MB für
+                 16er-Sektionen mit eigener Palette, und einfacher.
+                 **Exporter**: `npm run scene:export` schreibt aus dem Diorama-Generator
+                 (Seed 88492) `public/scenes/tatort-demo.vaultscene.json` (17.257 Byte, gzip
+                 3.457 Byte, 25 Spalten, 17 Blockarten). Der Generator bleibt für Tests und als
+                 Rückfall.
+                 **Leser** (`build.ts`, `build.worker.ts`, `loadScene.ts`): `World` hat jetzt
+                 eigene Grenzen je Instanz; Licht, Höhlenkanten, Mesher, Overlays, Minikarte,
+                 Kameras und Sichtlinien lesen sie von der Welt statt aus `layout.ts`. Höhen,
+                 Fackeln und Bäume leitet der Leser aus den Blöcken ab. Dekodieren, Licht und
+                 Meshes laufen in einem Web Worker mit Fortschritt; die Puffer kommen als
+                 Transfer zurück. Ohne Worker läuft derselbe Code im Hauptthread; dass im
+                 Export wirklich der Worker baut, prüft check:export
+                 (`data-world-where="worker"`). Blocknamen gehen über `blockNames.ts` auf
+                 dieselben Kacheln wie in Teil B; unbekannte Blöcke werden graue Kisten und
+                 je Name gezählt.
+                 **Nicht geladene Chunks** sind Luft. Figuren dort zeigen nur den Namensmarker
+                 mit „außerhalb der geladenen Chunks“ (statt durch den Boden zu fallen).
+                 **Bereich WELT** in REPLAY.exe (`panels/WorldPanel.tsx`, alle Themes): Datei,
+                 Größe, Chunk-Spalten, Blockarten, Grenzen; Auswahl „Nur wichtige Chunks“
+                 (Standard), Radius 1, 2, 4, 8 (Radien, die die Datei schon abdecken,
+                 entfallen), „Alle“; Knopf „3D-Welt erstellen“ mit Fortschritt (Phase, Spalten
+                 x von y, Dreiecke, Dauer), Hinweis „Kann dauern“ bei großen Mengen, Bericht
+                 danach. Wichtige Chunks: `important` der Datei plus aus der Akte die Orte der
+                 Ereignisse, die Wegpunkte im Zeitfenster und der Mittelpunkt des Zeugenradius,
+                 je mit 1 Chunk Rand (Beispielwelt: 21 von 25 Spalten).
+                 **Budget**: 100.000 Welt-Dreiecke und 100 Welt-Meshes je Aufbau, damit das
+                 Bild bei Hoch unter 150.000 Dreiecken und 250 Draw Calls bleibt, dazu höchstens
+                 40 Millionen Zellen im Raster. Gebaut wird vom Tatort nach außen; wird eine
+                 Grenze erreicht, fehlen die entferntesten Spalten und das wird gemeldet.
+                 Niedrig kürzt wie bisher mit `nearChunks`.
+                 **Akten-Assistent**: [3D-TATORT-REPLAY GENERIEREN] macht im Prototyp den
+                 Schnappschuss (aus dem Generator, mit `important` aus der Akte), zeigt im
+                 Fortschritt Größe und Chunk-Zahl und öffnet das Replay mit dieser Datei.
+Entscheidungen:  Beim Öffnen baut das Replay gleich die wichtigen Chunks, damit es wie bisher
+                 ohne Klick eine Welt zeigt. Ein neuer Aufbau tauscht die Engine aus und behält
+                 Zeit, Kamera, Regie und offenen Reiter (Zustand im Render angepasst, kein Ref im
+                 Render). Der Canvas bekommt dabei einen neuen Schlüssel, sonst zeichnete er
+                 die alte Engine weiter. Der Fortschritt wird mit `flushSync` gezeichnet, weil
+                 die Worker-Nachrichten sonst hinter einem schweren 3D-Bild liegen bleiben.
+                 Fackeln stehen jetzt in Blockreihenfolge statt in Generator-Reihenfolge (die
+                 Liste ist dieselbe, der Round-Trip prüft das).
+Prüfung:         Vitest `vaultscene.test.ts` (11 Tests): Round-Trip Generator, Export, Laden
+                 ergibt ein byte-gleiches Raster aller 406.912 Blöcke, gleiche Höhen, Fackeln,
+                 Bäume, gleiches Licht und gleiche Meshes; gzip; Formatfehler (kaputtes JSON,
+                 falsches Format, falsche Version, fehlendes Feld, Palette-Index außerhalb,
+                 zu kurze Läufe, kaputtes gzip); unbekannte Blöcke; fehlende Chunks; nur
+                 wichtige Chunks; weniger Dreiecke bei kleinerer Auswahl; Budget-Abbruch;
+                 Zellgrenze.
+                 Neu `npm run check:welt` (Playwright, alle drei Themes): Auswahl wechseln, „3D-
+                 Welt erstellen“, Fortschritt sichtbar, die Dreiecke fallen mit kleinerer
+                 Auswahl, Budget im Bild, Bau im Worker, kein Konsolenfehler, Akten-Assistent
+                 öffnet das Replay mit `tatort-2026-ITM-88492.vaultscene.json`. Ergebnis auf
+                 dem Endstand in allen drei Themes: alle 25 Spalten 68.376 Welt-Dreiecke,
+                 wichtige 21 Spalten 65.652, Radius 1 (9 Spalten) 45.008; im Bild höchstens
+                 49.872 Dreiecke.
+                 **Bilder vorher und nachher** (`scripts/shoot-welt.mjs`, 3 Themes, 5 Kameras
+                 beim Fall um 00:33:40.412, Qualität hoch; vorher aus einem Worktree auf dem
+                 Stand vor Teil C): Abweichung über dem Rauschen zweier Vorher-Aufnahmen
+                 (4 × 4 verkleinert, Schwelle 24 Stufen) höchstens 0,89 % (Pixel, Bodycam) bei
+                 „Alle“ und 0,80 % bei „wichtig“; Realistisch 0,00 %, Aquarell höchstens
+                 0,63 %. Bilder und Vergleichsskript in den Projektdateien unter
+                 `game-server/vault-os/welt/`.
+Messung:         Große Testwelt (`npm run scene:measure`, im Test erzeugt, nicht im Repo),
+                 Werte in WELTFORMAT.md. 32 × 32 Spalten, Höhe −64 bis 320: Text 15,10 MB,
+                 gzip 2,59 MB; Radius 4: 844.632 Dreiecke, Meshes 1,3 s; Radius 8: 3,0 Mio.
+                 Dreiecke, 5,4 s; alle: 10,4 Mio. Dreiecke, 16,4 s (ohne Budget). Wörtlich
+                 32 Spalten: Text 0,44 MB, gzip 78,7 KB; 4 Spalten 66.058 Dreiecke, 8 Spalten
+                 123.930, alle 32 376.420. Der Engpass ist das Dreiecksbudget, nicht die Datei.
+                 Vorschlag (nicht gebaut): Greedy Meshing und das Weglassen unsichtbarer
+                 Höhlenflächen.
+Offen:           `extras` (Schilder, Truhen) wird gelesen, aber noch nicht gezeichnet. Die
+                 Blocktabelle kennt nur die Blöcke des Dioramas; Wasser, Sand, Erze und
+                 Steinsorten erscheinen als graue Kisten. Ladezeiten im Browser nur für die
+                 Beispielwelt gemessen (Worker, Software-Rendering: Blöcke 36 bis 45 ms, Licht
+                 19 bis 21 ms, Meshes 125 bis 159 ms), die große Testwelt nur in Node.

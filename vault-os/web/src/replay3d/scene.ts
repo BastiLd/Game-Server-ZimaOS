@@ -35,7 +35,7 @@ import { OverlayRig } from './fx/overlays';
 import { createArmGeometry, createFigureGeometry, FigureRig, UNIT } from './players/figure';
 import { createItemGeometry, paintItem, type PackItem } from './players/item';
 import { cavityEdges } from './world/cavity';
-import { BOUNDS, CHUNK, HUT, LAMP } from './world/layout';
+import { CHUNK, HUT, LAMP } from './world/layout';
 import { type MeshData, Mesher } from './world/mesh';
 import { SkyRig } from './world/sky';
 import { TraceRig } from './world/trace';
@@ -108,7 +108,17 @@ const LEVEL: Record<
 };
 
 /** Columns of chunks with the trace places (ramp, tunnel, chamber, niche): drawn on "Niedrig" too. */
-const SITE_COLUMNS = new Set(['2,2', '2,3', '3,2', '3,3']);
+/**
+ * The trace places stay visible on "Niedrig" whatever the distance: the mine, the tunnel and
+ * the chamber. (Opus 5.5) Round after stage 10: chunk columns are aligned to world
+ * coordinates, so the site is a box and every column touching it counts.
+ */
+const SITE_BOX = { x0: 136, x1: 168, z0: -32, z1: 0 };
+const inSite = (cx: number, cz: number): boolean =>
+  cx * CHUNK < SITE_BOX.x1 &&
+  cx * CHUNK + CHUNK > SITE_BOX.x0 &&
+  cz * CHUNK < SITE_BOX.z1 &&
+  cz * CHUNK + CHUNK > SITE_BOX.z0;
 
 interface ChunkMesh {
   data: MeshData;
@@ -196,7 +206,8 @@ export class ReplayScene {
   ) {
     this.materials = new ReplayMaterials(seed);
     const start = performance.now();
-    const meshes = new Mesher(engine.world, engine.field).build();
+    // (Opus 5.5) Round after stage 10, part C: a world built in the worker brings its meshes.
+    const meshes = engine.meshes ?? new Mesher(engine.world, engine.field).build();
     this.meshTimeMs = performance.now() - start;
     let triangles = 0;
     for (const data of meshes) {
@@ -259,7 +270,7 @@ export class ReplayScene {
     this.trace = new TraceRig(engine.world, engine.field, de.replay.sign);
     this.sky = new SkyRig([138, 40, -30], seed);
     this.effects = new EffectsRig(engine.data);
-    this.overlays = new OverlayRig(engine.data, engine.tracks);
+    this.overlays = new OverlayRig(engine.data, engine.tracks, engine.world.bounds);
     this.root.add(this.trace.root, this.sky.root, this.effects.root, this.overlays.root);
 
     // Lights: hemisphere, the moon and a pool of point lights for the nearest sources.
@@ -425,11 +436,11 @@ export class ReplayScene {
     if (near !== null) {
       for (const chunk of this.chunks) {
         const [cx, cz] = chunk.data.column;
-        const x0 = BOUNDS.x0 + cx * CHUNK;
-        const z0 = BOUNDS.z0 + cz * CHUNK;
+        const x0 = cx * CHUNK;
+        const z0 = cz * CHUNK;
         const dx = Math.max(x0 - pose.position[0], 0, pose.position[0] - (x0 + CHUNK));
         const dz = Math.max(z0 - pose.position[2], 0, pose.position[2] - (z0 + CHUNK));
-        const keep = Math.hypot(dx, dz) <= near || SITE_COLUMNS.has(`${cx},${cz}`);
+        const keep = Math.hypot(dx, dz) <= near || inSite(cx, cz);
         if (!keep) {
           chunk.mesh.visible = false;
           chunk.ghost.visible = false;
@@ -452,7 +463,10 @@ export class ReplayScene {
       const [cx, cy, cz] = pose.position;
       const closest = Math.min(Math.max(cy, p.y), p.y + 1.8);
       const tooClose = !ownView && Math.hypot(cx - p.x, cy - closest, cz - p.z) < 0.7;
-      const shown = (p.inScene || dissolving !== null) && !ui.hidden.includes(name) && !own && !tooClose;
+      // (Opus 5.5) Part C: outside the loaded chunks there is no ground: only the name marker.
+      const loaded = engine.world.isLoaded(Math.floor(p.x), Math.floor(p.z));
+      const shown =
+        (p.inScene || dissolving !== null) && !ui.hidden.includes(name) && !own && !tooClose && loaded;
       rig.root.visible = shown;
       const blob = this.blobs.get(name);
       if (blob) {
@@ -617,11 +631,12 @@ export class ReplayScene {
       if (!p || !p.inScene) continue;
       if (ownView && ui.target === figure.name) continue;
       const head: Vec3 = [p.x, p.y + (p.gait === 'sneak' ? 1.75 : 2.05), p.z];
+      const outside = !engine.world.isLoaded(Math.floor(p.x), Math.floor(p.z));
       out.push({
         id: `name:${figure.name}`,
         kind: 'name',
         text: figure.name,
-        sub: de.replay.gait[p.gait],
+        sub: outside ? de.replay.world.outside : de.replay.gait[p.gait],
         color: this.hex(figure.name),
         position: head,
         through: ui.layers.N,

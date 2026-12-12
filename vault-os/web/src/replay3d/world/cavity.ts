@@ -4,7 +4,6 @@
 // shaft show up as clean outlines.
 import { BLOCKS } from './blocks';
 import type { World } from './generate';
-import { BOUNDS } from './layout';
 
 const DIRS: [number, number, number][] = [
   [1, 0, 0],
@@ -39,9 +38,13 @@ export function cavityEdges(world: World): Float32Array {
     world.inside(x, y, z) && !opaque(x, y, z) && y < world.top(x, z);
   const out: number[] = [];
   const seen = new Set<number>();
-  for (let y = BOUNDS.y0; y < BOUNDS.y1; y += 1) {
-    for (let z = BOUNDS.z0; z < BOUNDS.z1; z += 1) {
-      for (let x = BOUNDS.x0; x < BOUNDS.x1; x += 1) {
+  // (Opus 5.5) Round after stage 10, part C: the bounds of this world.
+  const bb = world.bounds;
+  const sy = world.size.y + 2;
+  const sz = world.size.z + 2;
+  for (let y = bb.y0; y < bb.y1; y += 1) {
+    for (let z = bb.z0; z < bb.z1; z += 1) {
+      for (let x = bb.x0; x < bb.x1; x += 1) {
         if (!cavity(x, y, z)) continue;
         for (const n of DIRS) {
           if (!opaque(x + n[0], y + n[1], z + n[2])) continue;
@@ -70,8 +73,7 @@ export function cavityEdges(world: World): Float32Array {
               ];
               // Edges are unit long and axis aligned: start corner and axis make the key.
               const key =
-                ((base[0] + 1) * 128 + (base[1] + 20)) * 128 * 4 +
-                (base[2] + 80) * 4 +
+                (((base[0] - bb.x0 + 1) * sy + (base[1] - bb.y0 + 1)) * sz + (base[2] - bb.z0 + 1)) * 3 +
                 (other[0] ? 0 : other[1] ? 1 : 2);
               if (seen.has(key)) continue;
               seen.add(key);

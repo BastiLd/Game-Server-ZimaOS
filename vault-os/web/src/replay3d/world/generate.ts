@@ -20,10 +20,10 @@ import {
   rampFeet,
   rampPoint,
   SHAFT,
-  SIZE,
   SURFACE,
   type TorchSpot,
   TUNNEL,
+  CHUNK,
 } from './layout';
 
 /** Small seeded hash in [0, 1). */
@@ -82,21 +82,49 @@ const FLAT_LINES: [number, number][][] = [
   ],
 ];
 
+/** Block bounds of a world, upper bounds exclusive. */
+export interface WorldBounds {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  z0: number;
+  z1: number;
+}
+
+/**
+ * (Opus 5.5) Round after stage 10, part C: every world carries its own bounds, origin and size
+ * (the diorama from the seed, or a scene read from a vaultscene file). Nothing outside the
+ * bounds exists: it reads as air.
+ */
 export class World {
-  readonly data = new Uint8Array(SIZE.x * SIZE.y * SIZE.z);
+  readonly bounds: WorldBounds;
+  readonly origin: Vec3;
+  readonly size: { x: number; y: number; z: number };
+  readonly data: Uint8Array;
   /** Highest solid block of each column (for the sky light and the fallback map). */
-  readonly height = new Int16Array(SIZE.x * SIZE.z);
-  readonly torches: TorchSpot[] = [];
-  readonly trees: Vec3[] = [];
+  readonly height: Int16Array;
+  torches: TorchSpot[] = [];
+  trees: Vec3[] = [];
+  /** Chunk columns with blocks ("cx,cz", aligned to world coordinates); null: all of them. */
+  loaded: Set<string> | null = null;
+
+  constructor(bounds: WorldBounds) {
+    this.bounds = { ...bounds };
+    this.origin = [bounds.x0, bounds.y0, bounds.z0];
+    this.size = { x: bounds.x1 - bounds.x0, y: bounds.y1 - bounds.y0, z: bounds.z1 - bounds.z0 };
+    this.data = new Uint8Array(this.size.x * this.size.y * this.size.z);
+    this.height = new Int16Array(this.size.x * this.size.z).fill(bounds.y0);
+  }
 
   index(x: number, y: number, z: number): number {
-    return x - BOUNDS.x0 + SIZE.x * (z - BOUNDS.z0 + SIZE.z * (y - BOUNDS.y0));
+    const b = this.bounds;
+    return x - b.x0 + this.size.x * (z - b.z0 + this.size.z * (y - b.y0));
   }
 
   inside(x: number, y: number, z: number): boolean {
-    return (
-      x >= BOUNDS.x0 && x < BOUNDS.x1 && y >= BOUNDS.y0 && y < BOUNDS.y1 && z >= BOUNDS.z0 && z < BOUNDS.z1
-    );
+    const b = this.bounds;
+    return x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1 && z >= b.z0 && z < b.z1;
   }
 
   get(x: number, y: number, z: number): BlockId {
@@ -119,17 +147,38 @@ export class World {
   feet(x: number, z: number, near: number): number {
     const bx = Math.floor(x);
     const bz = Math.floor(z);
+    // (Opus 5.5) Part C: no ground where nothing was loaded; the figure keeps its height.
+    if (!this.isLoaded(bx, bz)) return near;
     let y = Math.floor(near + 0.5);
     if (BLOCKS[this.get(bx, y, bz)].solid) {
-      while (y < BOUNDS.y1 && BLOCKS[this.get(bx, y, bz)].solid) y += 1;
+      while (y < this.bounds.y1 && BLOCKS[this.get(bx, y, bz)].solid) y += 1;
       return y;
     }
-    while (y > BOUNDS.y0 && !BLOCKS[this.get(bx, y - 1, bz)].solid) y -= 1;
+    while (y > this.bounds.y0 && !BLOCKS[this.get(bx, y - 1, bz)].solid) y -= 1;
     return y;
   }
 
   top(x: number, z: number): number {
-    return this.height[x - BOUNDS.x0 + SIZE.x * (z - BOUNDS.z0)] ?? SURFACE;
+    if (x < this.bounds.x0 || x >= this.bounds.x1 || z < this.bounds.z0 || z >= this.bounds.z1)
+      return this.bounds.y0;
+    return this.height[x - this.bounds.x0 + this.size.x * (z - this.bounds.z0)] ?? this.bounds.y0;
+  }
+
+  /** Is the chunk column of a block position loaded (part of the built world)? */
+  isLoaded(x: number, z: number): boolean {
+    if (!this.loaded)
+      return x >= this.bounds.x0 && x < this.bounds.x1 && z >= this.bounds.z0 && z < this.bounds.z1;
+    return this.loaded.has(`${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`);
+  }
+
+  /** Chunk columns touched by the bounds, aligned to world coordinates (cx = floor(x / 16)). */
+  columns(): [number, number][] {
+    const out: [number, number][] = [];
+    const b = this.bounds;
+    for (let cz = Math.floor(b.z0 / CHUNK); cz <= Math.floor((b.z1 - 1) / CHUNK); cz += 1)
+      for (let cx = Math.floor(b.x0 / CHUNK); cx <= Math.floor((b.x1 - 1) / CHUNK); cx += 1)
+        out.push([cx, cz]);
+    return out;
   }
 }
 
@@ -147,11 +196,83 @@ function fillBox(
     for (let z = z0; z <= z1; z += 1) for (let x = x0; x <= x1; x += 1) world.set(x, y, z, block);
 }
 
+/**
+ * (Opus 5.5) Round after stage 10, part C: torches are blocks, as in the game. A wall torch
+ * sits in an air cell and faces away from the wall it hangs on ("north" = towards -z); its
+ * flame is 0.15 from that wall and 0.3 above the cell floor, a standing torch burns in the
+ * middle, 0.6 up. The generator and the vaultscene reader both place torches only through
+ * this function, so the torch list of a scene follows from its blocks alone.
+ */
+export const TORCH_FACING = {
+  north: [0, -1],
+  south: [0, 1],
+  east: [1, 0],
+  west: [-1, 0],
+} as const satisfies Record<string, [number, number]>;
+export type TorchFacing = keyof typeof TORCH_FACING | 'up';
+
+export function torchSpot(x: number, y: number, z: number, facing: TorchFacing): TorchSpot {
+  if (facing === 'up') return { position: [x + 0.5, y + 0.6, z + 0.5], facing: [0, 0] };
+  const [fx, fz] = TORCH_FACING[facing];
+  return { position: [x + 0.5 - fx * 0.35, y + 0.3, z + 0.5 - fz * 0.35], facing: [fx, fz] };
+}
+
+/** Cardinal facing closest to a direction (x, z). */
+export function facingOf(dx: number, dz: number): Exclude<TorchFacing, 'up'> {
+  if (Math.abs(dx) >= Math.abs(dz)) return dx >= 0 ? 'east' : 'west';
+  return dz >= 0 ? 'south' : 'north';
+}
+
+/** Torch cells of a world while it is built: block index → facing. */
+const torchCells = new WeakMap<World, Map<number, TorchFacing>>();
+function placeTorch(world: World, x: number, y: number, z: number, facing: TorchFacing): void {
+  if (!world.inside(x, y, z) || BLOCKS[world.get(x, y, z)].solid) return;
+  let cells = torchCells.get(world);
+  if (!cells) {
+    cells = new Map();
+    torchCells.set(world, cells);
+  }
+  cells.set(world.index(x, y, z), facing);
+}
+
+/**
+ * Torches, trees and heights from the blocks (shared by the generator and the reader). Torch
+ * cells are listed in block order (y, then z, then x); a tree is a column of logs with leaves
+ * right above its top, standing on a block that is no log.
+ */
+export function finishWorld(world: World, torches: ReadonlyMap<number, TorchFacing>): void {
+  const { x: sx, z: sz } = world.size;
+  const [ox, oy, oz] = world.origin;
+  world.torches = [...torches.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([index, facing]) => {
+      const x = index % sx;
+      const z = Math.floor(index / sx) % sz;
+      const y = Math.floor(index / (sx * sz));
+      return torchSpot(x + ox, y + oy, z + oz, facing);
+    });
+  heights(world);
+  world.trees = [];
+  const { y0, y1 } = world.bounds;
+  for (let z = world.bounds.z0; z < world.bounds.z1; z += 1) {
+    for (let x = world.bounds.x0; x < world.bounds.x1; x += 1) {
+      for (let y = y0; y < y1; y += 1) {
+        if (world.get(x, y, z) !== B.log || world.get(x, y - 1, z) === B.log) continue;
+        let top = y;
+        while (world.get(x, top + 1, z) === B.log) top += 1;
+        if (world.get(x, top + 1, z) === B.leaves) world.trees.push([x + 0.5, y, z + 0.5]);
+        y = top;
+      }
+    }
+  }
+}
+
 function terrain(world: World, seed: number): void {
   const hutCx = (HUT.x0 + HUT.x1 + 1) / 2;
   const hutCz = (HUT.z0 + HUT.z1 + 1) / 2;
-  for (let z = BOUNDS.z0; z < BOUNDS.z1; z += 1) {
-    for (let x = BOUNDS.x0; x < BOUNDS.x1; x += 1) {
+  const b = world.bounds;
+  for (let z = b.z0; z < b.z1; z += 1) {
+    for (let x = b.x0; x < b.x1; x += 1) {
       const cx = x + 0.5;
       const cz = z + 0.5;
       // Flat within six blocks of the hut and the mine entrance and along the walks.
@@ -162,9 +283,9 @@ function terrain(world: World, seed: number): void {
       const mask = smooth(Math.max(0, Math.min(1, (near - 6) / 5)));
       const hill = (valueNoise(x, z, 11, seed) * 2 - 1) * 2.4 + (valueNoise(x, z, 5, seed + 7) - 0.5);
       const top = SURFACE + Math.max(-2, Math.min(2, Math.round(hill * mask)));
-      for (let y = BOUNDS.y0; y <= top; y += 1) {
+      for (let y = b.y0; y <= top; y += 1) {
         let block: BlockId = B.stone;
-        if (y === BOUNDS.y0) block = B.bedrock;
+        if (y === b.y0) block = B.bedrock;
         else if (y <= -1) block = B.deepslate;
         else if (y === top) block = B.grass;
         else if (y >= top - 3) block = B.dirt;
@@ -173,8 +294,8 @@ function terrain(world: World, seed: number): void {
     }
   }
   // The dirt path, sunk by one block on the last stretch before the entrance.
-  for (let z = BOUNDS.z0; z < BOUNDS.z1; z += 1) {
-    for (let x = BOUNDS.x0; x < BOUNDS.x1; x += 1) {
+  for (let z = b.z0; z < b.z1; z += 1) {
+    for (let x = b.x0; x < b.x1; x += 1) {
       const d = polylineDistance(x + 0.5, z + 0.5, PATH);
       if (d > 1.1) continue;
       if (Math.hypot(x + 0.5 - 141, z + 0.5 + 22) < 8.5) {
@@ -202,14 +323,21 @@ function ramp(world: World): void {
       }
     }
   }
-  // A torch every eight blocks on the outer wall.
+  // A torch every eight blocks on the outer wall. (Opus 5.5) As a wall torch in the air cell at
+  // the wall, facing the axis (round after stage 10: torches are blocks).
   for (let arc = 8; arc < RAMP_ANGLE * RAMP.radius; arc += 8) {
     const angle = arc / RAMP.radius;
-    const [x, z] = rampPoint(angle, RAMP.outer - 0.15);
-    world.torches.push({
-      position: [x, rampFeet(angle) + 2.1, z],
-      facing: [-Math.sin(angle), Math.cos(angle)],
-    });
+    const [px, pz] = rampPoint(angle, RAMP.outer - 0.15);
+    const facing = facingOf(-Math.sin(angle), Math.cos(angle));
+    const [fx, fz] = TORCH_FACING[facing];
+    let x = Math.floor(px);
+    let z = Math.floor(pz);
+    const y = rampFeet(angle) + 2;
+    if (BLOCKS[world.get(x, y, z)].solid) {
+      x += fx;
+      z += fz;
+    }
+    placeTorch(world, x, y, z, facing);
   }
 }
 
@@ -224,13 +352,10 @@ function underground(world: World): void {
   fillBox(world, NICHE.x0, NICHE.x1, NICHE.y0, NICHE.y1, NICHE.z0, NICHE.z1, B.air);
   fillBox(world, SHAFT.x, SHAFT.x, SHAFT.y0, SHAFT.y1, SHAFT.z, SHAFT.z, B.air);
   world.set(LAMP[0], LAMP[1], LAMP[2], B.lamp);
-  const t = 14.3;
-  world.torches.push(
-    { position: [CHAMBER.x0 + 0.15, t, -11.5], facing: [1, 0] },
-    { position: [CHAMBER.x1 + 0.85, t, -11.5], facing: [-1, 0] },
-    { position: [152.5, t, CHAMBER.z0 + 0.15], facing: [0, 1] },
-    { position: [151.5, t, CHAMBER.z1 + 0.85], facing: [0, -1] },
-  );
+  placeTorch(world, CHAMBER.x0, 14, -12, 'east');
+  placeTorch(world, CHAMBER.x1, 14, -12, 'west');
+  placeTorch(world, 152, 14, CHAMBER.z0, 'south');
+  placeTorch(world, 151, 14, CHAMBER.z1, 'north');
 }
 
 function hut(world: World): void {
@@ -258,19 +383,15 @@ function hut(world: World): void {
   fillBox(world, x1 + 1, x1 + 1, roof - 1, roof - 1, z0 - 1, z1 + 1, B.roof);
   world.set(BENCH[0], BENCH[1], BENCH[2], B.bench);
   world.set(CHEST[0], CHEST[1], CHEST[2], B.chest);
-  world.torches.push(
-    { position: [119.5, 66.3, z0 + 1.15], facing: [0, 1] },
-    { position: [124.5, 66.3, z0 + 1.15], facing: [0, 1] },
-  );
+  placeTorch(world, 119, 66, z0 + 1, 'south');
+  placeTorch(world, 124, 66, z0 + 1, 'south');
 }
 
 function mineEntrance(world: World): void {
   for (const x of [FRAME.x0, FRAME.x1]) fillBox(world, x, x, SURFACE - 1, FRAME.top, FRAME.z, FRAME.z, B.log);
   fillBox(world, FRAME.x0, FRAME.x1, FRAME.top + 1, FRAME.top + 1, FRAME.z, FRAME.z, B.log);
-  world.torches.push(
-    { position: [FRAME.x0 + 0.5, 65.6, FRAME.z - 0.15], facing: [0, -1] },
-    { position: [FRAME.x1 + 0.5, 65.6, FRAME.z - 0.15], facing: [0, -1] },
-  );
+  placeTorch(world, FRAME.x0, 65, FRAME.z - 1, 'north');
+  placeTorch(world, FRAME.x1, 65, FRAME.z - 1, 'north');
 }
 
 /** Six to eight trees around the hut, away from the walks. */
@@ -304,7 +425,6 @@ function trees(world: World, seed: number): void {
       }
     }
     for (let y = ground + 1; y <= top; y += 1) world.set(x, y, z, B.log);
-    world.trees.push([x + 0.5, ground + 1, z + 0.5]);
   });
 }
 
@@ -315,17 +435,19 @@ function ownerWall(world: World): void {
 }
 
 function heights(world: World): void {
-  for (let z = BOUNDS.z0; z < BOUNDS.z1; z += 1) {
-    for (let x = BOUNDS.x0; x < BOUNDS.x1; x += 1) {
-      let y = BOUNDS.y1 - 1;
-      while (y > BOUNDS.y0 && !BLOCKS[world.get(x, y, z)].opaque) y -= 1;
-      world.height[x - BOUNDS.x0 + SIZE.x * (z - BOUNDS.z0)] = y;
+  const b = world.bounds;
+  for (let z = b.z0; z < b.z1; z += 1) {
+    for (let x = b.x0; x < b.x1; x += 1) {
+      let y = b.y1 - 1;
+      while (y > b.y0 && !BLOCKS[world.get(x, y, z)].opaque) y -= 1;
+      world.height[x - b.x0 + world.size.x * (z - b.z0)] = y;
     }
   }
 }
 
+/** The diorama of the demo case from its seed (PLAN 11.3), inside the bounds of layout.ts. */
 export function generateWorld(seed: number): World {
-  const world = new World();
+  const world = new World(BOUNDS);
   terrain(world, seed);
   ramp(world);
   underground(world);
@@ -333,7 +455,8 @@ export function generateWorld(seed: number): World {
   mineEntrance(world);
   trees(world, seed);
   ownerWall(world);
-  heights(world);
+  finishWorld(world, torchCells.get(world) ?? new Map());
+  torchCells.delete(world);
   return world;
 }
 

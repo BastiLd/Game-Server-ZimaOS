@@ -106,6 +106,7 @@ export const TILE_SOURCES: Readonly<Record<TileName, TileSource | null>> = {
   path: { keys: [block('dirt_path_top'), block('grass_path_top')] },
   roof: null,
   redstone: { keys: [block('redstone_dust_dot')] },
+  unknown: null,
 };
 
 /** Every key VAULT-OS can use, for the preview grid and the report. */
