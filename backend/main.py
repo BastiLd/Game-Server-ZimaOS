@@ -563,7 +563,7 @@ async def _lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="CraftControl Backend", version="1.3.0", lifespan=_lifespan)
+app = FastAPI(title="CraftControl Backend", version="1.4.0", lifespan=_lifespan)
 
 
 # v1.2.0: Dynamisches CORS. Liest die erlaubten Origins zur Laufzeit aus der

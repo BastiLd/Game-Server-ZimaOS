@@ -1605,3 +1605,36 @@ Prüfung:         Mit dem endgültigen Check (inklusive Regressionsschritt) und 
                  drag“, der Fall wurde also jedes Mal wirklich geprüft. Vor dem
                  Regressionsschritt lief der robuste Check ebenfalls 10 + 3 + 3 Mal grün.
                  Logs lagen in /tmp und sind nicht im Repo.
+
+## Release 1.4.0 vorbereitet (Opus 5.5)
+Status:          fertig                          Datum: 2026-12-12
+Gebaut von:      Opus 5.5 (Commit „Release 1.4.0 vorbereiten“)
+Auftrag:         Auftrag vom 12.12.2026, Teil E. Basti erlaubt dieses Release ausdrücklich.
+Gesamtlauf:      Auf dem Endstand nach Teil D (cacef45), nacheinander auf dem Dev-Server
+                 (4 Kerne, Software-Rendering), alle grün: typecheck, lint, format:check,
+                 test (68 Tests in 9 Dateien), npm audit (0 Schwachstellen), check:plugin,
+                 check:styleguide (19 s), check:os (148 s), check:p0 (197 s), check:p1
+                 (306 s), check:p2 (66 s), check:replay (674 s), check:themes (74 s),
+                 check:gfx (23 s), check:states (138 s), check:alpha (32 s), check:texturen
+                 (181 s), check:welt (81 s), tour in allen drei Themes (234 s), check:archive
+                 mit allen Abschnitten und Hover in allen vier Schubladen (2973 s),
+                 check:export --build für „/“ (116 s) und mit --base-path /vault (102 s; je
+                 20 Programme aus dem Startmenü, Replay-Welt und Textur-Paket im Worker).
+                 Der Export enthält kein Textur-Paket (keine .zip, kein pack.mcmeta).
+                 Ehrlich: Nach Teil A und B liefen auf den Zwischenständen typecheck, lint,
+                 format:check und test sowie die Checks des jeweiligen Teils; check:plugin
+                 hatte ich dabei übersehen (Nachtrag bei Teil B). Der vollständige Lauf aller
+                 Prüfungen ist dieser hier auf dem Endstand.
+Docker:          Der Docker-Daemon ließ sich in der Cloud-Sitzung starten. `docker build .`
+                 scheitert dort in der Panel-Stufe an `apt-get` (deb.debian.org ist aus der
+                 Sitzung nicht erreichbar), nicht am Code. Die VAULT-OS-Stufe
+                 (`--target vault`) baut durch, mit einer Kopie des Dockerfiles, die nur das
+                 Zertifikat des Ausgangs-Proxys der Sitzung einfügt; das Ergebnis liegt unter
+                 /vault/ (Pfade `/vault/_next/...`), mit Beispielszene, ohne Paket. Das ganze
+                 Image ist hier also nicht geprüft; das baut der Workflow beim Tag.
+Versionen:       `backend/main.py` (FastAPI-Version) auf 1.4.0. `web/app.js`, `web/index.html`
+                 und `web/style.css` hat der Release-Commit von 1.3.0 zwar geändert, sie
+                 tragen aber keine Versionsnummer (nur Kommentare wie „v1.2.4:“ an einzelnen
+                 Funktionen), daher dort nichts zu erhöhen. CHANGELOG: Abschnitt
+                 „[1.4.0] - 2026-12-12“ mit Hinzugefügt, Geändert, Behoben und dem Hinweis
+                 auf `CRAFTCONTROL_TOKEN`. Das Panel selbst ist seit 1.3.0 unverändert.

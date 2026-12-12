@@ -4,7 +4,15 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [1.4.0] - 2026-12-12
+
+Das Panel selbst (Backend und Weboberfläche) ist gegenüber 1.3.0 unverändert,
+nur die Versionsnummer steigt. Alle Neuerungen betreffen die VAULT-OS-Vorschau
+unter `/vault/` (weiter nur Mock-Daten, ALPHA 0.1) und ihre Prüfungen.
+
+**Hinweis:** Wird das Panel von außerhalb des Heimnetzes erreichbar betrieben,
+vorher `CRAFTCONTROL_TOKEN` setzen (siehe README, „Konfiguration ueber
+Environment-Variablen“).
 
 ### Hinzugefügt
 - **VAULT-OS: Ressourcenpakete (TEXTUREN.exe)**. Ein oder mehrere Pakete der
@@ -20,8 +28,32 @@ nach [SemVer](https://semver.org/lang/de/).
   von REPLAY.exe wählt man nur die wichtigen Chunks, einen Radius von 1 bis 8
   Chunks oder alles. Format, Messwerte und Plugin-Entwurf in
   `vault-os/docs/WELTFORMAT.md`. (Opus 5.5)
+- **VAULT-OS: Alpha-Export (Etappe 10)**. Die Vorschau lässt sich als statische
+  Seite exportieren, mit leerem Basispfad oder unter einem Unterpfad wie
+  `/vault`; Anleitung in `vault-os/docs/DEPLOY.md`. Dazu die Kennzeichnung
+  ALPHA 0.1 mit Hinweisfenster beim ersten Besuch, der Mojang-Hinweis, Titel,
+  Favicon und Vorschaubild. (Opus 5.5)
+- **VAULT-OS: neue Prüfungen**: `check:export` (baut den Export, prüft ihn mit
+  Basispfad und dass die Web Worker wirklich laufen), `check:alpha`,
+  `check:texturen`, `check:welt` und in `check:archive` ein Abschnitt „hover“,
+  der mit echter Maus misst. (Opus 5.5)
+
+### Geändert
+- **Trailer-Pegel**: Das Schnittskript `vault-os/web/scripts/trailer/edit.py`
+  hat eine reproduzierbare Endstufe (fester Gain auf −14 LUFS, Limiter, Messung
+  der fertigen MP4), `measure` meldet PASS oder FAIL mit Exit-Code. Die
+  Trailer selbst liegen nicht im Repository. (Opus 5.5)
+- VAULT-OS: Bildschirmfotos liegen nicht mehr im Repository
+  (`vault-os/docs/screenshots/*.png` wird ignoriert, `INDEX.md` bleibt).
+  (Opus 5.5)
 
 ### Behoben
+- **VAULT-OS: Archiv-Hover und Klick**. Fährt die Maus über eine Akte, hebt
+  sie sich gerade nach oben, statt zu kippen und nach unten zu rutschen.
+  Getroffen wird die Akte, die man sieht: Vorher lag das Trefferziel oft
+  hinter den Akten davor, ein Klick öffnete eine falsche oder gar keine Akte,
+  und die Auswahl flackerte zwischen Nachbarn. Gilt in allen drei Themes.
+  (Opus 5.5)
 - **VAULT-OS: Fenster gleich nach dem Öffnen ziehen**. Wurde ein Fenster
   gezogen, während sein Programm noch lud, blieb es nach dem ersten Schritt
   stehen, weil die Titelleiste beim Laden ersetzt wurde. Verschieben und
