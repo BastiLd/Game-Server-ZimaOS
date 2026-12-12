@@ -122,8 +122,9 @@ bleiben frei. Die Tasten im Archiv und im Replay stehen in der Hilfe
   `repo.papermc.io`; `./gradlew build` läuft damit ohne Fehler und Warnung
   (siehe BUILD-LOG, Abnahme H1).
 - **Keine generierten Assets.** Texturen, Skins und Bilder entstehen prozedural
-  zur Laufzeit, Higgsfield wurde nicht genutzt (0 von 50 Credits, siehe
-  `docs/CREDITS.md`).
+  zur Laufzeit. Higgsfield wurde nur für die Trailer-Musik genutzt (20,94 von 50
+  Credits, siehe `docs/CREDITS.md`), der Prototyp selbst enthält keine generierten
+  Assets.
 - **Sound** ist synthetisch (Web Audio) und startet erst nach der ersten Eingabe.
 - **Kleine Bildschirme.** Unter 1280×720 erscheint ein Hinweis, die Oberfläche
   ist für Maus und Tastatur am Desktop gebaut, nicht für Touch.
