@@ -1080,7 +1080,7 @@ Umsetzung:       `web/scripts/trailer/`: `rec.mjs` nimmt Bild für Bild auf. Die
                  schneidet auf die gemessenen Abschnitte der Musik (Lautstärke und Einsätze).
 Ergebnis:        Trailer 1 bis 3 je 48 s, Trailer 4 62 s, 1920x1080, 30 fps, -14 LUFS.
 Entscheidungen:  1. Musik bei Higgsfield erzeugt (20,94 Credits); der Download-Server war aus
-                 der Sitzung gesperrt, robert hat die Dateien hochgeladen. 2. Trailer 4 nutzt
+                 der Sitzung gesperrt, die Dateien wurden vom Auftraggeber hochgeladen. 2. Trailer 4 nutzt
                  Ausschnitte aller drei Stücke statt eines vierten (spart Credits). 3. Aufnahmen
                  mit 1280x720 CSS-Pixeln bei Faktor 1,5, damit die Oberfläche im Bild groß genug
                  ist. 4. Videos nicht im Repository (zusammen rund 180 MB).
