@@ -5,7 +5,8 @@ VAULT-OS kann je Server die Block- und Item-Texturen der passenden Minecraft-
 Version zeigen. Mitgeliefert wird davon nichts: Erst wenn jemand im Panel eine
 Version anfordert, laedt dieses Modul die Client-Datei dieser Version direkt
 von Mojang, prueft Groesse und SHA-1 und behaelt nur die Bilder unter
-``assets/minecraft/textures/block`` und ``.../item`` (ein bis zwei MB).
+``assets/minecraft/textures/block`` und ``.../item`` sowie die Truhe
+(``entity/chest/normal.png``), zusammen rund 1 MB.
 
   * GET /api/textures/overview   Server mit aufgeloester Version, waehlbare
                                  Versionen (ab 1.13), schon geladene Versionen
@@ -36,7 +37,8 @@ from fastapi.responses import FileResponse
 log = logging.getLogger("craftcontrol.textures")
 
 VERSION_RE = re.compile(r"\d{1,3}(\.\d{1,3}){1,2}", re.ASCII)
-TEXTURE_RE = re.compile(r"assets/minecraft/textures/(block|item)/[A-Za-z0-9_./-]+\.png(\.mcmeta)?")
+TEXTURE_RE = re.compile(
+    r"assets/minecraft/textures/((block|item)/[A-Za-z0-9_./-]+|entity/chest/normal)\.png(\.mcmeta)?")
 FIRST_VERSION = (1, 13)                     # vorher hiessen die Ordner blocks/items
 MAX_CLIENT_BYTES = 200 * 1024 * 1024        # heutige Client-Dateien: rund 30 MB
 MAX_TEXTURE_BYTES = 100 * 1024 * 1024       # entpackt; heute rund 2 MB
@@ -170,7 +172,7 @@ class TextureCache:
 
     @staticmethod
     def _extract(jar: Path, packed: Path, version: str) -> int:
-        """Nur Block- und Item-Bilder, unveraendert; alles andere bleibt in der Client-Datei."""
+        """Nur Block- und Item-Bilder und die Truhe, unveraendert; alles andere bleibt in der Client-Datei."""
         count, total = 0, 0
         meta = {"pack": {"description": f"Minecraft {version}", "pack_format": 0}}
         with zipfile.ZipFile(jar) as source, \

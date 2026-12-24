@@ -1709,3 +1709,23 @@ Entscheidungen:  - Änderungen am Beispielserver gelten bis zum Neuladen der Sei
                    gelesen. Im Fall passiert dort nichts, das steht neben der Karte.
 Prüfung:         vitest (state.test.ts, lib.test.ts), neu `check:funktionen` in allen drei Themes,
                  dazu die angepassten check:os, check:p1 und check:archive.
+
+## Runde 1.5.0, Teil D: Test mit echten Minecraft-Texturen (Opus 5.6)
+Status:          fertig                          Datum: 2026-12-24
+Vorgehen:        Das Panel gegen die echten Mojang-Adressen laufen lassen und sieben Versionen
+                 geladen: 1.13, 1.16.5, 1.19.4, 1.21.3, 1.21.4, 1.21.11 und 26.4.1. Je Version rund
+                 5 Sekunden und unter 1 MB.
+Ergebnis:        - Alle Dateinamen aus `src/textures/map.ts` gibt es. Es fehlt nur, was die
+                   Version noch nicht kannte (`netherite_sword`, `deepslate`).
+                 - Die Farben für Gras, Laub, Wasser und Leder stimmen mit den Spieldateien überein.
+                 - Fertige Seite im Panel: zwei eigene Pakete, ein Server auf „Automatisch“ (1.21.4),
+                   einer auf 1.21.3. Jede Textur kommt aus der erwarteten Quelle.
+Gefunden:        Truhe und Hüttendach blieben auch mit Paket beim Platzhalter, den Lederstiefeln
+                 fehlten Sohle und Nähte. Im Replay lag ein Namensschild unter der Anzeige oben links.
+Entscheidungen:  - Die Truhe wird aus `entity/chest/normal.png` geschnitten (`src/textures/chest.ts`),
+                   für die Anordnung vor und seit 1.15. Mit 1.13, 1.21.3 und 26.4.1 angesehen.
+                 - Das Dach nimmt `block/spruce_planks`, weil der Block Fichtentreppen sind.
+                 - Das Schild bleibt Platzhalter, es wird nirgends gezeichnet.
+Prüfung:         vitest (chest.test.ts), dev/test_textures.py, check:texturen und check:replay in allen
+                 drei Themes (neu: kein Schild liegt unter der Anzeige), check:ui für TEXTUREN, REPLAY
+                 und INVENTAR, check:export für `/` und `/vault`.

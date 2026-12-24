@@ -62,6 +62,15 @@ function pick(engine: ReplayEngine, origin: Vector3, direction: Vector3): Vec3 |
   return null;
 }
 
+/** The parts of the HUD that labels stay clear of. */
+const HUD_BOXES = [
+  ...[h.chip, h.card, h.compass, h.hotbar, h.banner, h.serverBanner, h.adminNotice].map(
+    // A class with `composes` is a list; the first one is its own.
+    (name) => `.${name?.split(' ')[0]}`,
+  ),
+  '[data-minimap]',
+].join(', ');
+
 class LabelPool {
   private readonly nodes: {
     root: HTMLDivElement;
@@ -70,6 +79,8 @@ class LabelPool {
     key: string;
   }[] = [];
   private readonly sizes = new Map<string, [number, number]>();
+  private boxes: [number, number, number, number][] = [];
+  private boxesAt = -Infinity;
 
   constructor(private readonly host: HTMLDivElement) {
     for (let i = 0; i < MAX_LABELS; i += 1) {
@@ -86,11 +97,27 @@ class LabelPool {
     }
   }
 
+  /** (Opus 5.6) Where the HUD and the minimap lie on the picture, measured four times a second. */
+  private hudBoxes(): [number, number, number, number][] {
+    const now = performance.now();
+    if (now - this.boxesAt < 250) return this.boxes;
+    this.boxesAt = now;
+    const area = this.host.getBoundingClientRect();
+    const scale = area.width / (this.host.offsetWidth || 1) || 1;
+    this.boxes = [...(this.host.parentElement?.querySelectorAll(HUD_BOXES) ?? [])].map((element) => {
+      const r = element.getBoundingClientRect();
+      const [x, y] = [(r.left - area.left) / scale, (r.top - area.top) / scale];
+      return [x, y, x + r.width / scale, y + r.height / scale];
+    });
+    return this.boxes;
+  }
+
   place(
     entries: { label: SceneLabel; x: number; y: number; depth: number }[],
     size: { width: number; height: number },
   ): void {
-    const placed: [number, number, number, number][] = [];
+    // (Opus 5.6) The HUD counts as placed, otherwise a name tag lies half under it.
+    const placed = [...this.hudBoxes()];
     let used = 0;
     for (const { label, x, y } of entries) {
       if (used >= MAX_LABELS) break;

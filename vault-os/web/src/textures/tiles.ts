@@ -2,6 +2,7 @@
 // picture per atlas tile that an active pack supplies. Tiles without a pack texture keep
 // the theme's own placeholder painting (atlas.ts).
 import { TILE, type TileName } from '@/replay3d/world/blocks';
+import { chestTile } from './chest';
 import { TILE_SOURCES } from './map';
 import type { TextureImage, TextureStore } from './store';
 
@@ -48,6 +49,11 @@ export function packTiles(store: TextureStore): PackTiles {
     if (!source) continue;
     const image = store.resolveAny(source.keys);
     if (!image) continue;
+    if (source.chest) {
+      const face = chestTile(image, source.chest, store.hasUprightChest(image.packId));
+      if (face) out[TILE[name]] = { ...face, key: image.key, packId: image.packId };
+      continue;
+    }
     // Up to four evenly spread frames for the four lava tiles; otherwise the first for all.
     const frame = Math.floor(((source.frame ?? 0) * image.frames.length) / 4);
     const overlay = source.overlay ? store.resolve(source.overlay) : null;

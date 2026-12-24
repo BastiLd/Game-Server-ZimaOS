@@ -3,6 +3,7 @@
 // picture lands on a canvas, in the replay HUD and in the tests.
 import { itemSource } from './map';
 import type { TextureImage, TextureStore } from './store';
+import { composite } from './tiles';
 
 export interface Picture {
   width: number;
@@ -90,14 +91,14 @@ function buildPicture(store: TextureStore, id: string): Picture | null {
   const source = itemSource(id);
   if (source.kind === 'flat') {
     const image = store.resolveAny(source.keys);
-    return image
-      ? {
-          width: image.width,
-          height: image.height,
-          data: image.frames[0] as Uint8Array,
-          packId: image.packId,
-        }
-      : null;
+    if (!image) return null;
+    const overlay = source.overlay ? store.resolve(source.overlay) : null;
+    return {
+      width: Math.max(image.width, overlay?.width ?? 0),
+      height: Math.max(image.height, overlay?.height ?? 0),
+      data: overlay ? composite(image, overlay) : (image.frames[0] as Uint8Array),
+      packId: image.packId,
+    };
   }
   const side = store.resolveAny(source.side);
   if (!side) return null;

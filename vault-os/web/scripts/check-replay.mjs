@@ -166,6 +166,26 @@ for (const [index, theme] of THEMES.entries()) {
     }
   };
 
+  /** (Opus 5.6) Labels of the scene that a part of the HUD or the minimap covers. */
+  const coveredLabels = () =>
+    page.evaluate((win) => {
+      const box = (element) => element.getBoundingClientRect();
+      const parts = [
+        ...document.querySelectorAll(
+          `${win} [data-hud-camera] [data-hud]:not([data-hud="signal-lost"], [data-hud="end"]), ${win} [data-minimap]`,
+        ),
+      ].map(box);
+      return [...document.querySelectorAll(`${win} [data-label-id]:not([hidden])`)]
+        .filter((label) => {
+          const a = box(label);
+          return parts.some(
+            (b) =>
+              a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1,
+          );
+        })
+        .map((label) => label.textContent);
+    }, WIN);
+
   await open();
 
   await section('shots', async () => {
@@ -187,6 +207,8 @@ for (const [index, theme] of THEMES.entries()) {
       expect(s.camera === shot.camera, `${name}: camera is ${s.camera}`);
       expect(s.time === shot.at, `${name}: time is ${s.time}`);
       await writePng(join(OUT, `${name}.png`), await page.locator(WIN).screenshot());
+      const hidden = await coveredLabels();
+      expect(!hidden.length, `${name}: labels under the HUD: ${hidden.join(', ')}`);
       if (theme === 'pixel') {
         // Share of exact EGA colours in the 3D picture itself (PLAN 12.3, at least 98 %).
         const share = await page.evaluate(() => {

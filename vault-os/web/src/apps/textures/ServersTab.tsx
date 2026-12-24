@@ -175,7 +175,7 @@ export function ServersTab() {
               <tr className={s.chainRow}>
                 <td />
                 <td colSpan={4} data-server-chain={server.id}>
-                  {t.chain} {[...steps, t.rest].join(', ')}
+                  {t.chain} {steps.length ? [...steps, t.rest].join(', ') : t.placeholders}
                 </td>
               </tr>
             </tbody>

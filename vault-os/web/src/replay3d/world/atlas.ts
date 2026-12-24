@@ -86,15 +86,17 @@ const glass: Painter = (x, y, s) => {
   const streak = Math.abs(x - y - 3) < 1 || Math.abs(x - y + 5) < 1;
   return streak ? [235, 245, 255, 140] : [170, 205, 225, 64 + grain(x, y, s) * 10];
 };
+// (Opus 5.6) The chest is 14 pixels wide and high; the outer pixel of its tiles is not shown.
 const chestWood: Painter = (x, y, s) => {
-  if (x === 0 || y === 0 || x === 15 || y === 15) return [52, 34, 18, 255];
+  if (x <= 1 || y <= 1 || x >= 14 || y >= 14) return [52, 34, 18, 255];
   return planks(['#8a5a2a', '#9a6631', '#a8733a'])(x, y, s);
 };
+/** The lid ends after the first four rows. */
+const chestSide: Painter = (x, y, s) => (y === 5 ? [52, 34, 18, 255] : chestWood(x, y, s));
 const chestFront: Painter = (x, y, s) => {
-  if (x >= 6 && x <= 9 && y >= 4 && y <= 8)
-    return x === 6 || x === 9 || y === 4 || y === 8 ? [60, 60, 64, 255] : [190, 190, 196, 255];
-  if (y === 6) return [52, 34, 18, 255];
-  return chestWood(x, y, s);
+  if (x >= 6 && x <= 9 && y >= 3 && y <= 7)
+    return x === 6 || x === 9 || y === 3 || y === 7 ? [60, 60, 64, 255] : [190, 190, 196, 255];
+  return chestSide(x, y, s);
 };
 const benchTop: Painter = (x, y, s) => {
   if (x % 5 === 0 || y % 5 === 0) return [70, 48, 26, 255];
@@ -164,7 +166,7 @@ const PAINTERS: Record<number, Painter> = {
   [TILE.logTop]: logTop,
   [TILE.leaves]: leaves,
   [TILE.glass]: glass,
-  [TILE.chestSide]: chestWood,
+  [TILE.chestSide]: chestSide,
   [TILE.chestTop]: chestWood,
   [TILE.chestFront]: chestFront,
   [TILE.benchTop]: benchTop,

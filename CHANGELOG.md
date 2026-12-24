@@ -33,6 +33,9 @@ nach [SemVer](https://semver.org/lang/de/).
   ein Klick auf das Nachbarmenü schloss es sofort wieder. (Opus 5.6)
 - **VAULT-OS: falsche Texte beim Laden**. „Kein Inventar gesichert“, „Kein Spieler
   online“ oder „0 Zeilen“ standen kurz da, obwohl noch geladen wurde. (Opus 5.6)
+- **VAULT-OS: Truhe, Hüttendach und Lederstiefel** nehmen jetzt auch Paket und
+  Minecraft-Version; bisher blieben Truhe und Dach immer beim Platzhalter. (Opus 5.6)
+- **VAULT-OS: Namensschilder im Replay** lagen halb unter der Anzeige oben links. (Opus 5.6)
 
 ## [1.4.0] - 2026-12-12
 

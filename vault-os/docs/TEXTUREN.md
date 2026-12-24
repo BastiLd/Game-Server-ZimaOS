@@ -55,7 +55,7 @@ Einstellungen:
 Woher die Minecraft-Texturen kommen:
 
 - **Mit Panel** (`/vault/`): Das Panel lädt die Client-Datei der Version von Mojang,
-  prüft die SHA-1-Summe, behält nur Block- und Item-Texturen und legt sie unter
+  prüft die SHA-1-Summe, behält nur Block- und Item-Texturen und die Truhe und legt sie unter
   `.textures/<version>.zip` im Datenordner ab. Der Browser holt dieses ZIP einmal
   und speichert es in seiner IndexedDB. Geladen wird erst, wenn eine Version
   ausgewählt ist.
@@ -73,7 +73,8 @@ Die Texturen gehören Mojang. Weder das Repository noch das Docker-Image enthäl
 - Liegt der Inhalt eine Ebene tiefer (`MeinPaket/assets/...`), wird das Paket
   trotzdem gelesen.
 - Gelesen werden nur `assets/*/textures/block/**.png`,
-  `assets/*/textures/item/**.png`, die zugehörigen `.png.mcmeta` und
+  `assets/*/textures/item/**.png`, die Truhe
+  (`textures/entity/chest/normal.png`), die zugehörigen `.png.mcmeta` und
   `pack.mcmeta` (Name, `pack_format`). Alles andere bleibt im ZIP und wird nie
   ausgepackt.
 - ZIP gespeichert oder mit Deflate gepackt.
@@ -84,8 +85,7 @@ Nicht unterstützt:
   unterstützt“ abgelehnt.
 - **Modelle und Blockstates** (`models/`, `blockstates/`) werden nicht
   ausgewertet. Blöcke mit mehreren Flächen laufen über die Tabelle unten.
-- **Entity-Texturen** (`textures/entity/`): Truhe und Schild bleiben beim
-  Platzhalter.
+- **Entity-Texturen** (`textures/entity/`) außer der Truhe.
 - **OptiFine, CTM** und ähnliche Erweiterungen.
 - Verschlüsselte ZIP-Dateien und ZIP64.
 
@@ -129,8 +129,12 @@ gibt eine Meldung im Fenster statt eines Absturzes.
   Fenstern behalten ihre eigene Auflösung.
 - **Einfärbung:** Gras-Oberseite, Laub und Wasser sind im Paket grau und werden
   vom Spiel je Biom gefärbt. VAULT-OS färbt sie fest: Gras `#91BD59`, Laub
-  `#77AB2F`, Wasser `#3F76E4`. Die Lederstiefel bekommen `#A06540`. Das sind
-  Richtwerte, **nicht geprüft**.
+  `#77AB2F`, Wasser `#3F76E4`. Die Lederstiefel bekommen `#A06540`, darüber liegt
+  `item/leather_boots_overlay` (Sohle und Nähte). Das sind die Werte des Spiels für
+  die Ebene und für ungefärbtes Leder, verglichen mit 1.21.3, 1.21.4 und 26.4.1.
+- **Truhe:** Im Spiel liegen alle Flächen aufgefaltet in einem Bild. VAULT-OS
+  schneidet Deckel, Seite, Front und Schloss heraus (`src/textures/chest.ts`). Vor
+  1.15 (`pack_format` unter 5) lagen die Flächen anders; beide Anordnungen gehen.
 - **Themes:** Paket-Texturen bleiben in allen drei Themes unverändert. Die
   Nachbearbeitung der Themes (Aquarell, Pixel) wirkt wie bisher über das ganze
   Bild. Die Theme-Färbung des Atlas gilt nur für die eigenen Platzhalter.
@@ -139,9 +143,10 @@ gibt eine Meldung im Fenster statt eines Absturzes.
 
 ## Tabelle: ID zu Schlüssel
 
-Die Dateinamen sind aus dem Gedächtnis aufgeschrieben und **nicht gegen echte
-Spieldateien geprüft**. Gegen `replay3d/world/blocks.ts` und `atlas.ts` geprüft
-sind die Kachelnamen links. Fehlt ein Schlüssel im Paket, bleibt der Platzhalter.
+Die Dateinamen sind gegen die echten Spieldateien von 1.13, 1.16.5, 1.19.4,
+1.21.3, 1.21.4, 1.21.11 und 26.4.1 geprüft. Es fehlt dort nur, was es noch nicht
+gab (`netherite_sword` vor 1.16, `deepslate` vor 1.17). Fehlt ein Schlüssel im
+Paket, bleibt der Platzhalter.
 
 ### Replay-Atlas (Kacheln aus `replay3d/world/blocks.ts`)
 
@@ -167,8 +172,9 @@ sind die Kachelnamen links. Fehlt ein Schlüssel im Paket, bleibt der Platzhalte
 | string | `item/string` | |
 | path | `block/dirt_path_top`, ersatzweise `block/grass_path_top` | alter Name vor 1.17 |
 | redstone | `block/redstone_dust_dot` | |
-| chestSide, chestTop, chestFront, sign | (keiner) | liegen im Spiel unter `entity/`, Platzhalter |
-| roof | (keiner) | eigene Kachel ohne Gegenstück, Platzhalter |
+| chestSide, chestTop, chestFront | `entity/chest/normal` | aus dem aufgefalteten Bild geschnitten |
+| roof | `block/spruce_planks` | das Dach ist aus Fichtentreppen |
+| sign | (keiner) | wird nirgends gezeichnet, Platzhalter |
 
 ### Items (Inventar, Hotbar, DNA-Karte)
 

@@ -59,7 +59,8 @@ def client(version: str) -> bytes:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as jar:
         jar.writestr("version.json", json.dumps({"id": version, "pack_version": {"resource": 42, "data": 57}}))
         jar.writestr("net/minecraft/client/main/Main.class", b"not a texture")
-        jar.writestr("assets/minecraft/textures/entity/chest/normal.png", png(*colour))
+        jar.writestr("assets/minecraft/textures/entity/chest/normal.png", png(*colour, size=64))
+        jar.writestr("assets/minecraft/textures/entity/pig/pig.png", png(*colour, size=64))
         for name in names():
             kind, file = name.split("/", 1)
             jar.writestr(f"assets/minecraft/textures/{folder[kind]}/{file}.png", png(*colour))

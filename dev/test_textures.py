@@ -56,13 +56,14 @@ def test_usable(version, ok: bool) -> None:
     assert usable(version) is ok
 
 
-def test_keeps_only_block_and_item_pictures(cache: TextureCache) -> None:
+def test_keeps_only_block_item_and_chest_pictures(cache: TextureCache) -> None:
     with zipfile.ZipFile(cache.get("1.21.3")) as archive:
         names = archive.namelist()
         assert archive.testzip() is None
     pictures = [n for n in names if n.endswith(".png")]
     assert "assets/minecraft/textures/block/stone.png" in pictures
-    assert all(n.startswith(("assets/minecraft/textures/block/", "assets/minecraft/textures/item/")) for n in pictures)
+    others = [n for n in pictures if not n.startswith(("assets/minecraft/textures/block/", "assets/minecraft/textures/item/"))]
+    assert others == ["assets/minecraft/textures/entity/chest/normal.png"]
     assert sorted(set(names) - set(pictures)) == ["pack.mcmeta", "version.json"]
     assert cache.cached() == ["1.21.3"]
 

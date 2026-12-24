@@ -68,7 +68,8 @@ export interface ParsedPack {
   unpacked: number;
 }
 
-const TEXTURE = /^assets\/([^/]+)\/textures\/(block|item)\/(.+)\.png$/i;
+/** Block and item pictures, and (Opus 5.6) the one entity picture the replay shows: the chest. */
+const TEXTURE = /^assets\/([^/]+)\/textures\/((?:block|item)\/.+|entity\/chest\/normal)\.png$/i;
 const OLD_TEXTURE = /^assets\/[^/]+\/textures\/(blocks|items)\//i;
 
 function rootOf(names: readonly string[]): string | null {
@@ -233,7 +234,7 @@ export async function parsePack(
   onProgress?.(0, textures.length);
   for (const { entry, path } of textures) {
     const match = TEXTURE.exec(path) as RegExpExecArray;
-    const key = `${match[1]}:${match[2]}/${match[3]}`.toLowerCase();
+    const key = `${match[1]}:${match[2]}`.toLowerCase();
     done += 1;
     if (seen.has(key)) continue;
     seen.add(key);

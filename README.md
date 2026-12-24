@@ -87,7 +87,7 @@ Anschliessend ist das Panel unter <http://HOST:8080> erreichbar.
 | GET     | `/vault/`                         | v1.3.0: VAULT-OS-95-Prototyp (statisch, nur Mock-Daten) |
 | GET     | `/api/stats`                      | Aggregierte Stats              |
 | GET     | `/api/textures/overview`          | v1.5.0: Server mit aufgeloester Version, Versionen ab 1.13, was schon im Cache liegt |
-| GET     | `/api/textures/{version}`         | v1.5.0: Block- und Item-Texturen einer Version als ZIP (von Mojang geladen, geprueft, gecached) |
+| GET     | `/api/textures/{version}`         | v1.5.0: Block- und Item-Texturen und die Truhe einer Version als ZIP (von Mojang geladen, geprueft, gecached) |
 | GET     | `/api/minecraft/versions`         | Release-Versionen (Mojang-Manifest, 12 h gecached, mit Fallback) |
 
 ## Konfiguration ueber Environment-Variablen

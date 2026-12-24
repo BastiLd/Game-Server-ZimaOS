@@ -33,6 +33,7 @@ export interface PanelOverview {
 
 /** Releases offered while the panel cannot be asked. */
 export const KNOWN_VERSIONS: readonly string[] = [
+  ...['26.4.1', '26.4', '26.3', '26.2', '26.1.2', '26.1.1', '26.1'],
   ...Array.from({ length: 11 }, (_, i) => `1.21.${11 - i}`),
   '1.21',
   ...['1.20.6', '1.20.4', '1.20.2', '1.20.1', '1.20'],

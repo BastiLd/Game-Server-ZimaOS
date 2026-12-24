@@ -25,12 +25,15 @@ import { CHEST, DOOR, FRAME, LAMP, LEVER, TRIPWIRE } from './layout';
 import { tileUv } from './mesh';
 
 type Tiles = { top: number; bottom: number; side: number; front?: number };
+type Part = readonly [x0: number, y0: number, x1: number, y1: number];
 
 /** A box with atlas tiles per face, light and AO attributes like the chunk meshes. */
 export function tileBox(
   size: [number, number, number],
   tiles: Tiles,
   light: [number, number],
+  /** (Opus 5.6) The part of the tile on the four sides and on top, in 16ths from the upper left. */
+  part?: { sides: Part; top: Part },
 ): BufferGeometry {
   const geometry = new BoxGeometry(size[0], size[1], size[2]);
   geometry.translate(size[0] / 2, size[1] / 2, size[2] / 2);
@@ -38,7 +41,12 @@ export function tileBox(
   const order = [tiles.side, tiles.side, tiles.top, tiles.bottom, tiles.front ?? tiles.side, tiles.side];
   const uv = geometry.getAttribute('uv');
   for (let face = 0; face < 6; face += 1) {
-    const [u0, v0, u1, v1] = tileUv(order[face] as number);
+    let [u0, v0, u1, v1] = tileUv(order[face] as number);
+    if (part) {
+      const [x0, y0, x1, y1] = face === 2 || face === 3 ? part.top : part.sides;
+      const [du, dv] = [(u1 - u0) / 16, (v1 - v0) / 16];
+      [u0, v0, u1, v1] = [u0 + x0 * du, v1 - y1 * dv, u0 + x1 * du, v1 - y0 * dv];
+    }
     for (let k = 0; k < 4; k += 1) {
       const i = face * 4 + k;
       uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
@@ -112,8 +120,10 @@ export class TraceRig {
       side: TILE.chestSide,
       front: TILE.chestFront,
     };
+    // The chest is 14 pixels wide; the first four rows of its sides belong to the lid.
+    const whole = [1, 1, 15, 15] as const;
     add(
-      tileBox([0.875, 0.625, 0.875], chestTiles, chestLight),
+      tileBox([0.875, 0.625, 0.875], chestTiles, chestLight, { sides: [1, 5, 15, 15], top: whole }),
       CHEST[0] + 0.0625,
       CHEST[1],
       CHEST[2] + 0.0625,
@@ -121,7 +131,13 @@ export class TraceRig {
     this.chestLid = new Group();
     this.chestLid.position.set(CHEST[0] + 0.0625, CHEST[1] + 0.625, CHEST[2] + 0.0625);
     this.root.add(this.chestLid);
-    add(tileBox([0.875, 0.25, 0.875], chestTiles, chestLight), 0, 0, 0, this.chestLid);
+    add(
+      tileBox([0.875, 0.25, 0.875], chestTiles, chestLight, { sides: [1, 1, 15, 5], top: whole }),
+      0,
+      0,
+      0,
+      this.chestLid,
+    );
 
     // Lamp: off and lit version of the block.
     const lampLight = lightAt(world, field, [LAMP[0], LAMP[1], LAMP[2] + 1]);

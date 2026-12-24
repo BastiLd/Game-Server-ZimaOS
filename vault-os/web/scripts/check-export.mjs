@@ -98,6 +98,21 @@ page.on('console', (msg) => {
 });
 page.on('pageerror', (err) => fail(`page error: ${err.message}`));
 
+// (Opus 5.6) Below /vault the page runs inside the panel and asks it for the servers (textures).
+// `serve` is no panel, so the answer comes from here.
+if (basePath === '/vault')
+  await context.route(`${origin}/api/textures/overview`, (route) =>
+    route.fulfill({
+      json: {
+        source: 'fallback',
+        latest: '1.21.11',
+        versions: ['1.21.11', '1.21.3'],
+        cached: [],
+        servers: [],
+      },
+    }),
+  );
+
 /** Opens a program through the start menu and returns the id of its window. */
 async function openFromMenu(group, title) {
   const before = await page.$$eval('[data-window]', (els) => els.map((el) => el.getAttribute('data-window')));

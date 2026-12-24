@@ -1,18 +1,20 @@
 // (Opus 5.5) Which pack texture stands for which item and which atlas tile (round after
 // stage 10, part B). Keys are "<namespace>:<kind>/<path>" in lower case, as the files sit
 // under assets/<namespace>/textures/<kind>/<path>.png. The file names follow the Java
-// Edition from 1.13 on; they are written from memory and not checked against real game
-// files (docs/TEXTUREN.md). Blockstates and models are not read: blocks with several faces
+// Edition from 1.13 on. (Opus 5.6) Checked against the client files of seven versions from
+// 1.13 to 26.4.1 (docs/TEXTUREN.md). Blockstates and models are not read: blocks with several faces
 // name their faces here (_top, _side, _front).
 import { ITEM_ICON_IDS } from '@/lib/itemIcons';
 import type { TileName } from '@/replay3d/world/blocks';
+import type { ChestFace } from './chest';
 
 export const block = (name: string): string => `minecraft:block/${name}`;
 export const item = (name: string): string => `minecraft:item/${name}`;
+export const CHEST_KEY = 'minecraft:entity/chest/normal';
 
 /**
  * Fixed tints for textures that the game colours by biome or by dye (grey in the pack).
- * Guide values, not checked against the game.
+ * (Opus 5.6) Compared with the game: the plains (colormaps, biome) and undyed leather.
  */
 export const TINTS: Readonly<Record<string, string>> = {
   [block('grass_block_top')]: '#91BD59',
@@ -25,7 +27,7 @@ export const TINTS: Readonly<Record<string, string>> = {
 
 /** How an item is drawn from a pack: a flat picture, or a block cube from three faces. */
 export type ItemSource =
-  | { kind: 'flat'; keys: readonly string[] }
+  | { kind: 'flat'; keys: readonly string[]; overlay?: string }
   | { kind: 'cube'; top: readonly string[]; side: readonly string[] };
 
 /** Items whose inventory picture is a block cube. */
@@ -45,7 +47,11 @@ export function itemSource(id: string): ItemSource {
   const cube = CUBES[name];
   if (cube) return { kind: 'cube', ...cube };
   // Items that are drawn from their block texture in the game (the torch has no item file).
-  return { kind: 'flat', keys: [item(name), block(name)] };
+  const keys = [item(name), block(name)];
+  // (Opus 5.6) Leather is dyed, its soles and seams are a second picture on top.
+  return name === 'leather_boots'
+    ? { kind: 'flat', keys, overlay: item('leather_boots_overlay') }
+    : { kind: 'flat', keys };
 }
 
 /** Materials of the DNA mock that are not in the inventory icon set. */
@@ -66,11 +72,14 @@ export interface TileSource {
   overlay?: string;
   /** Which of up to four evenly spread frames of an animated strip (lava). */
   frame?: number;
+  /** (Opus 5.6) The face to cut out of the unfolded chest (textures/chest.ts). */
+  chest?: ChestFace;
 }
 
 /**
- * Atlas tiles and their pack textures. Chest and sign live under entity/ in the game and
- * the roof is an own tile without a counterpart: they keep the placeholder (null).
+ * Atlas tiles and their pack textures. (Opus 5.6) The chest is cut out of its entity texture,
+ * the roof is built of spruce stairs, which look like spruce planks in the game. The sign is
+ * drawn nowhere and keeps its placeholder (null).
  */
 export const TILE_SOURCES: Readonly<Record<TileName, TileSource | null>> = {
   grassTop: { keys: [block('grass_block_top')] },
@@ -84,9 +93,9 @@ export const TILE_SOURCES: Readonly<Record<TileName, TileSource | null>> = {
   logTop: { keys: [block('oak_log_top')] },
   leaves: { keys: [block('oak_leaves')] },
   glass: { keys: [block('glass')] },
-  chestSide: null,
-  chestTop: null,
-  chestFront: null,
+  chestSide: { keys: [CHEST_KEY], chest: 'side' },
+  chestTop: { keys: [CHEST_KEY], chest: 'top' },
+  chestFront: { keys: [CHEST_KEY], chest: 'front' },
   benchTop: { keys: [block('crafting_table_top')] },
   benchSide: { keys: [block('crafting_table_side')] },
   benchFront: { keys: [block('crafting_table_front')] },
@@ -104,7 +113,7 @@ export const TILE_SOURCES: Readonly<Record<TileName, TileSource | null>> = {
   sign: null,
   // Renamed in 1.17; older packs still call it grass_path_top.
   path: { keys: [block('dirt_path_top'), block('grass_path_top')] },
-  roof: null,
+  roof: { keys: [block('spruce_planks')] },
   redstone: { keys: [block('redstone_dust_dot')] },
   unknown: null,
 };
@@ -114,8 +123,10 @@ export function usedKeys(): string[] {
   const keys = new Set<string>();
   for (const id of USED_ITEM_IDS) {
     const source = itemSource(id);
-    if (source.kind === 'flat') source.keys.forEach((k) => keys.add(k));
-    else [...source.top, ...source.side].forEach((k) => keys.add(k));
+    if (source.kind === 'flat') {
+      source.keys.forEach((k) => keys.add(k));
+      if (source.overlay) keys.add(source.overlay);
+    } else [...source.top, ...source.side].forEach((k) => keys.add(k));
   }
   for (const tile of Object.values(TILE_SOURCES)) {
     tile?.keys.forEach((k) => keys.add(k));

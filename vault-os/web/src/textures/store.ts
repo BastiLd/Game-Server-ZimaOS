@@ -443,6 +443,14 @@ export class TextureStore {
     return this.packs.get(id)?.name ?? '';
   }
 
+  /** (Opus 5.6) The chest picture was turned upside down in 1.15 (pack_format 5). */
+  hasUprightChest(id: string): boolean {
+    const pack = this.packs.get(id);
+    if (!pack) return false;
+    if (pack.minecraft) return /^1\.1[34](\.|$)/.test(pack.minecraft);
+    return pack.packFormat !== null && pack.packFormat < 5;
+  }
+
   /**
    * The texture in use for `key`, decoded and tinted. Null while there is none or while it is
    * still being decoded; subscribers hear about it once it is ready.
