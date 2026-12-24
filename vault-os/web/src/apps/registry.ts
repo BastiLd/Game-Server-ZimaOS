@@ -371,8 +371,8 @@ const ROWS: Row[] = [
   {
     id: 'textures',
     icon: 'textures',
-    defaultSize: { w: 820, h: 560 },
-    minSize: { w: 560, h: 380 },
+    defaultSize: { w: 940, h: 620 },
+    minSize: { w: 760, h: 460 },
     group: 'system',
     priority: 'P2',
     section: 'docs/TEXTUREN.md',

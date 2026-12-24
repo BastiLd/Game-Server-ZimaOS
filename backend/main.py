@@ -2428,6 +2428,11 @@ from . import extras as _extras  # noqa: E402
 
 _extras.register(_sys.modules[__name__])
 
+# v1.5.0: Grundtexturen je Minecraft-Version fuer VAULT-OS (Opus 5.6)
+from . import textures as _textures  # noqa: E402
+
+_textures.register(_sys.modules[__name__])
+
 
 # ---------------------------------------------------------------------------
 # Statische Frontend-Dateien (serve nur, wenn vorhanden)

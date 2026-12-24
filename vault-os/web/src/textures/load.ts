@@ -61,13 +61,24 @@ function parseInWorker(bytes: ArrayBuffer, name: string, onProgress: Progress): 
   });
 }
 
+/** (Opus 5.6) Reads a pack that is already in memory (also used for downloads from the panel). */
+export async function importBytes(
+  store: TextureStore,
+  bytes: ArrayBuffer,
+  name: string,
+  onProgress: Progress = () => undefined,
+): Promise<string> {
+  // The worker takes the bytes over, so their size is read before.
+  const size = bytes.byteLength;
+  const parsed = await parseInWorker(bytes, name, onProgress);
+  return store.add(parsed, name, size);
+}
+
 /** Reads one file and adds it as the lowest-priority pack. Throws PackError with a code. */
 export async function importPack(
   store: TextureStore,
   file: File,
   onProgress: Progress = () => undefined,
 ): Promise<string> {
-  const bytes = await file.arrayBuffer();
-  const parsed = await parseInWorker(bytes, file.name, onProgress);
-  return store.add(parsed, file.name, file.size);
+  return importBytes(store, await file.arrayBuffer(), file.name, onProgress);
 }

@@ -4,16 +4,21 @@
 // later pack and is skipped there; later packs only add keys that were still missing. A
 // per-key override takes another pack's version instead. Every change recomputes the
 // result at once and tells all subscribers (atlas, item pictures, the TEXTUREN window).
+// (Opus 5.6) Below the own packs lie the textures of a Minecraft version, chosen per server.
+// The whole chain of a server is: override, pack 1, pack 2, …, Minecraft version, placeholder.
 import { TINTS } from './map';
 import { frameOf, type ParsedPack, type PackTexture } from './pack';
 import { decodePng } from './png';
 import {
+  DEFAULT_LOOK,
   EMPTY_STATE,
   memoryPersistence,
   type Persistence,
+  type ServerLook,
   type StoreState,
   type StoredPack,
 } from './persist';
+import { DEMO_SERVER, type TextureServer } from './servers';
 
 /** A decoded texture as consumers draw it: one RGBA buffer per kept frame, tinted. */
 export interface TextureImage {
@@ -59,6 +64,25 @@ export interface Duplicate {
   winner: string;
 }
 
+/** (Opus 5.6) Textures of one Minecraft version kept in this browser. */
+export interface BaseInfo {
+  version: string;
+  count: number;
+  size: number;
+}
+/** (Opus 5.6) A version that is being fetched, or why it could not be. */
+export type BaseStatus = { state: 'loading'; done: number; total: number } | { state: 'error'; code: string };
+
+/** (Opus 5.6) One step of the chain a server takes its textures from. */
+export interface ChainStep {
+  id: string;
+  name: string;
+  /** Textures this step supplies because no earlier step had them. */
+  fills: number;
+}
+
+const vanillaId = (version: string): string => `vanilla-${version}`;
+
 const hexRgb = (hex: string): [number, number, number] => {
   const n = Number.parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -84,8 +108,12 @@ const newId = (): string =>
 export class TextureStore {
   private packs = new Map<string, StoredPack>();
   private state: StoreState = EMPTY_STATE;
+  /** Pack per key for the shown server. */
   private winners = new Map<string, string>();
+  /** First own active pack per key, for the report and the duplicates. */
   private first = new Map<string, string>();
+  private servers: TextureServer[] = [DEMO_SERVER];
+  private baseStatus = new Map<string, BaseStatus>();
   private byPack = new Map<string, Map<string, PackTexture>>();
   private images = new Map<string, TextureImage | null>();
   private pending = new Map<string, Promise<void>>();
@@ -103,9 +131,10 @@ export class TextureStore {
         for (const pack of packs) this.packs.set(pack.id, pack);
         const known = new Set(packs.map((p) => p.id));
         this.state = {
+          ...state,
           order: [
             ...state.order.filter((id) => known.has(id)),
-            ...packs.map((p) => p.id).filter((id) => !state.order.includes(id)),
+            ...packs.filter((p) => !p.minecraft && !state.order.includes(p.id)).map((p) => p.id),
           ],
           disabled: state.disabled.filter((id) => known.has(id)),
           overrides: Object.fromEntries(Object.entries(state.overrides).filter(([, id]) => known.has(id))),
@@ -148,10 +177,127 @@ export class TextureStore {
     this.first = new Map();
     for (const id of this.activeOrder())
       for (const key of this.byPack.get(id)?.keys() ?? []) if (!this.first.has(key)) this.first.set(key, id);
-    this.winners = new Map(this.first);
-    for (const [key, id] of Object.entries(this.state.overrides))
-      if (this.isActive(id) && this.byPack.get(id)?.has(key)) this.winners.set(key, id);
+    this.winners = new Map();
+    const own = this.usesPacks(this.shown().id);
+    for (const step of this.chainIds(this.shown().id))
+      for (const key of this.byPack.get(step)?.keys() ?? [])
+        if (!this.winners.has(key)) this.winners.set(key, step);
+    if (own)
+      for (const [key, id] of Object.entries(this.state.overrides))
+        if (this.isActive(id) && this.byPack.get(id)?.has(key)) this.winners.set(key, id);
     this.changed();
+  }
+
+  // ---- (Opus 5.6) servers and Minecraft versions ----------------------------------------------
+
+  /** The servers that can have an own look; an empty list falls back to the demo server. */
+  setServers(servers: readonly TextureServer[]): void {
+    this.servers = servers.length ? [...servers] : [DEMO_SERVER];
+    this.recompute();
+  }
+
+  serverList(): readonly TextureServer[] {
+    return this.servers;
+  }
+
+  /** The server whose look VAULT-OS shows. */
+  shown(): TextureServer {
+    return this.servers.find((s) => s.id === this.state.shown) ?? (this.servers[0] as TextureServer);
+  }
+
+  async show(serverId: string): Promise<void> {
+    this.state = { ...this.state, shown: serverId };
+    this.recompute();
+    await this.persist();
+  }
+
+  everywhere(): boolean {
+    return this.state.everywhere;
+  }
+
+  async setEverywhere(on: boolean): Promise<void> {
+    this.state = { ...this.state, everywhere: on };
+    this.recompute();
+    await this.persist();
+  }
+
+  look(serverId: string): ServerLook {
+    return this.state.looks[serverId] ?? DEFAULT_LOOK;
+  }
+
+  /** Changes the look of some servers (all of them for "für alle übernehmen"). */
+  async setLook(serverIds: readonly string[], change: Partial<ServerLook>): Promise<void> {
+    const looks = { ...this.state.looks };
+    for (const id of serverIds) looks[id] = { ...this.look(id), ...change };
+    this.state = { ...this.state, looks };
+    this.recompute();
+    await this.persist();
+  }
+
+  usesPacks(serverId: string): boolean {
+    return this.state.everywhere || this.look(serverId).packs;
+  }
+
+  /** The Minecraft version a server takes missing textures from, or null (placeholders). */
+  baseVersion(serverId: string): string | null {
+    const { base } = this.look(serverId);
+    if (base === 'none') return null;
+    if (base !== 'auto') return base;
+    return this.servers.find((s) => s.id === serverId)?.resolved ?? null;
+  }
+
+  private chainIds(serverId: string): string[] {
+    const version = this.baseVersion(serverId);
+    const base = version && this.packs.has(vanillaId(version)) ? [vanillaId(version)] : [];
+    return [...(this.usesPacks(serverId) ? this.activeOrder() : []), ...base];
+  }
+
+  /** Where a server takes its textures from, in order, with what each step contributes. */
+  chain(serverId: string): ChainStep[] {
+    const seen = new Set<string>();
+    return this.chainIds(serverId).map((id) => {
+      const before = seen.size;
+      for (const key of this.byPack.get(id)?.keys() ?? []) seen.add(key);
+      return { id, name: this.packName(id), fills: seen.size - before };
+    });
+  }
+
+  /** The Minecraft versions the servers need, without repetition. */
+  wantedVersions(): string[] {
+    const wanted = this.servers.map((s) => this.baseVersion(s.id)).filter((v) => v !== null);
+    return [...new Set(wanted)];
+  }
+
+  bases(): BaseInfo[] {
+    return [...this.packs.values()]
+      .flatMap((p) => (p.minecraft ? [{ version: p.minecraft, count: p.textures.length, size: p.size }] : []))
+      .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }));
+  }
+
+  hasBase(version: string): boolean {
+    return this.packs.has(vanillaId(version));
+  }
+
+  statusOf(version: string): BaseStatus | null {
+    return this.baseStatus.get(version) ?? null;
+  }
+
+  setBaseStatus(version: string, status: BaseStatus | null): void {
+    if (status) this.baseStatus.set(version, status);
+    else this.baseStatus.delete(version);
+    this.changed();
+  }
+
+  private forgetImages(id: string): void {
+    for (const k of [...this.images.keys()]) if (k.startsWith(`${id}|`)) this.images.delete(k);
+  }
+
+  async removeBase(version: string): Promise<void> {
+    const id = vanillaId(version);
+    if (!this.packs.delete(id)) return;
+    this.forgetImages(id);
+    this.recompute();
+    await this.persistence.deletePack(id);
   }
 
   private persist(): Promise<void> {
@@ -200,9 +346,27 @@ export class TextureStore {
     return this.state.overrides;
   }
 
-  /** Adds a parsed pack at the end of the order (lowest priority). */
+  /**
+   * Adds a parsed pack at the end of the order (lowest priority). (Opus 5.6) The textures of a
+   * Minecraft version are kept beside the order: they only fill what no pack has.
+   */
   async add(parsed: ParsedPack, fileName: string, size: number): Promise<string> {
     await this.load();
+    if (parsed.minecraft) {
+      const base: StoredPack = {
+        ...parsed,
+        id: vanillaId(parsed.minecraft),
+        fileName,
+        size,
+        addedAt: Date.now(),
+      };
+      this.forgetImages(base.id);
+      this.packs.set(base.id, base);
+      this.baseStatus.delete(parsed.minecraft);
+      this.recompute();
+      await this.persistence.savePack(base);
+      return base.id;
+    }
     const id = newId();
     const pack: StoredPack = { ...parsed, id, fileName, size, addedAt: Date.now() };
     this.packs.set(id, pack);
@@ -246,22 +410,28 @@ export class TextureStore {
   async remove(id: string): Promise<void> {
     this.packs.delete(id);
     this.state = {
+      ...this.state,
       order: this.state.order.filter((o) => o !== id),
       disabled: this.state.disabled.filter((o) => o !== id),
       overrides: Object.fromEntries(Object.entries(this.state.overrides).filter(([, p]) => p !== id)),
     };
-    for (const k of [...this.images.keys()]) if (k.startsWith(`${id}|`)) this.images.delete(k);
+    this.forgetImages(id);
     this.recompute();
     await this.persistence.deletePack(id);
     await this.persist();
   }
 
+  /** Removes the own packs. The settings per server and the Minecraft versions stay. */
   async removeAll(): Promise<void> {
-    this.packs.clear();
-    this.state = EMPTY_STATE;
-    this.images.clear();
+    const own = [...this.state.order];
+    for (const id of own) {
+      this.packs.delete(id);
+      this.forgetImages(id);
+    }
+    this.state = { ...this.state, order: [], disabled: [], overrides: {} };
     this.recompute();
-    await this.persistence.clear();
+    await Promise.all(own.map((id) => this.persistence.deletePack(id)));
+    await this.persist();
   }
 
   /** Pack whose version of `key` is in use, or null (placeholder). */

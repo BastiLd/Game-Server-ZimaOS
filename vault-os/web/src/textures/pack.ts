@@ -10,6 +10,8 @@ export const LIMITS = {
   bytes: 250 * 1024 * 1024,
   /** Entries in the ZIP directory. */
   files: 20_000,
+  /** (Opus 5.6) The same for a .jar: a Minecraft client has about 30,000 entries. */
+  jarFiles: 80_000,
   /** Width and height of one PNG. */
   side: 4096,
 } as const;
@@ -57,6 +59,8 @@ export interface ParsedPack {
   name: string;
   description: string;
   packFormat: number | null;
+  /** (Opus 5.6) Set when the file is a Minecraft client (or its textures): the version. */
+  minecraft: string | null;
   textures: PackTexture[];
   /** Textures that could not be used (broken PNG, larger than the limit). */
   skipped: { key: string; reason: 'broken' | 'too-large' }[];
@@ -132,6 +136,19 @@ export function spreadFrames(sequence: readonly number[]): number[] {
   return Array.from({ length: n }, (_, i) => sequence[Math.floor((i * sequence.length) / n)] as number);
 }
 
+export const MINECRAFT_VERSION = /^\d{1,3}(\.\d{1,3}){1,2}$/;
+
+/**
+ * (Opus 5.6) The version of a Minecraft client file: from its version.json (since 1.14), else
+ * from the usual file name "1.13.2.jar". Null for resource packs and mods.
+ */
+function clientVersion(versionFile: unknown, fileName: string): string | null {
+  const id = (versionFile as { id?: unknown } | null)?.id;
+  if (typeof id === 'string') return MINECRAFT_VERSION.test(id) ? id : null;
+  const name = fileName.replace(/\.jar$/i, '');
+  return name !== fileName && MINECRAFT_VERSION.test(name) ? name : null;
+}
+
 const pixelHash = (image: RgbaImage): string => hash64([image.width, image.height], image.data);
 
 /** Cuts one frame out of an image (frames run left to right, then top to bottom). */
@@ -161,7 +178,7 @@ export async function parsePack(
 ): Promise<ParsedPack> {
   let entries: ZipEntry[];
   try {
-    entries = listEntries(bytes, limits.files);
+    entries = listEntries(bytes, /\.jar$/i.test(fileName) ? limits.jarFiles : limits.files);
   } catch (error) {
     zipToPack(error);
   }
@@ -193,7 +210,7 @@ export async function parsePack(
   if (declared > limits.bytes) throw new PackError('too-large');
   if (textures.some((f) => f.entry.flags & 1)) throw new PackError('encrypted');
 
-  let name = fileName.replace(/\.zip$/i, '');
+  let name = fileName.replace(/\.(zip|jar)$/i, '');
   let description = '';
   let packFormat: number | null = null;
   const metaEntry = byPath.get('pack.mcmeta');
@@ -205,6 +222,9 @@ export async function parsePack(
     description = describe(meta?.pack?.description).trim();
   }
   if (!name) name = description || 'Paket';
+  const versionEntry = byPath.get('version.json');
+  const minecraft = clientVersion(versionEntry ? json(await read(versionEntry)) : null, fileName);
+  if (minecraft) name = `Minecraft ${minecraft}`;
 
   const out: PackTexture[] = [];
   const skipped: ParsedPack['skipped'] = [];
@@ -249,5 +269,13 @@ export async function parsePack(
     if (done % 16 === 0 || done === textures.length) onProgress?.(done, textures.length);
   }
   onProgress?.(textures.length, textures.length);
-  return { name, description, packFormat, textures: out, skipped, unpacked: limits.bytes - budget.remaining };
+  return {
+    name,
+    description,
+    packFormat,
+    minecraft,
+    textures: out,
+    skipped,
+    unpacked: limits.bytes - budget.remaining,
+  };
 }

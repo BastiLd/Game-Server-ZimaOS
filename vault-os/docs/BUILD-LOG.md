@@ -1638,3 +1638,40 @@ Versionen:       `backend/main.py` (FastAPI-Version) auf 1.4.0. `web/app.js`, `w
                  Funktionen), daher dort nichts zu erhöhen. CHANGELOG: Abschnitt
                  „[1.4.0] - 2026-12-12“ mit Hinzugefügt, Geändert, Behoben und dem Hinweis
                  auf `CRAFTCONTROL_TOKEN`. Das Panel selbst ist seit 1.3.0 unverändert.
+
+## Runde 1.5.0, Teil A: Bedienung und Darstellung (Opus 5.6)
+Status:          fertig                          Datum: 2026-12-24
+Gebaut von:      Opus 5.6 (Commit „Bedienung: nichts mehr abgeschnitten …“)
+Auftrag:         „Schau dir jeden Knopf an … manchmal ist so eine Markierung, wenn man
+                 drüber hovert, und manchmal generell abgeschnitten.“
+Vorgehen:        Neue Prüfung `check:ui` (scripts/check-ui.mjs, scripts/lib/clip.mjs). Sie öffnet
+                 jedes Programm in Standard-, Mindest- und kleiner Größe, misst jeden Text, jeden
+                 Knopf, jede Liste, jedes Menü samt Untermenüs und Tooltips gegen das, was sie
+                 abschneidet, und vergleicht jedes Bedienelement vor und nach dem Hovern.
+Gefunden:        Rund 90 Stellen. Die größten: drei Menüs des Replays lagen unsichtbar unter der
+                 Szene; Auswahllisten und Tooltips wurden vom Fenster abgeschnitten; Hover und
+                 „ausgewählt“ sahen gleich aus; Untermenüs liefen aus dem Bild; Schilder im Replay
+                 und Namen auf der Karte überdeckten sich.
+Entscheidungen:  - Auswahllisten und Tooltips hängen am Schreibtisch, nicht mehr im Fenster.
+                 - Eigene Farben für Hover und Auswahl in allen drei Themes.
+                 - Gekürzte Texte zeigen beim Hovern den ganzen Text.
+                 - Mindestgrößen der Fenster so, dass dort nichts abgeschnitten ist.
+
+## Runde 1.5.0, Teil B: Aussehen je Server (TEXTUREN.exe) (Opus 5.6)
+Status:          fertig                          Datum: 2026-12-24
+Auftrag:         Eigenes Paket hochladen; je Server automatisch die Texturen seiner Version oder
+                 eine feste wie 1.21.3; wahlweise alle Server wie das Paket; aus dem zweiten Paket
+                 nur, was im ersten fehlt.
+Ergebnis:        Neuer Reiter „Server“. Reihenfolge überall: Paket 1, Paket 2 …, gewählte
+                 Minecraft-Version, Platzhalter. Beschreibung in TEXTUREN.md.
+Entscheidungen:  - Die Minecraft-Texturen holt das Panel (`backend/textures.py`), nicht der Browser:
+                   Mojang erlaubt keine Abfragen aus fremden Seiten. Nur Mojang-Adressen, SHA-1
+                   geprüft, nur Block- und Item-Bilder, einmal je Version.
+                 - Es wird nichts mitgeliefert. Ohne Panel geht die eigene `1.21.3.jar`.
+                 - „Alle Server wie meine Pakete“ ist an, damit ein geladenes Paket sofort wirkt.
+                 - „Fehlende Texturen aus“ steht am Anfang auf „Keine“: Ohne Zustimmung lädt das
+                   Panel nichts von Mojang.
+                 - Die Vorschau kennt nur einen Beispielserver. Welches Aussehen gerade gilt,
+                   wählt deshalb „Anzeigen“ für das ganze System.
+Prüfung:         vitest (servers.test.ts), dev/test_textures.py gegen dev/fake_mojang.py,
+                 check:texturen mit neuem Abschnitt (g) in allen drei Themes.

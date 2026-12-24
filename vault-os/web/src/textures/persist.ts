@@ -3,11 +3,25 @@
 import type { ParsedPack } from './pack';
 
 export interface StoredPack extends ParsedPack {
+  /** Own packs: a random id. Textures of a Minecraft version: "vanilla-<version>". */
   id: string;
   fileName: string;
   /** Size of the ZIP file in bytes. */
   size: number;
   addedAt: number;
+}
+
+/**
+ * (Opus 5.6) Where a server takes the textures from that no pack has: 'auto' = the Minecraft
+ * version of the server, 'none' = the own placeholders, else a fixed version like "1.21.3".
+ */
+export type BaseChoice = 'auto' | 'none' | (string & {});
+
+/** (Opus 5.6) The look of one server. */
+export interface ServerLook {
+  /** Whether the own packs apply to this server (always, while `everywhere` is on). */
+  packs: boolean;
+  base: BaseChoice;
 }
 
 export interface StoreState {
@@ -16,9 +30,23 @@ export interface StoreState {
   disabled: string[];
   /** Key → pack id whose version is taken instead of the winner by order. */
   overrides: Record<string, string>;
+  /** (Opus 5.6) All servers look like the own packs, whatever their single setting says. */
+  everywhere: boolean;
+  /** (Opus 5.6) Look per server id; servers without an entry use DEFAULT_LOOK. */
+  looks: Record<string, ServerLook>;
+  /** (Opus 5.6) Id of the server whose look VAULT-OS shows; null = the first one. */
+  shown: string | null;
 }
 
-export const EMPTY_STATE: StoreState = { order: [], disabled: [], overrides: {} };
+export const DEFAULT_LOOK: ServerLook = { packs: true, base: 'none' };
+export const EMPTY_STATE: StoreState = {
+  order: [],
+  disabled: [],
+  overrides: {},
+  everywhere: true,
+  looks: {},
+  shown: null,
+};
 
 export interface Persistence {
   load(): Promise<{ packs: StoredPack[]; state: StoreState }>;
@@ -85,10 +113,11 @@ export function idbPersistence(factory: IDBFactory = indexedDB): Persistence {
     async load() {
       const t = (await open()).transaction([PACKS, META], 'readonly');
       const packs = await request(t.objectStore(PACKS).getAll() as IDBRequest<StoredPack[]>);
-      const state =
-        (await request(t.objectStore(META).get('state') as IDBRequest<StoreState | undefined>)) ??
-        EMPTY_STATE;
-      return { packs, state };
+      // A state saved before 1.5.0 has no server settings yet.
+      const saved = await request(
+        t.objectStore(META).get('state') as IDBRequest<Partial<StoreState> | undefined>,
+      );
+      return { packs, state: { ...EMPTY_STATE, ...saved } };
     },
     savePack: (pack) => tx([PACKS], 'readwrite', (t) => t.objectStore(PACKS).put(pack)),
     deletePack: (id) => tx([PACKS], 'readwrite', (t) => t.objectStore(PACKS).delete(id)),

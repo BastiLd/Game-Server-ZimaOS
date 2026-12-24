@@ -8,6 +8,9 @@
 //  (d) swapping the order makes blue the winner,
 //  (f) the packs survive a reload (IndexedDB),
 //  (e) removing the packs brings the placeholders back,
+//  (g) (Opus 5.6) per server: "automatic" fetches the version of the server from the panel,
+//      a fixed version (1.21.3) fetches that one, both only fill what the packs lack, one server
+//      can go without the packs, a client .jar can be loaded by hand, and errors are said,
 // in all three themes, without console errors. A 128 px pack keeps the replay within its
 // budget (150,000 triangles, 250 draw calls) and the archive within 120 draw calls.
 // Needs the dev server on http://localhost:3000 (or --base); the hooks exist only there.
@@ -16,7 +19,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { argOf, launchBrowser } from './lib/browser.mjs';
 import { counts } from './lib/console.mjs';
-import { BLUE, GREEN, RED, makePack, solid } from './lib/minipack.mjs';
+import { BLUE, GREEN, RED, makePack, makeZip, solid } from './lib/minipack.mjs';
 
 const base = argOf('--base') ?? 'http://localhost:3000';
 const THEMES = (argOf('--themes') ?? 'realistic,watercolor,pixel').split(',').filter(Boolean);
@@ -49,6 +52,35 @@ const tiles128 = Object.fromEntries(
     'lava_still',
   ].map((name, i) => [`minecraft:block/${name}`, solid([40 + i * 25, 90, 200 - i * 20, 255], 128)]),
 );
+// (Opus 5.6) Stand-ins for Minecraft files, one colour per version, and a stand-in for the panel.
+const GLASS = 'minecraft:block/glass';
+const VERSION_COLOR = {
+  '1.21.4': [230, 180, 40, 255],
+  '1.21.3': [40, 200, 200, 255],
+  '1.20.6': [150, 90, 200, 255],
+};
+const minecraft = (version) =>
+  makeZip([
+    { name: 'version.json', data: JSON.stringify({ id: version }) },
+    { name: 'pack.mcmeta', data: '{"pack":{"pack_format":42,"description":""}}' },
+    ...['block/stone', 'block/dirt', 'block/glass', 'item/diamond_pickaxe'].map((name) => ({
+      name: `assets/minecraft/textures/${name}.png`,
+      data: solid(VERSION_COLOR[version]),
+    })),
+  ]);
+files.jar = path.join(dir, '1.20.6.jar');
+await writeFile(files.jar, minecraft('1.20.6'));
+const PANEL = 'http://panel.test';
+const OVERVIEW = {
+  source: 'mojang',
+  latest: '1.21.4',
+  versions: ['1.21.4', '1.21.3', '1.20.6'],
+  cached: [],
+  servers: [
+    { id: 'survival', name: 'Survival', software: 'Paper', version: 'latest', resolved: '1.21.4' },
+    { id: 'modded', name: 'Modded', software: 'Fabric', version: '1.21.3', resolved: '1.21.3' },
+  ],
+};
 await writeFile(files.gross, makePack({ name: 'Gross', textures: tiles128 }));
 
 const browser = await launchBrowser();
@@ -66,6 +98,8 @@ for (const theme of THEMES) {
     if (!condition) fail(message);
   };
   page.on('console', (msg) => {
+    // The step (g) lets the panel fail once on purpose; the browser logs that answer.
+    if (msg.text().includes('502') && msg.location().url.startsWith(PANEL)) return;
     if (counts(msg)) fail(`console.${msg.type()}: ${msg.text()}`);
   });
   page.on('pageerror', (err) => fail(`page error: ${err.message}`));
@@ -231,6 +265,93 @@ for (const theme of THEMES) {
     expect(near(dnaBlue.pixel, BLUE), `(d) DNA pickaxe after the swap is ${show(dnaBlue.pixel)}`);
     const invBlue = await inventoryIcon();
     expect(near(invBlue.pixel, BLUE), `(d) inventory pickaxe after the swap is ${show(invBlue.pixel)}`);
+
+    step = 'g';
+    // ---- (g) the look per server, with a stand-in for the panel ---------------------------
+    const asked = [];
+    let mojangDown = false;
+    const answer = (route, status, body, contentType) =>
+      route.fulfill({ status, body, contentType, headers: { 'access-control-allow-origin': '*' } });
+    await page.route(`${PANEL}/**`, (route) => {
+      const name = new URL(route.request().url()).pathname.replace('/api/textures/', '');
+      asked.push(name);
+      if (name === 'overview') return answer(route, 200, JSON.stringify(OVERVIEW), 'application/json');
+      if (mojangDown) return answer(route, 502, '{"detail":"x"}', 'application/json');
+      return answer(route, 200, minecraft(name), 'application/zip');
+    });
+    await page.evaluate((url) => window.localStorage.setItem('vaultos.panel', url), PANEL);
+    const win = '[data-window="textures"]';
+    const serverTab = async () => {
+      await open('textures');
+      await page.click(`${win} [role="tab"]:has-text("Server")`);
+      await page.waitForSelector(`${win} [data-texture-server="modded"]`);
+    };
+    const chooseBase = async (server, label) => {
+      await page.click(`${win} [data-texture-server="${server}"] [role="combobox"]`);
+      await page.click(`${win} [role="option"]:has-text("${label}")`);
+    };
+    const chain = (server) => page.textContent(`${win} [data-server-chain="${server}"]`);
+    const colors = async () => {
+      const keys = [STONE, DIRT, GLASS];
+      await page.evaluate((k) => window.__textures.settle(k), keys);
+      return page.evaluate(
+        (list) => list.map((k) => [...(window.__textures.resolve(k)?.frames[0]?.slice(0, 4) ?? [])]),
+        keys,
+      );
+    };
+    const isLook = async (name, ...wanted) => {
+      const got = await colors();
+      expect(
+        wanted.every((color, i) => (color ? near(got[i], color) : got[i].length === 0)),
+        `(g) ${name}: stone, dirt, glass are ${got.map((c) => show(c.length ? c : null)).join(' ')}`,
+      );
+    };
+    await serverTab();
+    await isLook('packs only', BLUE, GREEN, null);
+    expect(asked.join() === 'overview', `(g) asked without a choice: ${asked}`);
+    await chooseBase('survival', 'Automatisch: Version des Servers (1.21.4)');
+    await page.waitForSelector(`${win} [data-texture-server="survival"] [data-base-state="ready"]`);
+    await isLook('automatic', BLUE, GREEN, VERSION_COLOR['1.21.4']);
+    expect(
+      (await chain('survival')).includes('1. Blau (3), 2. Rot (0), 3. Minecraft 1.21.4 (1)'),
+      `(g) chain is "${await chain('survival')}"`,
+    );
+    await chooseBase('survival', 'Minecraft 1.21.3');
+    await page.waitForSelector(`${win} [data-texture-base="1.21.3"]`);
+    await isLook('fixed version', BLUE, GREEN, VERSION_COLOR['1.21.3']);
+    // Without "Alle Server …" one server can go without the packs; the other keeps them.
+    await chooseBase('modded', 'Automatisch');
+    await page.click(`${win} label:has([data-textures-everywhere])`);
+    await page.click(`${win} label:has([data-server-packs="modded"])`);
+    await page.click(`${win} label:has([data-server-shown="modded"])`);
+    const cyan = VERSION_COLOR['1.21.3'];
+    await isLook('server without packs', cyan, cyan, cyan);
+    await page.click(`${win} label:has([data-textures-everywhere])`);
+    await isLook('all servers like the packs', BLUE, GREEN, cyan);
+    // A version that cannot be fetched says so and can be tried again.
+    mojangDown = true;
+    await page.click(`${win} [data-texture-base="1.21.4"] button`);
+    await page.evaluate(() => window.__textures.setLook(['modded'], { base: '1.21.4' }));
+    await page.click(`${win} [data-texture-server="modded"] [data-base-state="missing"] button`);
+    await page.waitForSelector(`${win} [data-base-state="error"]:has-text("Mojang ist gerade nicht")`);
+    mojangDown = false;
+    await page.click(`${win} [data-base-state="error"] button`);
+    await page.waitForSelector(`${win} [data-texture-server="modded"] [data-base-state="ready"]`);
+    // A client file loaded by hand is a version, not a pack.
+    await page.setInputFiles(`${win} [data-textures="input"]`, [files.jar]);
+    await page.waitForSelector(`${win} [data-texture-base="1.20.6"]`);
+    // Everything is still there after a reload, and nothing is fetched twice.
+    asked.length = 0;
+    await serverTab();
+    await isLook('after a reload', BLUE, GREEN, VERSION_COLOR['1.21.4']);
+    expect(asked.join() === 'overview', `(g) asked again after a reload: ${asked}`);
+    // Back to the demo server without versions for the steps below.
+    await page.evaluate(async () => {
+      const store = window.__textures;
+      await store.setLook(['survival', 'modded'], { base: 'none' });
+      for (const base of store.bases()) await store.removeBase(base.version);
+      window.localStorage.removeItem('vaultos.panel');
+    });
 
     step = 'live';
     // The live update: switching pack 2 off changes the open replay without a reload.

@@ -18,6 +18,7 @@ import { Button, Checkbox, Icon, Panel, ProgressBar, Tabs, Toolbar, cx } from '@
 import { ItemIcon } from '../shared/ItemIcon';
 import { TextureCanvas } from '../shared/TextureCanvas';
 import type { AppWindowProps } from '../registry';
+import { ServersTab } from './ServersTab';
 import s from './textures.module.css';
 
 const t = de.textures;
@@ -28,7 +29,7 @@ interface Reading {
   total: number;
 }
 
-const isZip = (file: File): boolean => /\.zip$/i.test(file.name) || file.type.includes('zip');
+const isPack = (file: File): boolean => /\.(zip|jar)$/i.test(file.name) || file.type.includes('zip');
 
 /** A pack version of one key as a small picture. */
 function Version({ packId, keyName, size = 32 }: { packId: string; keyName: string; size?: number }) {
@@ -223,23 +224,24 @@ function PreviewTab() {
   const theme = useTheme();
   const store = textures();
   const tiles = packTiles(store);
-  const items = USED_ITEM_IDS.map((id) => ({ id, packed: itemPicture(store, id) !== null }));
-  const packed = items.filter((i) => i.packed).length + TILE_NAMES.filter((n) => tiles[TILE[n]]).length;
+  const items = USED_ITEM_IDS.map((id) => ({ id, from: itemPicture(store, id)?.packId ?? null }));
+  const packed = items.filter((i) => i.from).length + TILE_NAMES.filter((n) => tiles[TILE[n]]).length;
   return (
     <div className={s.tableWrap}>
       <p className={s.rule}>{t.previewIntro(packed, items.length + TILE_NAMES.length)}</p>
       <h3 className={s.subhead}>{t.previewItems}</h3>
       <ul className={s.grid} aria-label={t.previewItems}>
-        {items.map(({ id, packed: fromPack }) => (
+        {items.map(({ id, from }) => (
           <li
             key={id}
-            className={cx(s.cell, !fromPack && s.placeholder)}
+            className={cx(s.cell, !from && s.placeholder)}
             data-preview-item={id}
-            data-source={fromPack ? 'pack' : 'placeholder'}
+            data-source={from ? 'pack' : 'placeholder'}
+            data-source-name={from ? store.packName(from) : undefined}
           >
             <ItemIcon id={id} size={32} />
             <span className={s.cellName}>{id}</span>
-            {!fromPack ? <span className={s.dim}>{t.placeholder}</span> : null}
+            <span className={s.dim}>{from ? t.sourceIs(store.packName(from)) : t.placeholder}</span>
           </li>
         ))}
       </ul>
@@ -254,6 +256,7 @@ function PreviewTab() {
               className={cx(s.cell, !tile && s.placeholder)}
               data-preview-tile={name}
               data-source={tile ? 'pack' : 'placeholder'}
+              data-source-name={tile ? store.packName(tile.packId) : undefined}
             >
               <TilePicture
                 tile={TILE[name]}
@@ -267,7 +270,7 @@ function PreviewTab() {
               <span className={s.cellName}>
                 {source ? (source.keys[0] ?? name).replace('minecraft:', '') : name}
               </span>
-              {!tile ? <span className={s.dim}>{t.placeholder}</span> : null}
+              <span className={s.dim}>{tile ? t.sourceIs(store.packName(tile.packId)) : t.placeholder}</span>
             </li>
           );
         })}
@@ -283,6 +286,7 @@ export default function Textures(_props: AppWindowProps) {
   const input = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState<Reading | null>(null);
   const [messages, setMessages] = useState<string[]>([]);
+  const [added, setAdded] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
   const [tab, setTab] = useState('packs');
   const [reader, setReader] = useState<string | null>(null);
@@ -290,11 +294,16 @@ export default function Textures(_props: AppWindowProps) {
 
   const load = async (files: File[]) => {
     const found: string[] = [];
+    const versions: string[] = [];
     for (const file of files) {
       setReading({ name: file.name, done: 0, total: 0 });
       try {
-        if (!isZip(file)) throw new PackError('not-zip');
-        await importPack(store, file, (done, total) => setReading({ name: file.name, done, total }));
+        if (!isPack(file)) throw new PackError('not-zip');
+        const id = await importPack(store, file, (done, total) =>
+          setReading({ name: file.name, done, total }),
+        );
+        const base = store.bases().find((b) => store.packName(id) === t.servers.fixed(b.version));
+        if (base) versions.push(t.servers.addedBase(store.packName(id), base.count));
       } catch (error) {
         const code = error instanceof PackError ? error.code : 'corrupt';
         found.push(t.errorOf(file.name, t.errors[code] ?? t.errors.corrupt ?? ''));
@@ -303,6 +312,7 @@ export default function Textures(_props: AppWindowProps) {
     setReading(null);
     setReader(packReader());
     setMessages(found);
+    setAdded(versions);
   };
 
   const onDrop = (event: DragEvent) => {
@@ -335,7 +345,7 @@ export default function Textures(_props: AppWindowProps) {
           </Button>
         </Toolbar>
       }
-      status={[t.status(list.length, used.size)]}
+      status={[t.status(list.length, used.size), t.statusShown(store.shown().name)]}
     >
       <div
         className={cx(s.root, dragging && s.dragging)}
@@ -353,7 +363,7 @@ export default function Textures(_props: AppWindowProps) {
         <input
           ref={input}
           type="file"
-          accept=".zip,application/zip"
+          accept=".zip,.jar,application/zip,application/java-archive"
           multiple
           hidden
           aria-label={t.addAria}
@@ -398,12 +408,19 @@ export default function Textures(_props: AppWindowProps) {
             </Button>
           </Panel>
         ) : null}
+        {added.length ? (
+          <Panel variant="sunken" className={s.notice} data-textures="added">
+            <Icon name="info" size={16} />
+            <span>{added.join(' ')}</span>
+          </Panel>
+        ) : null}
         <Tabs
           className={s.tabs}
           value={tab}
           onChange={setTab}
           tabs={[
             { id: 'packs', label: t.tabs.packs, content: <PacksTab busy={Boolean(reading)} /> },
+            { id: 'servers', label: t.tabs.servers, content: <ServersTab /> },
             { id: 'duplicates', label: t.tabs.duplicates, content: <DuplicatesTab /> },
             { id: 'preview', label: t.tabs.preview, content: <PreviewTab /> },
           ]}

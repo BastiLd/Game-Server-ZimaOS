@@ -86,6 +86,8 @@ Anschliessend ist das Panel unter <http://HOST:8080> erreichbar.
 | GET     | `/api/app/info`                   | v1.3.0: Version, Kategorien, ob der Prototyp enthalten ist |
 | GET     | `/vault/`                         | v1.3.0: VAULT-OS-95-Prototyp (statisch, nur Mock-Daten) |
 | GET     | `/api/stats`                      | Aggregierte Stats              |
+| GET     | `/api/textures/overview`          | v1.5.0: Server mit aufgeloester Version, Versionen ab 1.13, was schon im Cache liegt |
+| GET     | `/api/textures/{version}`         | v1.5.0: Block- und Item-Texturen einer Version als ZIP (von Mojang geladen, geprueft, gecached) |
 | GET     | `/api/minecraft/versions`         | Release-Versionen (Mojang-Manifest, 12 h gecached, mit Fallback) |
 
 ## Konfiguration ueber Environment-Variablen
@@ -165,6 +167,11 @@ ohne Internet durchklicken:
 python -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
 PY=.venv/bin/python dev/run.sh      # Panel: http://localhost:8899
 ```
+
+`dev/fake_mojang.py` (v1.5.0) stellt dazu ein paar Minecraft-Versionen mit
+einfarbigen Texturen bereit; `python -m pytest dev/test_textures.py` prueft damit
+den Texturen-Endpunkt. Die Adresse des Manifests ist ueber
+`CRAFTCONTROL_MOJANG_MANIFEST` einstellbar.
 
 Die Modrinth-Adresse ist ueber `CRAFTCONTROL_MODRINTH_BASE` einstellbar, der
 Ordner des Prototyps ueber `CRAFTCONTROL_VAULT_DIR` (Standard `/app/vault`).

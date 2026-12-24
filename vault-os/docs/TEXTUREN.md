@@ -1,6 +1,7 @@
 # Ressourcenpakete in VAULT-OS (TEXTUREN.exe)
 
-Stand: Runde nach Etappe 10 (Opus 5.5). Für Nutzerinnen und Nutzer der Vorschau.
+Stand: 1.5.0. Grundlage aus der Runde nach Etappe 10 (Opus 5.5), Aussehen je Server
+und Minecraft-Versionen (Opus 5.6). Für Nutzerinnen und Nutzer der Vorschau.
 
 VAULT-OS zeichnet Items und Blöcke mit eigenen Platzhaltern. Wer möchte, lädt
 eigene Ressourcenpakete der Java Edition. Dann zeigen DNA-Suche, Replay,
@@ -20,11 +21,50 @@ deinem Browser.“
 4. Im Reiter „Pakete“ stehen Reihenfolge, Häkchen an/aus, Pfeile zum Verschieben
    und „Entfernen“. „Alle entfernen“ löscht alle Pakete aus dem Browser.
 
-Alles bleibt im Browser: Die Dateien werden nirgends hochgeladen, VAULT-OS
-spricht dafür mit keinem Server. Abgelegt wird in der IndexedDB des Browsers
+Deine Pakete bleiben im Browser: Sie werden nirgends hochgeladen. Abgelegt wird in der IndexedDB des Browsers
 (Datenbank `vault-os-textures`), und zwar nur die benutzten Bilder (Block- und
 Item-Texturen) samt Name und Reihenfolge. Nach dem Neuladen sind die Pakete noch
 da. Wer die Website-Daten des Browsers löscht, löscht auch die Pakete.
+
+## Aussehen je Server (Opus 5.6)
+
+Der Reiter „Server“ legt fest, woher die Texturen eines Servers kommen. Die
+Reihenfolge ist immer gleich:
+
+1. Paket 1 gewinnt.
+2. Paket 2 liefert nur, was in Paket 1 fehlt, Paket 3 nur, was in 1 und 2 fehlt.
+3. Was dann noch fehlt, kommt aus der gewählten Minecraft-Version.
+4. Der Rest bleibt der Platzhalter von VAULT-OS.
+
+Einstellungen:
+
+- **„Alle Server sehen aus wie meine Pakete“** (an, solange du nichts änderst):
+  Die Pakete gelten für jeden Server. Aus: Je Server entscheidet das Häkchen in
+  der Spalte „Meine Pakete“.
+- **„Fehlende Texturen aus“** je Server:
+  - „Automatisch: Version des Servers“ nimmt die Version, die im Panel für diesen
+    Server eingestellt ist. Steht dort „latest“, ist es die neueste. Nach einem
+    Versionswechsel zieht das Aussehen von selbst nach.
+  - „Minecraft 1.21.3“ (oder jede andere Version ab 1.13) nimmt genau diese.
+  - „Keine“ lässt die Platzhalter stehen.
+- **„Für alle übernehmen“** setzt die gleiche Auswahl bei allen Servern.
+- **„Anzeigen“** bestimmt, wie welcher Server VAULT-OS gerade aussieht. Die
+  Beispieldaten kennen nur einen Server, deshalb gibt es eine Auswahl für das
+  ganze System.
+
+Woher die Minecraft-Texturen kommen:
+
+- **Mit Panel** (`/vault/`): Das Panel lädt die Client-Datei der Version von Mojang,
+  prüft die SHA-1-Summe, behält nur Block- und Item-Texturen und legt sie unter
+  `.textures/<version>.zip` im Datenordner ab. Der Browser holt dieses ZIP einmal
+  und speichert es in seiner IndexedDB. Geladen wird erst, wenn eine Version
+  ausgewählt ist.
+- **Ohne Panel**: Die Datei `.minecraft/versions/1.21.3/1.21.3.jar` aus dem eigenen
+  Spiel über „Pakete hinzufügen …“ wählen. VAULT-OS erkennt sie an ihrer
+  `version.json` (oder am Namen) und führt sie als Minecraft-Version, nicht als
+  Paket.
+
+Die Texturen gehören Mojang. Weder das Repository noch das Docker-Image enthält sie.
 
 ## Welche Pakete funktionieren
 
@@ -50,7 +90,7 @@ Nicht unterstützt:
 - Verschlüsselte ZIP-Dateien und ZIP64.
 
 Grenzen gegen Zip-Bomben und Riesendateien: höchstens 250 MB entpackt je Paket,
-höchstens 20 000 Dateien im ZIP, höchstens 4096 × 4096 Pixel je Bild. Größere
+höchstens 20 000 Dateien im ZIP (80 000 in einer Minecraft-JAR), höchstens 4096 × 4096 Pixel je Bild. Größere
 Bilder und beschädigte Bilder werden übersprungen und im Bericht gezählt. Ein
 beschädigtes, verschlüsseltes oder zu großes ZIP, oder eines, das kein Paket ist,
 gibt eine Meldung im Fenster statt eines Absturzes.
