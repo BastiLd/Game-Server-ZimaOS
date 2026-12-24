@@ -188,6 +188,8 @@ export function createArmGeometry(): BufferGeometry {
 export interface PoseOptions {
   /** Time used for the animation (watercolor: on twos). */
   t: number;
+  /** (Opus 5.6) Blocks walked at this time: the phase of the legs. */
+  walked: number;
   action: { kind: ReplayActionKind; f: number } | null;
   /** Yaw of the body; the head turns the rest of the way. */
   bodyYaw: number;
@@ -268,7 +270,8 @@ export class FigureRig {
     }
     const speed = pose.gait === 'frozen' ? 0 : pose.speed;
     if (speed > 0.05) {
-      const phase = t * speed * ((2 * Math.PI) / 1.7);
+      // (Opus 5.6) By the way walked: time × speed jumped whenever the speed changed.
+      const phase = options.walked * ((2 * Math.PI) / 1.7);
       const amp = Math.min(1.15, (speed / 4.3) * 0.75 + (pose.gait === 'sprint' ? 0.25 : 0));
       rLeg.rotation.x = Math.sin(phase) * amp;
       lLeg.rotation.x = -Math.sin(phase) * amp;

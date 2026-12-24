@@ -24,8 +24,9 @@ import type { ThemeName } from '@/config/brand';
 import type { Vec3 } from '@/data/types';
 import { de } from '@/i18n/de';
 import type { QualitySpec } from '@/theme/gfx/quality';
-import { bodyYaw, type CameraPose, facing } from './cameras/rig';
-import { actionProgress, EYE, poseAt, type Sample } from './choreo/generate';
+import { bodyYaw, pacing } from './cameras/follow';
+import { type CameraPose, facing } from './cameras/rig';
+import { actionProgress, drawnAt, EYE, poseAt, type Sample } from './choreo/generate';
 import { lineOfSight } from './choreo/radar';
 import { itemAt, itemDrawPos, type SceneState } from './choreo/state';
 import type { LayerKey, ReplayEngine, ReplayUi } from './engine';
@@ -455,7 +456,8 @@ export class ReplayScene {
     for (const [name, rig] of this.figures) {
       const track = engine.tracks.get(name);
       if (!track) continue;
-      const p = poseAt(track.samples, t);
+      // (Opus 5.6) as drawn: a waypoint on the border of a block would put half of it in the wall.
+      const p = drawnAt(track.samples, t);
       poses.set(name, p);
       const own = ownView && ui.target === name;
       const dissolving = state.dissolve?.name === name ? state.dissolve : null;
@@ -476,6 +478,7 @@ export class ReplayScene {
       if (!shown) continue;
       rig.apply(p, {
         t: animT,
+        walked: poseAt(track.samples, animT).walked,
         action: actionProgress(track.actions, animT),
         bodyYaw: bodyYaw(track.samples, t),
         holding: item.state === 'held' && item.holder === name,
@@ -531,9 +534,7 @@ export class ReplayScene {
       const action = track ? actionProgress(track.actions, t) : null;
       const swing = action ? Math.sin(action.f * Math.PI) : 0;
       const walk =
-        targetPose.speed > 0.05 && !still
-          ? Math.sin((t / 1000) * targetPose.speed * (Math.PI / 1.7)) * 0.03
-          : 0;
+        still || !track ? 0 : Math.sin(targetPose.walked * (Math.PI / 1.7)) * 0.03 * pacing(track.samples, t);
       const p = pose.position;
       this.arm.position.set(
         p[0] + f[0] * 0.45 + right[0] * 0.48 + down.x * 0.4,
@@ -627,7 +628,8 @@ export class ReplayScene {
     );
     for (const figure of engine.data.figures) {
       if (!figure.inScene || ui.hidden.includes(figure.name)) continue;
-      const p = engine.figure(figure.name, t);
+      const track = engine.tracks.get(figure.name);
+      const p = track ? drawnAt(track.samples, t) : null;
       if (!p || !p.inScene) continue;
       if (ownView && ui.target === figure.name) continue;
       const head: Vec3 = [p.x, p.y + (p.gait === 'sneak' ? 1.75 : 2.05), p.z];

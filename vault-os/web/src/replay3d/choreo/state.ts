@@ -71,15 +71,15 @@ const lerp3 = (a: Vec3, b: Vec3, f: number): Vec3 => [
   a[2] + (b[2] - a[2]) * f,
 ];
 
-/** Right hand of a figure (held items sit there). */
+/** Right hand of a figure (held items sit there). (Opus 5.6) It hangs on the body, not the head. */
 export function handOf(pose: Sample): Vec3 {
-  const yaw = (pose.yaw * Math.PI) / 180;
+  const yaw = (pose.body * Math.PI) / 180;
   const fx = -Math.sin(yaw);
   const fz = Math.cos(yaw);
   const rx = -fz;
   const rz = fx;
   const up = pose.gait === 'sneak' ? 0.6 : 0.75;
-  return [pose.x + rx * 0.34 + fx * 0.28, pose.y + up, pose.z + rz * 0.34 + fz * 0.28];
+  return [pose.vx + rx * 0.34 + fx * 0.28, pose.y + up, pose.vz + rz * 0.34 + fz * 0.28];
 }
 
 export const eyeOf = (pose: Sample): Vec3 => [
@@ -174,7 +174,7 @@ export function sceneAt(data: ReplayData, tracks: ReadonlyMap<string, Track>, t:
   const frozenName = data.events.find((e) => e.kind === 'teleport')?.actor ?? null;
   const frozenTrack = frozenName ? tracks.get(frozenName) : undefined;
   const frozenPose = frozenTrack ? poseAt(frozenTrack.samples, Math.min(t, teleport - 1)) : null;
-  const spot: Vec3 = frozenPose ? [frozenPose.x, frozenPose.y, frozenPose.z] : DROP_POINT;
+  const spot: Vec3 = frozenPose ? [frozenPose.vx, frozenPose.y, frozenPose.vz] : DROP_POINT;
   let cage: SceneState['cage'] = null;
   if (t >= lockdown && t < teleport) cage = { f: clamp01((t - lockdown) / 400), collapse: false, at: spot };
   else if (t >= teleport && t < teleport + 600)
@@ -191,7 +191,7 @@ export function sceneAt(data: ReplayData, tracks: ReadonlyMap<string, Track>, t:
     const p = pose ? poseAt(pose.samples, t) : null;
     labels.push({
       kind: 'holder',
-      position: p ? [p.x, p.y + 2.3, p.z] : DROP_POINT,
+      position: p ? [p.vx, p.y + 2.3, p.vz] : DROP_POINT,
       f: (t - pickup) / LABEL_MS,
       name: holder,
     });

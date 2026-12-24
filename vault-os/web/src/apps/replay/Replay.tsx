@@ -145,9 +145,9 @@ function Viewport({ engine, windowId, level, meter, fallback, onContextFail }: V
   const active = useOsStore((os) => os.activeId === windowId);
   const [hidden, setHidden] = useState(false);
   const [lost, setLost] = useState(false);
-  const [fade, setFade] = useState<{ url: string; ms: number; id: number } | null>(null);
   const [ready, setReady] = useState(false);
   const labels = useRef<HTMLDivElement>(null);
+  const cover = useRef<HTMLCanvasElement>(null);
   const failures = useRef(0);
 
   // Minimized window or hidden tab: playback pauses and nothing is drawn (PLAN 11.9).
@@ -186,21 +186,10 @@ function Viewport({ engine, windowId, level, meter, fallback, onContextFail }: V
         meter={meter}
         labels={labels}
         onReady={() => setReady(true)}
-        onSnapshot={(url, ms) => setFade((before) => ({ url, ms, id: (before?.id ?? 0) + 1 }))}
+        cover={cover}
         onContext={onContext}
       />
-      {fade && (
-        // eslint-disable-next-line @next/next/no-img-element -- a frame of the canvas, not a file
-        <img
-          key={fade.id}
-          className={s.fade}
-          src={fade.url}
-          alt=""
-          aria-hidden="true"
-          style={{ animationDuration: `${fade.ms}ms` }}
-          onAnimationEnd={() => setFade(null)}
-        />
-      )}
+      <canvas ref={cover} className={s.fade} hidden aria-hidden="true" data-replay-fade />
       <div ref={labels} className={h.labels} />
       <Hud engine={engine} still={still} />
       <Minimap engine={engine} />
@@ -835,5 +824,4 @@ const EMPTY_UI = {
   notice: null,
   capture: false,
   freeSpeed: 8,
-  cut: 0,
 };

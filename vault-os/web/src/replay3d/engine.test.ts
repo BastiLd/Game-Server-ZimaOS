@@ -22,14 +22,14 @@ describe('replay sounds', () => {
   it('beeps REC every 30 s of playback with the bodycam', () => {
     const { engine, sounds } = setup('bodycam');
     engine.play();
-    for (let i = 0; i < 650; i += 1) engine.frame(100, i * 100);
+    for (let i = 0; i < 650; i += 1) engine.frame(100);
     expect(sounds.filter((s) => s === 'recBeep')).toHaveLength(2);
   });
 
   it('stays quiet with another camera', () => {
     const { engine, sounds } = setup('drone');
     engine.play();
-    for (let i = 0; i < 650; i += 1) engine.frame(100, i * 100);
+    for (let i = 0; i < 650; i += 1) engine.frame(100);
     expect(sounds).not.toContain('recBeep');
   });
 

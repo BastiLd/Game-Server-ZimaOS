@@ -178,7 +178,9 @@ Ordner des Prototyps ueber `CRAFTCONTROL_VAULT_DIR` (Standard `/app/vault`).
 
 ## Aenderungen
 
-Versionsuebersicht in [`CHANGELOG.md`](./CHANGELOG.md). Highlights v1.5.0:
+Versionsuebersicht in [`CHANGELOG.md`](./CHANGELOG.md). Highlights v1.5.1:
+ruhige Kameras und richtige Steuerung im 3D-Replay der VAULT-OS-Vorschau.
+Highlights v1.5.0:
 VAULT-OS-Vorschau überarbeitet (nichts mehr abgeschnitten, alle Knöpfe tun etwas)
 und Aussehen je Server in TEXTUREN.exe (eigene Pakete, Texturen der Serverversion
 oder einer festen Version wie 1.21.3). Highlights v1.3.0:

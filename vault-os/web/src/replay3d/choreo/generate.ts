@@ -28,6 +28,16 @@ export interface Sample {
   /** Horizontal speed in blocks per second (the leg swing follows it). */
   speed: number;
   inScene: boolean;
+  /** (Opus 5.6) Yaw of the body: like `yaw`, but only the head looks around. */
+  body: number;
+  /** (Opus 5.6) Blocks walked so far on the ground plan: the phase of legs, arms and head bob. */
+  walked: number;
+  /**
+   * (Opus 5.6) Where the figure is drawn. A waypoint may lie exactly on the border of a block;
+   * a body is 0.6 wide, so there it would stand half inside the wall, and its eyes with it.
+   */
+  vx: number;
+  vz: number;
 }
 
 export interface Action {
@@ -75,6 +85,94 @@ const DURATION: Record<ReplayActionKind, number> = {
 };
 
 export const yawOf = (dx: number, dz: number): number => (Math.atan2(-dx, dz) * 180) / Math.PI;
+
+/**
+ * (Opus 5.6) "schaut sich um": a look to one side, a pause, a look to the other side, a pause.
+ * PLAN 11.5 has the head swing ±70° in 3 s; seen through the eyes of the figure (POV, the
+ * cue at 00:32:40 lasts 31 s) that is a swing nobody can watch.
+ */
+const LOOK_AROUND: readonly [ms: number, side: number][] = [
+  [0, 0],
+  [1200, 1],
+  [3000, 1],
+  [5400, -1],
+  [7200, -1],
+  [8400, 0],
+];
+/** Degrees to a side with room, and to one with a wall right beside the head. */
+const GLANCE = { most: 55, least: 10, room: 1.2 } as const;
+
+/** How far the head turns to a side: a figure at the wall does not stare at it. */
+function glance(world: World, x: number, y: number, z: number, yaw: number, side: number): number {
+  for (let angle: number = GLANCE.most; angle > GLANCE.least; angle -= 5) {
+    const rad = ((yaw + side * angle) * Math.PI) / 180;
+    let free = true;
+    for (let d = 0.1; d <= GLANCE.room && free; d += 0.1)
+      free = !world.solid(x - Math.sin(rad) * d, y, z + Math.cos(rad) * d);
+    if (free) return angle;
+  }
+  return GLANCE.least;
+}
+
+function lookAround(ms: number, reach: (side: number) => number): number {
+  const period = (LOOK_AROUND[LOOK_AROUND.length - 1] as [number, number])[0];
+  const t = ((ms % period) + period) % period;
+  for (let i = 1; i < LOOK_AROUND.length; i += 1) {
+    const [t0, a] = LOOK_AROUND[i - 1] as [number, number];
+    const [t1, b] = LOOK_AROUND[i] as [number, number];
+    if (t > t1) continue;
+    const f = (t - t0) / (t1 - t0);
+    const side = a + (b - a) * f * f * (3 - 2 * f);
+    return side * reach(Math.sign(side));
+  }
+  return 0;
+}
+
+/** Half the width of a figure. */
+const BODY_RADIUS = 0.3;
+
+/**
+ * (Opus 5.6) Moves a point on the ground plan so far that a circle around it touches no solid
+ * block in the layer `y` (the head height of a figure, so that a step does not push it).
+ */
+export function keepOff(world: World, x: number, z: number, y: number, radius: number): [number, number] {
+  const by = Math.floor(y);
+  let px = x;
+  let pz = z;
+  for (let round = 0; round < 4; round += 1) {
+    let moved = false;
+    for (let bz = Math.floor(pz) - 1; bz <= Math.floor(pz) + 1; bz += 1) {
+      for (let bx = Math.floor(px) - 1; bx <= Math.floor(px) + 1; bx += 1) {
+        if (!world.solid(bx, by, bz)) continue;
+        const dx = px - Math.max(bx, Math.min(bx + 1, px));
+        const dz = pz - Math.max(bz, Math.min(bz + 1, pz));
+        const d = Math.hypot(dx, dz);
+        if (d >= radius - 1e-6) continue;
+        if (d > 1e-6) {
+          px += (dx / d) * (radius - d);
+          pz += (dz / d) * (radius - d);
+          moved = true;
+          continue;
+        }
+        // On the border or inside: out through the nearest free side.
+        const sides: [number, number, number][] = [
+          [px - bx, -1, 0],
+          [bx + 1 - px, 1, 0],
+          [pz - bz, 0, -1],
+          [bz + 1 - pz, 0, 1],
+        ];
+        sides.sort((a, b) => a[0] - b[0]);
+        const free = sides.find(([, sx, sz]) => !world.solid(bx + sx, by, bz + sz));
+        if (!free) continue;
+        px += free[1] * (free[0] + radius);
+        pz += free[2] * (free[0] + radius);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return [px, pz];
+}
 
 function lookOf(waypoint: ReplayWaypoint, fallback: Look): Look {
   if (typeof waypoint.lookAt === 'string') return { kind: 'figure', name: waypoint.lookAt };
@@ -248,8 +346,10 @@ export function buildChoreography(data: ReplayData, world: World): Map<string, T
       lockdown && teleport && teleport.actor === figure.name ? [lockdown.t, teleport.t] : null;
     const actions = actionsOf(figure, data);
     let baseYaw = 0;
+    let walked = 0;
     const samples: Sample[] = entry.raw.map((r, i) => {
       const phase = r.phase;
+      const [vx, vz] = keepOff(world, r.pos[0], r.pos[2], r.pos[1] + 1.4, BODY_RADIUS);
       let yaw = baseYaw;
       let pitch = 0;
       let gait: Gait = phase?.gait ?? 'stand';
@@ -276,9 +376,14 @@ export function buildChoreography(data: ReplayData, world: World): Map<string, T
           pitch = (-Math.atan2(target[1] - eye, Math.hypot(dx, dz)) * 180) / Math.PI;
         }
         baseYaw = yaw;
-        if (phase.around) yaw += 70 * Math.sin(((r.t - phase.from) / 3000) * 2 * Math.PI);
+        if (phase.around)
+          yaw += lookAround(r.t - phase.from, (side) =>
+            glance(world, vx, r.pos[1] + EYE.stand, vz, baseYaw, side),
+          );
       }
       if (moving) baseYaw = yaw;
+      const before = entry.raw[i - 1];
+      if (before) walked += Math.hypot(r.pos[0] - before.pos[0], r.pos[2] - before.pos[2]);
       if (frozen && r.t >= frozen[0] && r.t < frozen[1]) gait = 'frozen';
       const inScene = figure.inScene && (entry.leavesAt === null || r.t < entry.leavesAt);
       return {
@@ -292,6 +397,10 @@ export function buildChoreography(data: ReplayData, world: World): Map<string, T
         action: actionAt(actions, r.t),
         speed: moving ? r.speed : 0,
         inScene,
+        body: normYaw(baseYaw),
+        walked,
+        vx,
+        vz,
       };
     });
     tracks.set(figure.name, { figure, samples, actions, leavesAt: entry.leavesAt, frozen });
@@ -375,5 +484,15 @@ export function poseAt(samples: readonly Sample[], t: number): Sample {
     pitch: a.pitch + (b.pitch - a.pitch) * f,
     speed: a.speed + (b.speed - a.speed) * f,
     inScene: a.inScene,
+    body: lerpAngle(a.body, b.body, f),
+    walked: a.walked + (b.walked - a.walked) * f,
+    vx: a.vx + (b.vx - a.vx) * f,
+    vz: a.vz + (b.vz - a.vz) * f,
   };
+}
+
+/** (Opus 5.6) The pose as it is drawn: off the walls and with the body for the hands. */
+export function drawnAt(samples: readonly Sample[], t: number): Sample {
+  const pose = poseAt(samples, t);
+  return { ...pose, x: pose.vx, z: pose.vz };
 }

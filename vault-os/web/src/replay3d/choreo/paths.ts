@@ -40,7 +40,8 @@ const ROUTES: RouteTable = {
     from,
     ...flat(64, [
       [122.5, -37.5],
-      [122.5, -35.2],
+      // (Opus 5.6) One step out of the door before the bend, clear of its post.
+      [122.5, -34.6],
       [124.5, -33.6],
     ]),
     to,

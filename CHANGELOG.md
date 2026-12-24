@@ -4,6 +4,29 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [1.5.1] - 2026-12-24
+
+Nur die VAULT-OS-Vorschau ändert sich, das Panel selbst ist gleich wie in 1.5.0.
+
+### Behoben
+- **VAULT-OS: Kameras im 3D-Replay**. Drohne und Marker-Kamera sprangen in den
+  Stollen von einer Seite der Figur zur anderen und mitten durch sie hindurch. In
+  POV und Bodycam riss das Bild an jeder Ecke herum und stand stellenweise in der
+  Wand, dann sah man durch den Fels in den Himmel. Die Kameras kennen jetzt den
+  ganzen Weg der Figur und planen voraus. In der Auto-Regie dreht sich das Bild
+  höchstens 213 statt 4.362 Grad pro Sekunde, und keines steht mehr in einem
+  Block. (Opus 5.6)
+- **VAULT-OS: Steuerung im Replay**. A und D der freien Kamera waren vertauscht,
+  Ziehen mit der Maus drehte in die falsche Richtung. Beim Kamerawechsel blitzte
+  das neue Bild kurz auf, und Anflüge gingen quer durch den Berg. (Opus 5.6)
+- **VAULT-OS: Figuren im Replay** stehen nicht mehr halb in Wänden und Türpfosten,
+  drehen den Kopf ruhiger, und die Beine passen zum gelaufenen Weg. (Opus 5.6)
+
+### Hinzugefügt
+- **VAULT-OS: Prüfung für ruhige Kameras** (`cameras/rig.test.ts`, läuft mit
+  `npm test`): Das ganze Replay läuft Bild für Bild durch jede Kamera. Kein Bild
+  darf springen, kreiseln, in einem Block stehen oder in der Figur stecken. (Opus 5.6)
+
 ## [1.5.0] - 2026-12-24
 
 ### Hinzugefügt

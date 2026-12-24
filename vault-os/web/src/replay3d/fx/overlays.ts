@@ -122,7 +122,7 @@ export class OverlayRig {
         if (at < options.from) continue;
         const pose = poseAt(track.samples, at);
         if (!pose.inScene) continue;
-        pos.setXYZ(count, pose.x, pose.y + 0.05, pose.z);
+        pos.setXYZ(count, pose.vx, pose.y + 0.05, pose.vz);
         col.setXYZW(count, color.r, color.g, color.b, 1 - k / TRAIL_POINTS);
         count += 1;
       }

@@ -38,14 +38,16 @@ export interface ReplayCanvasProps {
   /** Element that holds the label pool (above the canvas). */
   labels: RefObject<HTMLDivElement | null>;
   onReady: (info: { meshMs: number; triangles: number }) => void;
-  /** A picture of the last frame for the cross-fade and how long it fades. */
-  onSnapshot: (url: string, ms: number) => void;
+  /** (Opus 5.6) Canvas over the picture: the last frame of the old camera fades out on it. */
+  cover: RefObject<HTMLCanvasElement | null>;
   onContext: (lost: boolean) => void;
 }
 
 const RAD = Math.PI / 180;
 const MAX_LABELS = 12;
 const LIVE_MS = 100;
+/** A single mouse move of more pixels than this is an error of the browser. */
+const MOUSE_LEAP = 300;
 
 /** Block hit by a ray from the camera (status bar coordinate under the pointer). */
 function pick(engine: ReplayEngine, origin: Vector3, direction: Vector3): Vec3 | null {
@@ -189,6 +191,7 @@ class FrameDriver {
   pool: LabelPool | null = null;
   cursor: { x: number; y: number } | null = null;
   private lastLive = 0;
+  private fading: Animation | null = null;
   private readonly fps = { frames: 0, since: 0, value: 0 };
   private readonly v = new Vector3();
   private readonly dir = new Vector3();
@@ -211,7 +214,7 @@ class FrameDriver {
     const engine = this.engine;
     const now = performance.now();
     const dt = dtSeconds * 1000;
-    let busy = engine.frame(dt, now);
+    let busy = engine.frame(dt);
     const ui = engine.ui;
     // X-ray in and out in 300 ms (0 ms with reduced motion).
     const target = engine.xrayShown ? 1 : 0;
@@ -220,7 +223,11 @@ class FrameDriver {
       this.xray = target > this.xray ? Math.min(1, this.xray + step) : Math.max(0, this.xray - step);
       busy = true;
     }
-    const pose = engine.cameras.pose(ui.camera, ui.target, ui.t, { dtMs: dt, now, still: look.still });
+    const pose = engine.cameras.pose(ui.camera, ui.target, ui.t, {
+      dtMs: dt,
+      now,
+      still: look.still,
+    });
     engine.pose = pose;
     camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
     camera.rotation.set(-pose.pitch * RAD, Math.PI - pose.yaw * RAD, pose.roll * RAD, 'YXZ');
@@ -241,13 +248,35 @@ class FrameDriver {
     return busy;
   }
 
-  /** Counters, snapshot for the cross-fade, labels and the HUD values. */
+  /**
+   * (Opus 5.6) The cross-fade of a cut. The frame is copied right after it was drawn and lies
+   * over the picture before the new camera draws; as an image it had to be decoded first, and
+   * the new camera flashed up before the old one faded.
+   */
+  private fade(source: HTMLCanvasElement, cover: HTMLCanvasElement | null, ms: number): void {
+    const context = cover?.getContext('2d');
+    if (!cover || !context) return;
+    if (cover.width !== source.width || cover.height !== source.height) {
+      cover.width = source.width;
+      cover.height = source.height;
+    }
+    context.drawImage(source, 0, 0);
+    this.fading?.cancel();
+    cover.hidden = false;
+    const fading = cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms });
+    this.fading = fading;
+    fading.onfinish = () => {
+      cover.hidden = true;
+    };
+  }
+
+  /** Counters, the picture for the cross-fade, labels and the HUD values. */
   after(
     gl: WebGLRenderer,
     camera: PerspectiveCamera,
     size: { width: number; height: number },
     onReady: ReplayCanvasProps['onReady'],
-    onSnapshot: ReplayCanvasProps['onSnapshot'],
+    cover: HTMLCanvasElement | null,
   ): void {
     const engine = this.engine;
     frameDone('replay');
@@ -268,7 +297,7 @@ class FrameDriver {
     const done = this.pending;
     if (done) {
       this.pending = null;
-      onSnapshot(gl.domElement.toDataURL('image/jpeg', 0.82), done.ms);
+      this.fade(gl.domElement, cover, done.ms);
       done.resolve();
     }
 
@@ -335,18 +364,7 @@ interface StageProps extends Omit<ReplayCanvasProps, 'visible' | 'onContext'> {
   spec: QualitySpec;
 }
 
-function Stage({
-  engine,
-  theme,
-  level,
-  spec,
-  still,
-  active,
-  meter,
-  labels,
-  onReady,
-  onSnapshot,
-}: StageProps) {
+function Stage({ engine, theme, level, spec, still, active, meter, labels, onReady, cover }: StageProps) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
@@ -468,6 +486,9 @@ function Stage({
       const rect = canvas.getBoundingClientRect();
       driver.cursor = { x: event.clientX - rect.left, y: event.clientY - rect.top };
       if (engine.ui.capture) {
+        // (Opus 5.6) With a captured pointer Chrome on Windows now and then reports one move of
+        // several hundred pixels that never happened; the view must not whip around with it.
+        if (Math.abs(event.movementX) > MOUSE_LEAP || Math.abs(event.movementY) > MOUSE_LEAP) return;
         engine.cameras.drag('free', event.movementX, event.movementY);
         invalidate();
         return;
@@ -544,7 +565,7 @@ function Stage({
     if (meterRig.frame(performance.now())) state.invalidate();
   }, 3);
   useFrame((state) => {
-    driver.after(state.gl, state.camera as PerspectiveCamera, state.size, onReady, onSnapshot);
+    driver.after(state.gl, state.camera as PerspectiveCamera, state.size, onReady, cover.current);
   }, 2);
 
   return (

@@ -1729,3 +1729,51 @@ Entscheidungen:  - Die Truhe wird aus `entity/chest/normal.png` geschnitten (`sr
 Prüfung:         vitest (chest.test.ts), dev/test_textures.py, check:texturen und check:replay in allen
                  drei Themes (neu: kein Schild liegt unter der Anzeige), check:ui für TEXTUREN, REPLAY
                  und INVENTAR, check:export für `/` und `/vault`.
+
+## Runde 1.5.1: Kameras im 3D-Replay (Opus 5.6)
+Status:          fertig                          Datum: 2026-12-24
+Auftrag:         „Da war das Problem so, dass die Kamera dann irgendwie so komisch war … der
+                 3D-Replay und so, das war irgendwie ganz weird.“
+Vorgehen:        Die Prüfrunde zu 1.5.0 hatte nur Knöpfe und Anzeigen im Replay geprüft, nicht die
+                 Bewegung. Jetzt lief das ganze Replay (31.500 Bilder) durch jede Kamera; gemessen
+                 wurden Drehung, Weg, Abstand zur Figur und ob das Bild in einem Block steht.
+Gefunden:        - Drohne und Marker-Kamera suchten in jedem Bild neu nach einem freien Platz. In den
+                   Stollen sprangen sie von einer Seite zur anderen und durch die Figur hindurch.
+                 - Einige Wegpunkte liegen genau auf der Kante eines Blocks. POV und Bodycam standen
+                   dort in der Wand (SpielerX 2.513 Bilder, SpielerZ immer) und zeigten den Himmel.
+                 - An Ecken dreht sich der Kopf 176° in 250 ms, „schaut sich um“ schwenkt ±70° in 3 s.
+                 - A und D der freien Kamera vertauscht, Ziehen verkehrt herum, beim Wechsel blitzte
+                   das neue Bild vor der Überblendung auf, „Hinfliegen“ ging quer durch den Berg.
+Ergebnis:        - `cameras/planner.ts`: Drohne und Marker-Kamera planen neun Sekunden voraus. Alle
+                   250 ms werden 24 Richtungen in fünf Höhen nach Platz, Wunschwinkel und Drehung
+                   bewertet, der günstigste Weg gewinnt. Wo keine Richtung Platz hat (Tür der Hütte),
+                   geht die Kamera den Weg der Figur, 2,2 Blöcke hinter oder vor ihr.
+                 - `cameras/follow.ts`: POV und Bodycam nehmen weiche Mittelwerte aus der Zeit davor
+                   und danach, immer 0,3 Blöcke von Wand, Boden und Decke entfernt.
+                 - Figuren werden neben der Wand gezeichnet statt halb darin. Die Wegpunkte aus dem
+                   Plan bleiben unverändert, nur die Zeichnung weicht aus.
+                 - Überblendung als Kopie des letzten Bildes auf einer zweiten Zeichenfläche.
+
+                 | Ganzes Replay, SpielerX | größte Drehung | jetzt | Bilder im Block | jetzt |
+                 | --- | --- | --- | --- | --- |
+                 | Auto-Regie | 4.362 °/s | 213 °/s | 2.076 | 0 |
+                 | POV | 704 °/s | 230 °/s | 2.513 | 0 |
+                 | Bodycam | 834 °/s | 213 °/s | 1.835 | 0 |
+                 | Drohne | 8.597 °/s | 159 °/s | 984 | 0 |
+                 | Marker-Kamera | 9.353 °/s | 221 °/s | 2.529 | 1 |
+
+Entscheidungen:  - Abweichung von PLAN 11.6: geplanter Weg statt Feder (0,35 s). Eine Feder reagiert
+                   erst an der Wand, und in einem zwei Blöcke breiten Stollen ist es dann zu spät.
+                 - Abweichung von PLAN 11.5: „schaut sich um“ mit höchstens 55° je Seite und Pausen,
+                   8,4 s je Runde, und nur so weit, dass der Blick nicht direkt an der Wand endet.
+                   Der Regiepunkt um 00:32:40 zeigt das 31 s lang durch die Augen von SpielerX.
+                 - Der Weg aus der Hütte führt einen halben Block weiter aus der Tür, bevor er abbiegt.
+                 - Anflug nur bei Sicht und bis 16 Blöcke, sonst Überblendung.
+                 - Rest: Mit der Marker-Kamera wählt der Nutzer den Winkel. An der engsten Biegung
+                   (SpielerY, 00:30:40) streift sie noch für 0,1 s eine Blockkante und dreht sich mit
+                   370 °/s, springt aber nicht.
+Prüfung:         Neu `cameras/rig.test.ts` (ganzes Replay, alle Kameras, dazu Ziehen und Flugtasten),
+                 vitest gesamt (133), check:replay, check:themes, check:states, check:p0, check:p1,
+                 check:p2, check:gfx, check:welt, check:texturen und check:ui (Replay) in allen drei
+                 Themes, check:funktionen, check:export für `/` und `/vault`.
+                 Vorher und nachher gefilmt: Hütte, Stollen und der Blick um 00:32:42.

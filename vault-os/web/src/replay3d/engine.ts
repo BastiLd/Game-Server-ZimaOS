@@ -13,7 +13,7 @@ import type {
 import { de } from '@/i18n/de';
 import { CameraRig, type CameraPose } from './cameras/rig';
 import { buildChoreography, poseAt, type Gait, type Track } from './choreo/generate';
-import { computeRadar, fixedRadar, type RadarRow } from './choreo/radar';
+import { computeRadar, fixedRadar, lineOfSight, type RadarRow } from './choreo/radar';
 import { cueAt, eyeOf, itemAt, itemDrawPos, sceneAt, type SceneState } from './choreo/state';
 import { clockText } from './choreo/time';
 import type { ReplayWindow } from './choreo/window';
@@ -82,8 +82,6 @@ export interface ReplayUi {
   notice: { text: string; id: number } | null;
   capture: boolean;
   freeSpeed: number;
-  /** Counts the camera cuts; the canvas fades on a change. */
-  cut: number;
 }
 
 /** Values of the HUD that change every frame, published about ten times a second. */
@@ -101,7 +99,7 @@ export interface ReplayLive {
 export type ReplaySound = 'click' | 'bodycam' | 'recBeep' | 'xrayOn' | 'xrayOff' | 'mark' | 'lockdown';
 
 export interface EngineHooks {
-  /** A picture of the last frame for the cross-fade; resolves once it is taken. */
+  /** Lays the last frame over the picture and fades it out; resolves once it is there. */
   snapshot: (ms: number) => Promise<void>;
   invalidate: () => void;
 }
@@ -109,6 +107,11 @@ export interface EngineHooks {
 const SLOWMO_MS = 1500;
 const SLOWMO_SPEED = 0.25;
 const NOTICE_MS = 3000;
+/** (Opus 5.6) Up to here the marker camera flies to its next target, further away it cuts. */
+const FLY_REACH = 16;
+/** Cross-fade of a manual switch and of a cue of the director (PLAN 11.6). */
+const FADE_MS = 250;
+const CUE_FADE_MS = 120;
 /** (Opus 5.5) The very quiet REC beep of the bodycam while it records (PLAN 7). */
 const REC_BEEP_MS = 30000;
 
@@ -180,7 +183,8 @@ export class ReplayEngine {
   private sceneCache: { t: number; state: SceneState } | null = null;
   /** Last pose of the camera (the canvas sets it). */
   pose: CameraPose | null = null;
-  private now = 0;
+  /** (Opus 5.6) A camera switch that waits for the picture of the old camera. */
+  private waiting: { run: () => void; cue: boolean } | null = null;
   /** (Opus 5.5) Real playback time with camera 2 since the last REC beep. */
   private recMs = 0;
 
@@ -215,6 +219,7 @@ export class ReplayEngine {
       tracks: this.tracks,
       world: this.world,
       itemAt: (t) => itemDrawPos(data, this.tracks, t),
+      holderAt: (t) => itemAt(data, this.tracks, t).holder,
       chest: CHEST,
     });
     this.pins = data.events
@@ -255,9 +260,8 @@ export class ReplayEngine {
       notice: null,
       capture: false,
       freeSpeed: this.cameras.free.speed,
-      cut: 0,
     }));
-    if (auto) this.applyDirector(true);
+    if (auto) this.applyDirector();
     else if (!options.camera) this.cameras.setMarker({ target: 'chest', distance: 6 });
   }
 
@@ -276,7 +280,48 @@ export class ReplayEngine {
 
   dispose(): void {
     window.clearTimeout(this.noticeTimer);
+    this.waiting = null;
     this.hooks = null;
+  }
+
+  /**
+   * (Opus 5.6) A cut: the picture of the old camera fades over the new one. Two cuts right
+   * after each other keep their order; before, the older one could win and switch back. A cue
+   * of the director that still waits gives way to whatever comes next.
+   */
+  private cut(ms: number, apply: () => void, cue = false): void {
+    this.settle();
+    if (ms <= 0 || this.still || !this.hooks) {
+      apply();
+      return;
+    }
+    const mine = { run: apply, cue };
+    this.waiting = mine;
+    void this.hooks.snapshot(ms).then(() => {
+      if (this.waiting !== mine) return;
+      this.waiting = null;
+      apply();
+    });
+  }
+
+  /** Brings a waiting cut to an end before the next step builds on it. */
+  private settle(): void {
+    const before = this.waiting;
+    this.waiting = null;
+    if (before && !before.cue) before.run();
+  }
+
+  /**
+   * (Opus 5.6) The marker camera goes to another target: it flies there when it is near and in
+   * sight, otherwise it cuts. A straight flight to the tunnel would go through the ground.
+   */
+  private goTo(focus: Vec3, apply: () => void): void {
+    const from = this.cameras.last.position;
+    const way = Math.hypot(focus[0] - from[0], focus[1] - from[1], focus[2] - from[2]);
+    if (!this.still && way <= FLY_REACH && lineOfSight(this.world, from, focus) === 'clear') {
+      this.cameras.startFly();
+      apply();
+    } else this.cut(FADE_MS, apply);
   }
 
   // ---------------------------------------------------------------- time
@@ -295,8 +340,7 @@ export class ReplayEngine {
     });
     if (options.camera) this.setCamera(options.camera, { manual: false, instant: true });
     this.cueIndex = -1;
-    this.cameras.snap();
-    if (this.ui.auto) this.applyDirector(true);
+    if (this.ui.auto) this.applyDirector();
   }
 
   play(): void {
@@ -320,8 +364,7 @@ export class ReplayEngine {
     const ui = this.ui;
     const clamped = Math.max(ui.from, Math.min(ui.to, t));
     this.set({ t: clamped, ended: false });
-    this.cameras.snap();
-    if (ui.auto) this.applyDirector(true);
+    if (ui.auto) this.applyDirector();
   }
 
   step(ms: number): void {
@@ -378,8 +421,7 @@ export class ReplayEngine {
    * One frame: advances the time while playing and moves the cameras. Returns true while
    * something still moves (the canvas then asks for the next frame).
    */
-  frame(dtMs: number, now: number): boolean {
-    this.now = now;
+  frame(dtMs: number): boolean {
     const ui = this.ui;
     const dt = Math.min(100, Math.max(0, dtMs));
     let busy = false;
@@ -387,7 +429,7 @@ export class ReplayEngine {
       busy = true;
       if (ui.auto) this.autoOff();
     }
-    if (this.cameras.flying) busy = true;
+    if (this.cameras.moving) busy = true;
     if (ui.camera === 'marker' && this.cameras.marker.orbit && !this.still) busy = true;
     if (!ui.playing) return busy;
     busy = true;
@@ -404,7 +446,6 @@ export class ReplayEngine {
     const patch: Partial<ReplayUi> = {};
     if (ui.loop && ui.loopOn && t >= ui.loop[1]) {
       t = ui.loop[0];
-      this.cameras.snap();
     } else if (t >= ui.to) {
       t = ui.to;
       patch.playing = false;
@@ -414,7 +455,7 @@ export class ReplayEngine {
     if (t > before) this.crossed(before, t);
     patch.t = t;
     this.store.setState(patch);
-    if (ui.auto) this.applyDirector(false);
+    if (ui.auto) this.applyDirector(CUE_FADE_MS);
     return busy;
   }
 
@@ -441,23 +482,24 @@ export class ReplayEngine {
     } else {
       this.set({ auto: true });
       this.notice(de.replay.notices.autoOn);
-      this.applyDirector(true);
+      this.cueIndex = -1;
+      this.applyDirector();
     }
   }
 
-  /** Applies the cue in force; `force` also when it did not change. */
-  private applyDirector(force: boolean): void {
+  /** Applies the cue in force, if it is another one than before; after a jump without a fade. */
+  private applyDirector(fade = 0): void {
     const t = this.ui.t;
     const cue = cueAt(this.data.director, t);
     if (!cue) return;
     const index = this.data.director.indexOf(cue);
-    if (!force && index === this.cueIndex) return;
+    if (index === this.cueIndex) return;
     const first = this.cueIndex === -1;
     this.cueIndex = index;
-    this.applyCue(cue, { fade: force || first ? 0 : 120 });
+    this.applyCue(cue, first ? 0 : fade);
   }
 
-  private applyCue(cue: DirectorCue, options: { fade: number }): void {
+  private applyCue(cue: DirectorCue, fade: number): void {
     const apply = (): void => {
       const patch: Partial<ReplayUi> = { camera: cue.camera, xray: cue.xray ?? false };
       if (cue.target && cue.target !== 'chest' && cue.target !== 'item') patch.target = cue.target;
@@ -473,20 +515,12 @@ export class ReplayEngine {
           });
       } else if (cue.camera === 'free' && cue.pose) {
         this.cameras.setFree(cue.pose);
-      } else if (cue.camera === 'drone') {
-        const d = this.cameras.drone;
-        d.yaw = 0;
-        if (cue.distance) d.distance = Math.hypot(cue.distance, cue.distance * (2.4 / 5.5));
-        else d.distance = Math.hypot(2.4, 5.5);
-        d.pitch = (Math.atan2(2.4, 5.5) * 180) / Math.PI;
-      }
-      this.cameras.snap();
-      this.set({ ...patch, cut: this.ui.cut + 1 });
+      } else if (cue.camera === 'drone') this.cameras.setDrone(cue.distance);
+      this.cameras.cut();
+      this.set(patch);
     };
-    const ms = this.still ? 0 : options.fade;
-    if (this.ui.playing && options.fade > 0) this.sound('bodycam');
-    if (ms > 0 && this.hooks) void this.hooks.snapshot(ms).then(apply);
-    else apply();
+    if (this.ui.playing && fade > 0) this.sound('bodycam');
+    this.cut(fade, apply, true);
   }
 
   // ---------------------------------------------------------------- cameras
@@ -511,9 +545,17 @@ export class ReplayEngine {
   ): void {
     const manual = options.manual ?? true;
     if (manual) this.autoOff();
+    this.settle();
+    const before = this.ui;
+    // (Opus 5.6) The same camera again changes nothing, unless the marker camera has lost its
+    // target to an orbit or a pin: then it goes back to the figure.
+    const same = Object.entries(options).every(
+      ([key, value]) => key === 'manual' || key === 'instant' || value === undefined,
+    );
+    if (camera === before.camera && same && (camera !== 'marker' || this.cameras.marker.target)) return;
     const apply = (): void => {
       const ui = this.ui;
-      const patch: Partial<ReplayUi> = { camera, cut: ui.cut + 1 };
+      const patch: Partial<ReplayUi> = { camera };
       if (options.target && options.target !== 'item' && options.target !== 'chest')
         patch.target = options.target;
       if (options.xray !== undefined) patch.xray = options.xray;
@@ -529,7 +571,7 @@ export class ReplayEngine {
       }
       if (camera === 'marker') {
         this.cameras.setMarker({
-          target: options.target ?? (ui.camera === 'marker' ? this.cameras.marker.target : ui.target),
+          target: options.target ?? (ui.camera === 'marker' ? this.cameras.marker.target : null) ?? ui.target,
           point: options.lookAt ?? null,
           distance: options.distance,
           yaw: options.yaw,
@@ -538,42 +580,44 @@ export class ReplayEngine {
       }
       if (camera === 'drone' && options.distance) this.cameras.drone.distance = options.distance;
       if (camera !== 'free') this.set({ capture: false });
-      this.cameras.snap();
+      this.cameras.cut();
       this.set(patch);
     };
     // (Opus 5.5) Every switch beeps (PLAN 7: "Bodycam an, Kamerawechsel"), also while paused;
     // only the programmatic switches (`instant`) stay silent.
-    if (this.ui.camera !== camera && !options.instant) this.sound('bodycam');
-    const ms = options.instant || this.still ? 0 : 250;
-    if (ms > 0 && this.hooks && this.ui.camera !== camera) void this.hooks.snapshot(ms).then(apply);
-    else apply();
+    if (before.camera !== camera && !options.instant) this.sound('bodycam');
+    this.cut(options.instant ? 0 : FADE_MS, apply);
   }
 
   /** Tab: the next figure (camera 5 also the item while it is in the scene). */
   nextTarget(): void {
-    const ui = this.ui;
     this.autoOff();
+    this.settle();
+    const ui = this.ui;
     const list = [...this.targets];
     const item = itemAt(this.data, this.tracks, ui.t);
     if (ui.camera === 'marker' && item.state !== 'destroyed' && item.state !== 'chest') list.push('item');
     const current = ui.camera === 'marker' ? (this.cameras.marker.target ?? ui.target) : ui.target;
     const next = list[(list.indexOf(current) + 1) % list.length] ?? list[0] ?? ui.target;
-    if (ui.camera === 'marker') {
-      this.cameras.startFly(this.now);
-      this.cameras.setMarker({ target: next, point: null });
-    }
-    this.cameras.snap();
-    this.set(next === 'item' ? { cut: ui.cut } : { target: next });
+    if (ui.camera === 'marker') this.markTarget(next);
+    else if (ui.camera === 'free') this.set({ target: next });
+    else this.cut(FADE_MS, () => this.set({ target: next }));
+  }
+
+  /** The marker camera goes to a figure or the item. */
+  private markTarget(name: string): void {
+    this.goTo(this.cameras.focusFor(name, null, this.ui.t), () => {
+      this.cameras.setMarker({ target: name, point: null });
+      this.set({ camera: 'marker', capture: false, ...(name === 'item' ? {} : { target: name }) });
+    });
   }
 
   /** "POV", "Drohne" and "Fokus" of a player card. */
   follow(name: string, camera: ReplayCameraName): void {
     this.autoOff();
-    this.set({ target: name });
-    if (camera === 'marker') {
-      this.cameras.startFly(this.now);
-      this.setCamera('marker', { target: name, instant: true });
-    } else this.setCamera(camera, { target: name });
+    this.settle();
+    if (camera === 'marker') this.markTarget(name);
+    else this.setCamera(camera, { target: name });
   }
 
   dragView(dx: number, dy: number): void {
@@ -607,13 +651,15 @@ export class ReplayEngine {
     if (!on) this.keys.clear();
   }
 
-  /** Flies the marker camera to a point (double click, "Hinfliegen"). */
+  /** Takes the marker camera to a point (double click, "Hinfliegen"). */
   flyTo(position: Vec3, distance = 6): void {
     this.autoOff();
-    this.cameras.startFly(this.now);
-    if (this.ui.camera !== 'marker') this.setCamera('marker', { instant: true, manual: true });
-    this.cameras.setMarker({ target: null, point: [position[0], position[1] + 0.5, position[2]], distance });
-    this.set({ cut: this.ui.cut });
+    this.settle();
+    const point: Vec3 = [position[0], position[1] + 0.5, position[2]];
+    this.goTo(this.cameras.focusFor(null, point, this.ui.t), () => {
+      this.cameras.setMarker({ target: null, point, distance });
+      this.set({ camera: 'marker', capture: false });
+    });
   }
 
   // ---------------------------------------------------------------- view switches
