@@ -135,7 +135,7 @@ function SecurityExtras() {
                 label={t.twoFactor.code}
                 inline
                 mono
-                width={96}
+                width={116}
                 maxLength={6}
                 inputMode="numeric"
                 placeholder={t.twoFactor.codeHint}

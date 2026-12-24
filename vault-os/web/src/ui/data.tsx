@@ -14,6 +14,8 @@ export interface Column<T> {
   title: string;
   width?: number | string;
   align?: 'left' | 'right';
+  /** (Opus 5.6) Long texts continue on a second line instead of pushing the last column out. */
+  wrap?: boolean;
   /** Value used for sorting; a column without it is not sortable. */
   sortValue?: (row: T) => string | number;
   render: (row: T) => ReactNode;
@@ -154,7 +156,7 @@ export function ListView<T>({
                   onKeyDown={(e) => move(e, i)}
                 >
                   {columns.map((c) => (
-                    <td key={c.key} className={c.align === 'right' ? s.alignRight : undefined}>
+                    <td key={c.key} className={cx(c.align === 'right' && s.alignRight, c.wrap && s.tdWrap)}>
                       {c.render(row)}
                     </td>
                   ))}

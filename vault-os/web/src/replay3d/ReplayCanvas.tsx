@@ -86,11 +86,16 @@ class LabelPool {
     }
   }
 
-  place(entries: { label: SceneLabel; x: number; y: number; depth: number }[]): void {
+  place(
+    entries: { label: SceneLabel; x: number; y: number; depth: number }[],
+    size: { width: number; height: number },
+  ): void {
     const placed: [number, number, number, number][] = [];
     let used = 0;
     for (const { label, x, y } of entries) {
       if (used >= MAX_LABELS) break;
+      // (Opus 5.6) A label is there completely or not at all, the edge of the picture cuts none.
+      if (x < 0 || x > size.width || y < 0 || y > size.height) continue;
       const node = this.nodes[used] as (typeof this.nodes)[number];
       const key = `${label.kind}|${label.text}|${label.sub ?? ''}`;
       if (node.key !== key) {
@@ -108,19 +113,20 @@ class LabelPool {
       node.root.style.opacity =
         label.fade !== undefined && label.fade > 0.75 ? String(Math.max(0, (1 - label.fade) / 0.25)) : '1';
       node.root.hidden = false;
-      let size = this.sizes.get(key);
-      if (!size) {
-        size = [node.root.offsetWidth, node.root.offsetHeight];
-        if (size[0] > 0) this.sizes.set(key, size);
+      let box = this.sizes.get(key);
+      if (!box) {
+        box = [node.root.offsetWidth, node.root.offsetHeight];
+        if (box[0] > 0) this.sizes.set(key, box);
       }
-      const [w, hgt] = size;
-      let top = y - hgt;
-      const left = x - w / 2;
+      const [w, hgt] = box;
+      let top = Math.max(2, y - hgt);
+      const left = Math.max(2, Math.min(size.width - w - 2, x - w / 2));
       // Labels never overlap: a label that hits one placed before moves up.
       for (let tries = 0; tries < 4; tries += 1) {
         const hit = placed.find(([l, t, r, b]) => left < r && left + w > l && top < b && top + hgt > t);
         if (!hit) break;
-        top = hit[1] - hgt - 2;
+        // Upwards, and below the other one where the picture ends.
+        top = hit[1] - hgt - 2 >= 2 ? hit[1] - hgt - 2 : hit[3] + 2;
       }
       placed.push([left, top, left + w, top + hgt]);
       node.root.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
@@ -255,7 +261,7 @@ class FrameDriver {
         }
       }
       entries.sort((a, b) => KIND_ORDER[a.label.kind] - KIND_ORDER[b.label.kind] || a.depth - b.depth);
-      this.pool.place(entries);
+      this.pool.place(entries, size);
     }
 
     // HUD values about ten times a second.

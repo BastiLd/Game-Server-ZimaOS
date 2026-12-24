@@ -9,13 +9,18 @@
   outline: none;
 }
 
+/* (Opus 5.6) No overflow: hidden here, it cut off the menus "Ebenen", "Qualität" and "Hilfe"
+   completely. A narrow window puts the last controls on a second line. */
 .toolbar {
+  position: relative;
+  z-index: 5;
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  height: 36px;
+  gap: 2px 4px;
+  min-height: 36px;
   min-width: 0;
-  overflow: hidden;
   white-space: nowrap;
 }
 

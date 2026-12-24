@@ -95,13 +95,13 @@ export default function Editor({ params }: AppWindowProps) {
       status={[t.position(caret.line, caret.column), t.kinds[kind], modified ? t.modified : t.unchanged]}
     >
       <div className={s.editor} data-editor={name} data-editor-modified={modified}>
-        <div ref={gutterRef} className={s.gutter} aria-hidden="true">
+        <div ref={gutterRef} className={s.gutter} aria-hidden="true" data-clip-ok="true">
           {lines.map((_, i) => (
             <div key={i}>{i + 1}</div>
           ))}
         </div>
         <div className={s.pane}>
-          <pre ref={backRef} className={`${shared.code} ${s.back}`} aria-hidden="true">
+          <pre ref={backRef} className={`${shared.code} ${s.back}`} aria-hidden="true" data-clip-ok="true">
             {lines.map((line, i) => (
               <div key={i} className={s.codeLine}>
                 <CodeLine text={line} kind={kind} />

@@ -3,10 +3,10 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
-  height: 40px;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  min-height: 40px;
   padding: 0 6px;
-  overflow: hidden;
   white-space: nowrap;
 }
 

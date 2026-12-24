@@ -237,7 +237,7 @@ function Scene({
 
       {/* Drawers and folders for the keyboard and for screen readers: Tab walks through
           them, focus acts like the pointer, Enter opens. */}
-      <ul className={s.keyList} aria-label={t.overlay.listAria}>
+      <ul className={s.keyList} aria-label={t.overlay.listAria} data-clip-ok="true">
         {DRAWER_ORDER.map((id) => (
           <li key={id}>
             <button
@@ -675,7 +675,7 @@ export default function Archive({ windowId, params }: AppWindowProps) {
           label={t.toolbar.search}
           inline
           mono
-          width={230}
+          width={264}
           placeholder={t.toolbar.searchHint}
           value={search}
           invalid={message === t.toolbar.notFound}

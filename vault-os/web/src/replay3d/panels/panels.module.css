@@ -55,7 +55,7 @@
 }
 
 .event:hover {
-  background: var(--c-face-hover);
+  background: var(--c-field-hover);
 }
 
 .event[data-current='true'] {

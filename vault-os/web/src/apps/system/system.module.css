@@ -21,7 +21,7 @@
   flex: 1;
 }
 .nameCell {
-  display: inline-flex;
+  display: flex;
   gap: 6px;
   align-items: center;
 }

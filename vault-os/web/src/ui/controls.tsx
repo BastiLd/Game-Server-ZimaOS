@@ -16,6 +16,7 @@ import {
 import { play, type SoundId } from '@/audio/engine';
 import { cx } from './cx';
 import { GlyphDot, GlyphDown, GlyphUp, GlyphX } from './glyphs';
+import { Popup } from './popup';
 import s from './ui.module.css';
 
 // ---- Button ---------------------------------------------------------------------
@@ -432,17 +433,23 @@ export function Select<T extends string>({
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(0);
   const rootRef = useRef<HTMLSpanElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const current = options.find((o) => o.value === value);
 
   useEffect(() => {
     if (!open) return undefined;
     const close = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (!rootRef.current?.contains(target) && !listRef.current?.contains(target)) setOpen(false);
     };
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, [open]);
+  // (Opus 5.6) The keyboard cursor stays visible in a long list.
+  useEffect(() => {
+    if (open) listRef.current?.querySelector('[data-cursor]')?.scrollIntoView({ block: 'nearest' });
+  }, [open, cursor]);
 
   const openList = () => {
     setCursor(
@@ -460,6 +467,11 @@ export function Select<T extends string>({
     play('click');
     setOpen(false);
   };
+  /** (Opus 5.6) Next option that can be chosen, or the same one at the end of the list. */
+  const nextEnabled = (from: number, step: 1 | -1): number => {
+    for (let i = from + step; i >= 0 && i < options.length; i += step) if (!options[i]?.disabled) return i;
+    return Math.max(0, Math.min(options.length - 1, from));
+  };
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (!open) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -473,10 +485,15 @@ export function Select<T extends string>({
       setOpen(false);
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setCursor((c) => Math.min(options.length - 1, c + 1));
+      setCursor((c) => nextEnabled(c, 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setCursor((c) => Math.max(0, c - 1));
+      setCursor((c) => nextEnabled(c, -1));
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      setCursor(e.key === 'Home' ? nextEnabled(-1, 1) : nextEnabled(options.length, -1));
+    } else if (e.key === 'Tab') {
+      setOpen(false);
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       choose(cursor);
@@ -507,28 +524,41 @@ export function Select<T extends string>({
         </span>
       </button>
       {open ? (
-        <ul className={s.selectList} role="listbox" id={listId}>
+        <Popup
+          kind="list"
+          anchor={rootRef}
+          ref={listRef}
+          onDetach={() => setOpen(false)}
+          className={s.selectList}
+          role="listbox"
+          id={listId}
+          aria-label={rest['aria-label'] ?? (typeof label === 'string' ? label : undefined)}
+        >
           {options.map((o, i) => (
-            <li
+            <div
               key={o.value}
               role="option"
               aria-selected={o.value === value}
               aria-disabled={o.disabled || undefined}
+              data-cursor={i === cursor ? 'true' : undefined}
               className={cx(
                 s.selectOpt,
                 i === cursor && s.selectOptActive,
                 o.disabled && s.selectOptDisabled,
               )}
-              onPointerEnter={() => setCursor(i)}
+              onPointerEnter={() => {
+                if (!o.disabled) setCursor(i);
+              }}
               onPointerDown={(e) => {
                 e.preventDefault();
-                choose(i);
+                e.stopPropagation();
               }}
+              onClick={() => choose(i)}
             >
               {o.label}
-            </li>
+            </div>
           ))}
-        </ul>
+        </Popup>
       ) : null}
     </span>
   );

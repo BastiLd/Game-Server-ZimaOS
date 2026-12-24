@@ -5,7 +5,9 @@
 [data-theme='realistic'] {
   --c-desktop: #008080;
   --c-face: #c0c0c0;
-  --c-face-hover: #cacaca;
+  --c-face-hover: #d6d6d6;
+  --c-face-active: #d6d6d6;
+  --c-field-hover: color-mix(in srgb, var(--c-select-bg) 14%, var(--c-field));
   --c-text: #000000;
   --c-text-dim: #3a3a3a;
   --c-text-disabled: #808080;
@@ -47,6 +49,7 @@
   --title-bg-inactive: var(--c-title-inactive);
   --bevel-raised:
     inset -1px -1px 0 #000000, inset 1px 1px 0 #ffffff, inset -2px -2px 0 #808080, inset 2px 2px 0 #dfdfdf;
+  --bevel-hover: var(--bevel-raised);
   --bevel-pressed:
     inset 1px 1px 0 #000000, inset -1px -1px 0 #ffffff, inset 2px 2px 0 #808080, inset -2px -2px 0 #dfdfdf;
   --bevel-sunken:
@@ -82,6 +85,7 @@
   --fs-doc: calc(14px * var(--fs-scale, 1));
   --fw-title: 400;
   --lh: 1.2;
+  --fake-bold: 1px 0 0 currentColor;
   --smoothing: none;
   --text-case-title: none;
 
@@ -89,6 +93,7 @@
   --dur: 120ms;
   --ease: linear;
   --fx-rough: none;
+  --fx-rough-small: none;
   --fx-rough-strong: none;
   --img-rendering: pixelated;
   --focus-outline: 1px dotted #000000;
@@ -115,7 +120,9 @@
 [data-theme='watercolor'] {
   --c-desktop: #bfe9e4;
   --c-face: #f6f0e4;
-  --c-face-hover: #fbf4dc;
+  --c-face-hover: #fdeebc;
+  --c-face-active: #fbf4dc;
+  --c-field-hover: color-mix(in srgb, var(--c-select-bg) 14%, var(--c-field));
   --c-text: #2b2540;
   --c-text-dim: #4a4366;
   --c-text-disabled: #7d7790;
@@ -161,6 +168,7 @@
   --title-bg-inactive: radial-gradient(60% 180% at 20% 40%, #e8e1d1 0%, transparent 70%), #d9d2c2;
   --bevel-raised:
     inset 0 0 0 1.5px #2b2540, 2.5px 2px 0 rgba(244, 166, 192, 0.85), -2px -1.5px 0 rgba(127, 214, 208, 0.85);
+  --bevel-hover: var(--bevel-raised);
   --bevel-pressed:
     inset 0 0 0 2px #2b2540, inset 3px 3px 0 rgba(157, 140, 240, 0.45), 1px 1px 0 rgba(244, 166, 192, 0.85);
   --bevel-sunken: inset 0 0 0 1.5px #2b2540, inset 3px 3px 5px rgba(43, 37, 64, 0.12);
@@ -196,6 +204,7 @@
   --fs-doc: calc(15px * var(--fs-scale, 1));
   --fw-title: 700;
   --lh: 1.25;
+  --fake-bold: 0.7px 0 0 currentColor;
   --smoothing: auto;
   --text-case-title: none;
 
@@ -203,6 +212,7 @@
   --dur: 400ms;
   --ease: ease-in-out;
   --fx-rough: url(#fx-wc-rough);
+  --fx-rough-small: url(#fx-wc-rough-small);
   --fx-rough-strong: url(#fx-wc-rough-strong);
   --img-rendering: auto;
   --focus-outline: 2px dashed #5b49c9;
@@ -229,7 +239,9 @@
 [data-theme='pixel'] {
   --c-desktop: #0000aa;
   --c-face: #aaaaaa;
-  --c-face-hover: #ffffff;
+  --c-face-hover: #aaaaaa;
+  --c-face-active: #ffffff;
+  --c-field-hover: color-mix(in srgb, var(--c-select-bg) 14%, var(--c-field));
   --c-text: #000000;
   --c-text-dim: #000000;
   --c-text-disabled: #555555;
@@ -270,6 +282,7 @@
   --title-bg: var(--c-title-active);
   --title-bg-inactive: var(--c-title-inactive);
   --bevel-raised: inset 0 0 0 2px #000000, inset 4px 4px 0 #ffffff;
+  --bevel-hover: inset 0 0 0 2px #000000, inset 0 0 0 4px #ffffff;
   --bevel-pressed: inset 0 0 0 2px #000000, inset 4px 4px 0 #555555;
   --bevel-sunken: inset 0 0 0 2px #000000;
   --bevel-thin-raised: inset 0 0 0 2px #000000;
@@ -301,6 +314,7 @@
   --fs-doc: calc(18px * var(--fs-scale, 1));
   --fw-title: 400;
   --lh: 1.1;
+  --fake-bold: 1px 0 0 currentColor;
   --smoothing: none;
   --text-case-title: uppercase;
 
@@ -308,6 +322,7 @@
   --dur: 240ms;
   --ease: steps(3, end);
   --fx-rough: none;
+  --fx-rough-small: none;
   --fx-rough-strong: none;
   --img-rendering: pixelated;
   --focus-outline: 2px solid #ffff55;
@@ -424,6 +439,8 @@ html {
   font-family: var(--font-ui);
   font-size: var(--fs-ui);
   line-height: var(--lh);
+  /* (Opus 5.6) "ff" as one glyph moved every column in config.yml and in the consoles. */
+  font-variant-ligatures: none;
   -webkit-font-smoothing: var(--smoothing);
   font-smooth: never;
   cursor: var(--cursor-default);
@@ -515,13 +532,18 @@ textarea {
   background: var(--c-face);
 }
 
+/* (Opus 5.6) Room for the focus mark: at the edge of a scrolling box its last pixels were cut. */
+:where(button, input, textarea, a, label, [tabindex]) {
+  scroll-margin: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    transition: none !important;
   }
 }
 /* The same, switched on in EINSTELLUNGEN (page "Darstellung und Ton"). */
@@ -530,7 +552,7 @@ html[data-motion='reduced'] *::before,
 html[data-motion='reduced'] *::after {
   animation-duration: 1ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 1ms !important;
+  transition: none !important;
 }
 
 /* ---- stage 3: investigation windows (chat colours, status dots, time band, map) ---- */

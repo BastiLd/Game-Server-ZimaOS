@@ -733,7 +733,7 @@
   text-align: center;
 }
 .codeCell:hover:not(:disabled) {
-  background: var(--c-face-hover);
+  background: var(--c-field-hover);
 }
 .codeCell:focus-visible {
   outline: var(--focus-outline-field);

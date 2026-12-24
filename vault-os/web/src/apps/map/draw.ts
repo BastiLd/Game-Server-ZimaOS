@@ -225,24 +225,82 @@ export function markerSpots(
   return spots;
 }
 
+/**
+ * (Opus 5.6) Labels are collected while the map is drawn and placed at the end, so that no name
+ * covers another one: a label that would, moves to a free spot beside it.
+ */
+interface Label {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  color?: string;
+  /** 'fixed' never moves, 'edge' (coordinates) is left out where there is no room. */
+  kind: 'fixed' | 'free' | 'edge';
+}
+let labels: Label[] = [];
+
 function label(
   ctx: CanvasRenderingContext2D,
-  model: DrawModel,
   text: string,
   x: number,
   y: number,
   color?: string,
+  kind: Label['kind'] = 'free',
 ): void {
-  const { colors, fontSize } = model;
-  const w = ctx.measureText(text).width;
-  // Keep the whole text inside the canvas.
-  x = Math.max(4, Math.min(model.width - w - 4, x));
-  ctx.globalAlpha = 0.88;
-  ctx.fillStyle = colors.field;
-  ctx.fillRect(Math.round(x) - 3, Math.round(y) - fontSize + 1, Math.ceil(w) + 6, fontSize + 4);
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = color ?? colors.fieldText;
-  ctx.fillText(text, Math.round(x), Math.round(y) + 1);
+  labels.push({ text, x, y, width: ctx.measureText(text).width, color, kind });
+}
+
+export type LabelBox = readonly [left: number, top: number, right: number, bottom: number];
+
+/** Index of the first wished place whose box touches no taken one, or -1. */
+export function freePlace(places: ReadonlyArray<LabelBox>, taken: readonly LabelBox[]): number {
+  return places.findIndex((a) =>
+    taken.every((b) => a[2] <= b[0] || a[0] >= b[2] || a[3] <= b[1] || a[1] >= b[3]),
+  );
+}
+
+function placeLabels(ctx: CanvasRenderingContext2D, model: DrawModel): void {
+  const { colors, fontSize, width, height } = model;
+  const line = fontSize + 6;
+  const taken: LabelBox[] = model.compact ? [] : [[width - 38, 6, width - 10, 46]];
+  const rank = { fixed: 0, free: 1, edge: 2 } as const;
+  for (const item of [...labels].sort((a, b) => rank[a.kind] - rank[b.kind])) {
+    const w = item.width;
+    if (item.x > width || item.x + w < 0 || item.y < 0 || item.y > height + fontSize) continue;
+    const inside = (x: number): number => Math.max(4, Math.min(width - w - 4, x));
+    const moves: ReadonlyArray<readonly [number, number]> =
+      item.kind === 'free'
+        ? [
+            [0, 0],
+            [0, -line],
+            [0, line],
+            [-w - 20, 0],
+            [0, -2 * line],
+            [0, 2 * line],
+            [-w - 20, -line],
+            [-w - 20, line],
+          ]
+        : [[0, 0]];
+    const spots = moves
+      .map(([dx, dy]) => [inside(item.x + dx), item.y + dy] as const)
+      .filter(([, y], i) => i === 0 || (y > line && y < height - 6));
+    const boxes = spots.map(([x, y]): LabelBox => [x - 3, y - fontSize + 1, x + w + 3, y + 5]);
+    const free = freePlace(boxes, taken);
+    if (free < 0 && item.kind === 'edge') continue;
+    const spot = spots[Math.max(0, free)];
+    const box = boxes[Math.max(0, free)];
+    if (!spot || !box) continue;
+    taken.push(box);
+    const [x, y] = spot;
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle = colors.field;
+    ctx.fillRect(Math.round(x) - 3, Math.round(y) - fontSize + 1, Math.ceil(w) + 6, fontSize + 4);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = item.color ?? colors.fieldText;
+    ctx.fillText(item.text, Math.round(x), Math.round(y) + 1);
+  }
+  labels = [];
 }
 
 function drawMarker(ctx: CanvasRenderingContext2D, model: DrawModel, spot: MarkerSpot, index: number): void {
@@ -281,7 +339,7 @@ function drawMarker(ctx: CanvasRenderingContext2D, model: DrawModel, spot: Marke
   }
   ctx.fill();
   ctx.stroke();
-  if (marker.kind === 'item' && model.layers.labels) label(ctx, model, String(index), x - 3, y - r - 4);
+  if (marker.kind === 'item' && model.layers.labels) label(ctx, String(index), x - 3, y - r - 4);
 }
 
 function drawTrack(
@@ -350,7 +408,7 @@ function drawPlans(ctx: CanvasRenderingContext2D, model: DrawModel): void {
     ctx.moveTo(sx, sy);
     ctx.lineTo(sx + dx + (dx < 0 ? ctx.measureText(text).width : 0), sy + dy - (dy > 0 ? model.fontSize : 0));
     ctx.stroke();
-    label(ctx, model, text, sx + dx, sy + dy);
+    label(ctx, text, sx + dx, sy + dy, undefined, 'fixed');
   };
   if (level === 'tunnel') {
     // Ramp: a spiral seen from above.
@@ -518,7 +576,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
     ctx.stroke();
     ctx.setLineDash([]);
     if (layers.labels)
-      label(ctx, model, model.radiusLabel, sx + 128 * view.zoom * 0.7 + 6, sy - 128 * view.zoom * 0.7);
+      label(ctx, model.radiusLabel, sx + 128 * view.zoom * 0.7 + 6, sy - 128 * view.zoom * 0.7);
   }
 
   // Tracks and the figures that walk on them.
@@ -544,7 +602,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
       ctx.arc(sx, sy, model.compact ? 5 : 6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      if (layers.labels) label(ctx, model, track.playerName, sx + 10, sy + 4, color);
+      if (layers.labels) label(ctx, track.playerName, sx + 10, sy + 4, color);
     }
   }
 
@@ -567,7 +625,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
       ctx.arc(sx, sy, 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      if (layers.labels) label(ctx, model, online.player.name, sx + 9, sy + 4);
+      if (layers.labels) label(ctx, online.player.name, sx + 9, sy + 4);
     }
   }
 
@@ -585,7 +643,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
         ctx.fillRect(sx - 1, sy - 1, 2, 2);
       }
       const below = place.id === 'hut' ? -Math.max(12, 5 * view.zoom) - 4 : model.fontSize + 8;
-      label(ctx, model, place.name, sx - ctx.measureText(place.name).width / 2, sy + below);
+      label(ctx, place.name, sx - ctx.measureText(place.name).width / 2, sy + below);
     }
   }
 
@@ -626,13 +684,15 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
   if (layers.grid && !model.compact) {
     for (let x = Math.ceil(wx0 / step) * step; x <= wx1; x += step) {
       const sx = toScreen(view, width, height, x, 0)[0];
-      if (sx > 30 && sx < width - 30) label(ctx, model, String(x), sx + 4, model.fontSize + 2);
+      if (sx > 30 && sx < width - 30) label(ctx, String(x), sx + 4, model.fontSize + 2, undefined, 'edge');
     }
     for (let z = Math.ceil(wz0 / step) * step; z <= wz1; z += step) {
       const sy = toScreen(view, width, height, 0, z)[1];
-      if (sy > 30 && sy < height - 10) label(ctx, model, String(z), 4, sy - 4);
+      if (sy > 30 && sy < height - 10) label(ctx, String(z), 4, sy - 4, undefined, 'edge');
     }
   }
+
+  placeLabels(ctx, model);
 
   // North arrow.
   if (model.compact) return;

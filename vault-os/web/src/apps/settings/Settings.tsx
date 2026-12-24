@@ -108,7 +108,7 @@ export default function Settings({ params }: AppWindowProps) {
           >
             {t.bar.discard}
           </Button>
-          <Tooltip text={t.bar.defaultsHelp} alignRight>
+          <Tooltip text={t.bar.defaultsHelp}>
             <Button
               onClick={() => {
                 if (isSettingsPage(tab) || tab === 'roles') state.defaults(tab);

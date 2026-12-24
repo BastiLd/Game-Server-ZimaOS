@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { play } from '@/audio/engine';
 import { cx } from './cx';
 import { GlyphRight } from './glyphs';
+import { popupArea } from './popup';
 import s from './ui.module.css';
 
 export interface MenuEntry {
@@ -35,10 +36,19 @@ interface MenuProps {
   /** Focus the first entry when the menu appears (keyboard use). */
   autoFocus?: boolean;
   label?: string;
+  submenu?: boolean;
 }
 
 /** A popup menu with submenus that open to the right. Used by menu bars, context menus and the start menu. */
-export function Menu({ items, onClose, className, style, autoFocus = true, label }: MenuProps) {
+export function Menu({
+  items,
+  onClose,
+  className,
+  style,
+  autoFocus = true,
+  label,
+  submenu = false,
+}: MenuProps) {
   const [cursor, setCursor] = useState(-1);
   const [sub, setSub] = useState<string | null>(null);
   const ref = useRef<HTMLUListElement>(null);
@@ -50,18 +60,25 @@ export function Menu({ items, onClose, className, style, autoFocus = true, label
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
 
-  // A menu that would leave the viewport at the bottom or right moves back in (start menu, small screens).
+  // A menu that would leave the viewport at the bottom or right moves back in (start menu, small
+  // screens). (Opus 5.6) On every render: a context menu keeps its entries and changes its place.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.marginTop = '';
     el.style.marginLeft = '';
+    const area = popupArea();
     const rect = el.getBoundingClientRect();
-    const overY = rect.bottom - (window.innerHeight - 2);
-    if (overY > 0) el.style.marginTop = `${-Math.min(overY, Math.max(0, rect.top - 2))}px`;
-    const overX = rect.right - (window.innerWidth - 2);
-    if (overX > 0) el.style.marginLeft = `${-Math.min(overX, Math.max(0, rect.left - 2))}px`;
-  }, [items.length]);
+    const overY = rect.bottom - area.bottom;
+    if (overY > 0) el.style.marginTop = `${-Math.min(overY, Math.max(0, rect.top - area.top))}px`;
+    const overX = rect.right - area.right;
+    if (overX <= 0) return;
+    // (Opus 5.6) A submenu flips to the left of its parent instead of covering it.
+    const parent = submenu ? el.parentElement?.getBoundingClientRect() : undefined;
+    const shift =
+      parent && parent.left - rect.width > area.left ? rect.left - parent.left + rect.width : overX;
+    el.style.marginLeft = `${-Math.min(shift, Math.max(0, rect.left - area.left))}px`;
+  });
 
   const step = (delta: 1 | -1) => {
     if (!actionable.length) return;
@@ -139,6 +156,7 @@ export function Menu({ items, onClose, className, style, autoFocus = true, label
             {item.children?.length && sub === item.id ? (
               <Menu
                 items={item.children}
+                submenu
                 className={s.menuSub}
                 label={item.label}
                 onClose={() => {
@@ -248,21 +266,11 @@ export function ContextMenu({ x, y, items, onClose, label }: ContextMenuProps) {
   const anchor = useRef<HTMLSpanElement>(null);
   const ref = useRef<HTMLDivElement>(null);
   const [host, setHost] = useState<Element | null>(null);
-  const [pos, setPos] = useState({ left: x, top: y });
   useDismiss(true, ref, onClose);
   useLayoutEffect(() => {
     const scope = anchor.current?.closest('[data-theme]');
     setHost(scope && scope !== document.documentElement ? scope : document.body);
   }, []);
-  useLayoutEffect(() => {
-    const menu = ref.current?.firstElementChild;
-    if (!(menu instanceof HTMLElement)) return;
-    const rect = menu.getBoundingClientRect();
-    setPos({
-      left: Math.max(2, Math.min(x, window.innerWidth - rect.width - 4)),
-      top: Math.max(2, Math.min(y, window.innerHeight - rect.height - 4)),
-    });
-  }, [x, y, host]);
   return (
     <>
       <span ref={anchor} hidden />
@@ -274,7 +282,7 @@ export function ContextMenu({ x, y, items, onClose, label }: ContextMenuProps) {
                 onClose={onClose}
                 label={label}
                 className={s.menuFixed}
-                style={{ left: pos.left, top: pos.top }}
+                style={{ left: x, top: y }}
               />
             </div>,
             host,

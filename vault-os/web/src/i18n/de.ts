@@ -461,7 +461,7 @@ export const de = {
   dna: {
     searchRow: 'Suche',
     itemId: 'Item-ID',
-    itemIdHint: 'z. B. 88492',
+    itemIdHint: '88492',
     player: 'Spieler',
     coords: 'Koordinaten',
     coordsHint: 'x, y, z',

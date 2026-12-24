@@ -297,8 +297,14 @@ const auditColumns: Array<Column<AuditEntry>> = [
     render: (r) => fmtDateTime(r.at),
   },
   { key: 'actor', title: t.audit.colActor, width: 104, sortValue: (r) => r.actor, render: (r) => r.actor },
-  { key: 'action', title: t.audit.colAction, sortValue: (r) => r.action, render: (r) => r.action },
-  { key: 'target', title: t.audit.colTarget, width: 170, render: (r) => r.target ?? t.audit.noTarget },
+  {
+    key: 'action',
+    title: t.audit.colAction,
+    wrap: true,
+    sortValue: (r) => r.action,
+    render: (r) => r.action,
+  },
+  { key: 'target', title: t.audit.colTarget, wrap: true, render: (r) => r.target ?? t.audit.noTarget },
 ];
 
 function AuditLog() {

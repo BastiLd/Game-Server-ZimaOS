@@ -253,7 +253,7 @@ export default function Dna({ params }: AppWindowProps) {
             label={`${t.period} ${t.from}`}
             inline
             mono
-            width={62}
+            width={76}
             value={draft.from}
             placeholder={t.timeHint}
             invalid={draftFrom === undefined}
@@ -263,7 +263,7 @@ export default function Dna({ params }: AppWindowProps) {
             label={t.to}
             inline
             mono
-            width={62}
+            width={76}
             value={draft.to}
             placeholder={t.timeHint}
             invalid={draftTo === undefined}

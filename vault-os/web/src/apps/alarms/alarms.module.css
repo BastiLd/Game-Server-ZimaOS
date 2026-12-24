@@ -113,7 +113,7 @@
   font-weight: 400;
 }
 .cardNew .cardTitle {
-  font-weight: 700;
+  text-shadow: var(--fake-bold);
 }
 .newMark {
   padding: 0 5px;
@@ -153,7 +153,10 @@
 }
 .side {
   flex: none;
-  width: 196px;
+  width: max-content;
+  min-width: 196px;
+  max-width: 250px;
+  padding: 3px 4px;
   display: flex;
   flex-direction: column;
   gap: 8px;

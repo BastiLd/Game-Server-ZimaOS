@@ -18,12 +18,14 @@ const SYSTEM_BROWSERS = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ].filter(Boolean);
 
-export async function launchBrowser() {
+/** `scrollbars`: Playwright hides scrollbars; with them the page is laid out as on a real screen. */
+export async function launchBrowser({ scrollbars = false } = {}) {
+  const more = scrollbars ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {};
   try {
-    return await chromium.launch({ args: GL_ARGS });
+    return await chromium.launch({ args: GL_ARGS, ...more });
   } catch {
     for (const executablePath of SYSTEM_BROWSERS) {
-      if (existsSync(executablePath)) return chromium.launch({ executablePath, args: GL_ARGS });
+      if (existsSync(executablePath)) return chromium.launch({ executablePath, args: GL_ARGS, ...more });
     }
     throw new Error('No Chromium found. Run `npx playwright install chromium` or set CHROME_PATH.');
   }

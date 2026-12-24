@@ -178,8 +178,8 @@
   border-radius: var(--radius);
   cursor: var(--cursor-pointer);
 }
-.themeCard:hover {
-  background: var(--c-face-hover);
+.themeCard:hover:not(.themeCardOn) {
+  border-color: var(--c-line);
 }
 .themeCard:active {
   transform: translateY(1px);
@@ -192,9 +192,10 @@
   border-color: var(--c-select-bg);
 }
 .themePreview {
+  padding: var(--pad-frame);
   display: flex;
   flex-direction: column;
-  height: 86px;
+  height: 92px;
   overflow: hidden;
   background: var(--c-face);
   color: var(--c-text);
@@ -337,7 +338,7 @@
   cursor: var(--cursor-pointer);
 }
 .cell:hover:not(:disabled) {
-  background: var(--c-face-hover);
+  background: var(--c-field-hover);
 }
 .cell:active:not(:disabled) {
   box-shadow: var(--bevel-pressed);

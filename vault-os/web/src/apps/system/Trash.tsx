@@ -69,6 +69,7 @@ export default function Trash(_props: AppWindowProps) {
             {
               key: 'name',
               title: t.columns.name,
+              wrap: true,
               sortValue: (row) => row.name,
               render: (row) => (
                 <span className={s.nameCell}>
@@ -77,7 +78,7 @@ export default function Trash(_props: AppWindowProps) {
                 </span>
               ),
             },
-            { key: 'from', title: t.columns.from, render: (row) => row.from },
+            { key: 'from', title: t.columns.from, wrap: true, render: (row) => row.from },
             {
               key: 'size',
               title: t.columns.size,

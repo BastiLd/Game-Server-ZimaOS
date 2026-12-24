@@ -73,7 +73,7 @@ export const map = {
   },
   radiusLabel: '128 Blöcke',
   markerSelect: 'Marker wählen',
-  noMarker: 'kein Marker gewählt',
+  noMarker: 'Kein Marker',
   kinds: {
     item: 'Item-Ereignis',
     trap: 'Redstone-Falle',

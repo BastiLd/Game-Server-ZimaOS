@@ -34,9 +34,8 @@
   padding: 3px 6px;
   cursor: var(--cursor-pointer);
 }
-.rowItem:hover {
-  outline: 1px dotted var(--c-field-text);
-  outline-offset: -1px;
+.rowItem:hover:not(.rowSelected) {
+  background: var(--c-field-hover);
 }
 .rowItem:focus-visible {
   outline: var(--focus-outline-field);

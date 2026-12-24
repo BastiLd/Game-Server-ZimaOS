@@ -174,13 +174,7 @@ export function InventoryView({
       </button>
     );
     return item ? (
-      <Tooltip
-        key={id}
-        text={tooltip(item)}
-        below={area === 'armor'}
-        alignLeft={area === 'armor' || area === 'offhand' || index % 9 < 4}
-        alignRight={area !== 'armor' && area !== 'offhand' && index % 9 > 5}
-      >
+      <Tooltip key={id} text={tooltip(item)}>
         {button}
       </Tooltip>
     ) : (

@@ -120,7 +120,7 @@ export function CaseMap({ size, places, tracks, events, players, showPath, compa
         {compact
           ? null
           : lines
-              .filter((_, i) => i % 2 === 1)
+              .filter((x, i) => i % 2 === 1 && px(x) < size - 34)
               .map((x) => (
                 <text key={`lx${x}`} x={px(x) + 3} y={13} className={s.mapAxis}>
                   {x}
@@ -129,7 +129,7 @@ export function CaseMap({ size, places, tracks, events, players, showPath, compa
         {compact
           ? null
           : rows
-              .filter((_, i) => i % 2 === 1)
+              .filter((z, i) => i % 2 === 1 && pz(z) > 24)
               .map((z) => (
                 <text key={`lz${z}`} x={3} y={pz(z) - 3} className={s.mapAxis}>
                   {z}

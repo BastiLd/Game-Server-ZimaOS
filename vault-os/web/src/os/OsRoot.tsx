@@ -5,6 +5,7 @@ import { isAppId } from '@/apps/registry';
 import { MIN_VIEWPORT } from '@/config/brand';
 import { de } from '@/i18n/de';
 import { Dialog } from '@/ui';
+import { installEllipsisTitles } from '@/ui/ellipsis';
 import { BlueScreen } from './BlueScreen';
 import { Boot, PowerScreen } from './Boot';
 import { startMockClock } from './clock';
@@ -155,6 +156,7 @@ export function OsRoot() {
   useAlphaNotice(phase);
   useShortcuts(phase);
   useIdleSaver(phase);
+  useEffect(installEllipsisTitles, []);
 
   const toBoot = useCallback(() => useOsStore.getState().setPhase('boot'), []);
   const toLogin = useCallback(() => useOsStore.getState().setPhase('login'), []);

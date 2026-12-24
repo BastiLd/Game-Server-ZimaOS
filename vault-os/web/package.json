@@ -41,7 +41,8 @@
     "scene:export": "vitest run -c vitest.tasks.config.ts scene.task",
     "scene:measure": "vitest run -c vitest.tasks.config.ts measure.task",
     "check:texturen": "node scripts/check-texturen.mjs",
-    "check:welt": "node scripts/check-welt.mjs"
+    "check:welt": "node scripts/check-welt.mjs",
+    "check:ui": "node scripts/check-ui.mjs"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

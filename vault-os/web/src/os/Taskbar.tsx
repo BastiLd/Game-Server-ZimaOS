@@ -180,7 +180,7 @@ function VolumeControl() {
 function Clock() {
   const now = useMockNow(1000);
   return (
-    <Tooltip text={formatLongDate(now)} alignRight>
+    <Tooltip text={formatLongDate(now)}>
       <time
         className={s.clock}
         dateTime={formatTime(now, true)}
@@ -305,13 +305,13 @@ export function Taskbar() {
               {alarmCount ? <span className={s.bellCount}>{alarmCount}</span> : null}
             </Button>
           </Tooltip>
-          <Tooltip text={t.dbTip} alignRight>
+          <Tooltip text={t.dbTip}>
             <span className={s.db} tabIndex={0} data-tray="db" data-tray-server={serverDown ? 'down' : 'up'}>
               <Led color={disconnected || serverDown ? 'var(--c-error)' : undefined} />
               {disconnected ? t.dbOffline : serverDown ? t.serverOffline : t.dbOnline}
             </span>
           </Tooltip>
-          <Tooltip text={de.alpha.trayTip} alignRight>
+          <Tooltip text={de.alpha.trayTip}>
             <span className={s.alpha} tabIndex={0} data-alpha-label="tray">
               {ALPHA_LABEL}
             </span>

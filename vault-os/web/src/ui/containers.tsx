@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  useCallback,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -13,6 +15,7 @@ import { play } from '@/audio/engine';
 import { de } from '@/i18n/de';
 import { cx } from './cx';
 import { GlyphClose } from './glyphs';
+import { Popup } from './popup';
 import s from './ui.module.css';
 
 // ---- Tabs -------------------------------------------------------------------------
@@ -178,51 +181,53 @@ export function Tooltip({
   text,
   children,
   below,
-  alignRight,
-  alignLeft,
 }: {
   text: string;
   children: ReactNode;
+  /** Prefers the side below the control. */
   below?: boolean;
-  /** Anchors the bubble to the right edge, for controls near the right border. */
-  alignRight?: boolean;
-  /** Anchors the bubble to the left edge, for controls near the left border. */
-  alignLeft?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
+  const anchor = useRef<HTMLSpanElement>(null);
   const id = useId();
+  const hide = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setOpen(false);
+  }, []);
   const show = () => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setOpen(true), 350);
   };
-  const hide = () => {
-    window.clearTimeout(timer.current);
-    setOpen(false);
-  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
     <span
+      ref={anchor}
       className={s.tipAnchor}
       onPointerEnter={show}
       onPointerLeave={hide}
-      onFocus={() => setOpen(true)}
+      onPointerDown={hide}
+      onFocus={(e) => {
+        // (Opus 5.6) Only the keyboard focus opens it; after a click it would stay in the way.
+        if (e.target.matches(':focus-visible')) setOpen(true);
+      }}
       onBlur={hide}
       aria-describedby={open ? id : undefined}
     >
       {children}
       {open ? (
-        <span
+        <Popup
+          kind="tip"
+          side={below ? 'below' : 'above'}
+          gap={6}
+          anchor={anchor}
+          onDetach={hide}
           role="tooltip"
           id={id}
-          className={cx(
-            s.tip,
-            below && s.tipBelow,
-            alignRight && s.tipLeft,
-            alignLeft && !alignRight && s.tipRight,
-          )}
+          className={s.tip}
         >
           {text}
-        </span>
+        </Popup>
       ) : null}
     </span>
   );

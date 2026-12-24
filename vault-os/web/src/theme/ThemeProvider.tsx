@@ -54,6 +54,23 @@ function FilterDefs() {
             yChannelSelector="G"
           />
         </filter>
+        {/* (Opus 5.6) Small controls: 5 % of a 20 px box is 1 px, which cut off their coloured edges. */}
+        <filter id="fx-wc-rough-small" x="-30%" y="-40%" width="160%" height="180%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.035"
+            numOctaves="2"
+            seed="88492"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="4"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
         <filter id="fx-wc-rough-strong" x="-8%" y="-8%" width="116%" height="116%">
           <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="4912" result="noise" />
           <feDisplacementMap
