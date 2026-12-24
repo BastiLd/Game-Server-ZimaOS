@@ -25,6 +25,7 @@ import { inventory, players } from './p1/players';
 import { rollback } from './p1/rollback';
 import { settings } from './p1/settings';
 import { textures } from './p11/textures';
+import { commands, prompts } from './p12/live';
 
 export const de = {
   common: {
@@ -34,9 +35,6 @@ export const de = {
     yes: 'Ja',
     no: 'Nein',
     apply: 'Übernehmen',
-    notAvailableTitle: 'Vorschau',
-    notAvailable: 'Diese Funktion ist in der Vorschau nicht verfügbar.',
-    notAvailableDetail: (feature: string) => `Angefragt: ${feature}`,
     loading: 'Wird geladen …',
     empty: 'Keine Einträge.',
     expand: 'Aufklappen',
@@ -47,6 +45,8 @@ export const de = {
     on: 'An',
     off: 'Aus',
   },
+  prompts,
+  commands,
   window: {
     close: 'Schließen',
     minimize: 'Minimieren',
@@ -166,7 +166,7 @@ export const de = {
     tooltipTarget: 'DB: ONLINE',
     dialogs: 'Dialoge',
     dlgInfoTitle: 'Hinweis',
-    dlgInfo: 'Diese Funktion ist in der Vorschau nicht verfügbar.',
+    dlgInfo: 'Das Backup ist fertig.',
     dlgWarnTitle: 'SICHERHEITSABFRAGE',
     dlgWarn: 'WARNUNG: Kritischer Eingriff. Bitte Sicherheits-PIN eingeben.',
     dlgErrorTitle: 'Anmeldung fehlgeschlagen',
@@ -348,7 +348,8 @@ export const de = {
       properties: 'Eigenschaften',
       open: 'Öffnen',
       rename: 'Umbenennen',
-      renameFeature: 'Symbol umbenennen',
+      renameTitle: 'Symbol umbenennen',
+      renameLabel: (name: string) => `Neuer Name (leer: ${name})`,
       taskManager: 'Task-Manager',
     },
     taskbar: {

@@ -41,6 +41,8 @@ entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
 | `npm run check:alpha` | Alpha-Kennzeichnung, Hinweis vor der Anmeldung, Mojang-Hinweis (Etappe 10) |
 | `npm run check:texturen` | Ressourcenpakete in TEXTUREN.exe: zwei im Test erzeugte Pakete, Duplikat-Regel, DNA-Suche, Replay, Inventar, alle Themes |
 | `npm run check:welt` | Bereich WELT in REPLAY.exe: Auswahl der Chunks, „3D-Welt erstellen“, Akten-Assistent, alle Themes |
+| `npm run check:ui` | jedes Fenster in drei Größen und drei Themes: nichts abgeschnitten, jedes Bedienelement reagiert auf die Maus, Listen und Menüs ganz sichtbar. `-- --themes pixel --apps panel` für einen Teil |
+| `npm run check:funktionen` | klickt jede Funktion durch, die etwas ändert (Dateien, Konsole, Zeitpläne, Sanktionen, 2FA, Downloads), `-- --themes realistic,watercolor,pixel` für alle Themes |
 | `npm run scene:export` | schreibt die Beispieldatei `public/scenes/tatort-demo.vaultscene.json` aus dem Diorama-Generator (Seed 88492) |
 | `npm run scene:measure` | Größenmessung mit einer großen Testwelt (32 × 32 Chunk-Spalten, Höhe −64 bis 320), dauert einige Minuten |
 | `npm run og-image` | nimmt das Vorschaubild `public/og-image.png` neu auf |
@@ -158,9 +160,11 @@ bleiben frei. Die Tasten im Archiv und im Replay stehen in der Hilfe
 
 ## Bekannte Lücken
 
-- **Nur Oberfläche.** Alle Daten sind erfunden und fest, keine Aktion ändert
-  etwas außerhalb des Browsers. Was angeschlossen wäre, zeigt den Hinweis
-  „Diese Funktion ist in der Vorschau nicht verfügbar.“
+- **Nur Oberfläche.** Alle Daten sind erfunden, keine Aktion ändert etwas
+  außerhalb des Browsers. Seit 1.5.0 wirkt jede Funktion in der Vorschau selbst:
+  Dateien umbenennen und speichern, Befehle in der Konsole, Zeitpläne, Sanktionen,
+  Items geben. Nach dem Neuladen der Seite ist alles wieder wie am Anfang. Erhalten
+  bleiben nur der Notizblock, eigene Namen auf dem Desktop, Darstellung und Pakete.
 - **Plugin ohne Logik.** `plugin/` ist ein Skelett mit Paketen, Klassen,
   Javadoc und SQL-Schema. Der Gradle-Build braucht JDK 25 und Zugriff auf
   `repo.papermc.io`; `./gradlew build` läuft damit ohne Fehler und Warnung

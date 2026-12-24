@@ -8,11 +8,12 @@ import { fmtClock, fmtDateTime } from '@/data/time';
 import type { AuditEntry, InspectEntry, Vec3 } from '@/data/types';
 import { de } from '@/i18n/de';
 import { AppFrame } from '@/os/AppFrame';
-import { notAvailable, secure } from '@/os/dialogs';
+import { secure } from '@/os/dialogs';
 import { launch } from '@/os/launch';
 import { useAdminStore } from '@/state/admin';
 import { logAudit, useAuditStore } from '@/state/audit';
 import { pickOnMap } from '@/state/mapPick';
+import { useOnline, useRoster } from '@/state/roster';
 import { serverIsUp, useServerStore } from '@/state/server';
 import { Badge, Button, ListView, NumberStepper, Select, Tabs, TextArea, type Column } from '@/ui';
 import type { AppWindowProps } from '../registry';
@@ -163,20 +164,43 @@ function InspectCard() {
 }
 
 function Tools() {
-  const players = useQuery('players', (p) => p.listPlayers());
-  const online = useQuery('online', (p) => p.listOnlinePlayers());
+  const players = useRoster();
+  const online = useOnline();
   const admin = useAdminStore();
   const serverUp = useServerStore((state) => serverIsUp(state.status));
   const [invPlayer, setInvPlayer] = useState<string | null>(null);
   const [watchPlayer, setWatchPlayer] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [note, setNote] = useState<{ card: 'watch' | 'broadcast'; text: string } | null>(null);
   const list = players.data ?? [];
   const live = serverUp ? (online.data?.players ?? []).map((entry) => entry.player) : [];
   const invUuid = invPlayer ?? list.find((p) => p.name === PLAYERS.suspect)?.uuid ?? list[0]?.uuid ?? '';
   const watchUuid = watchPlayer ?? live.find((p) => p.name === PLAYERS.suspect)?.uuid ?? live[0]?.uuid ?? '';
   const watchName = live.find((p) => p.uuid === watchUuid)?.name ?? '';
-  const guarded = async (action: string): Promise<void> => {
-    if (await secure({ action })) void notAvailable(action);
+  const target = online.data?.players.find((entry) => entry.player.uuid === watchUuid);
+  const spectating = live.some((p) => p.name === admin.spectating) ? admin.spectating : null;
+  const place = target ? `${fmtCoords(target.position)}, ${target.worldLabel}` : '';
+  const showOnMap = (): void => {
+    if (target?.world === 'world')
+      void launch('map', { x: String(target.position[0]), z: String(target.position[2]) });
+  };
+  const spectate = async (): Promise<void> => {
+    if (!(await secure({ action: t.watch.pinSpectate(watchName) }))) return;
+    admin.spectate(watchName);
+    setNote(null);
+    showOnMap();
+  };
+  const teleport = async (): Promise<void> => {
+    if (!(await secure({ action: t.watch.pinTeleport(watchName) }))) return;
+    useServerStore.getState().push('info', de.commands.teleported(PLAYERS.admin, watchName));
+    logAudit(de.audit.teleported, watchName);
+    setNote({ card: 'watch', text: t.watch.teleported(watchName, place) });
+  };
+  const broadcast = (): void => {
+    useServerStore.getState().push('chat', t.broadcast.line(message.trim()));
+    logAudit(de.audit.broadcast, message.trim().slice(0, 60));
+    setMessage('');
+    setNote({ card: 'broadcast', text: t.broadcast.sent(live.length) });
   };
   return (
     <div className={s.grid}>
@@ -236,26 +260,32 @@ function Tools() {
             />
           </div>
         ) : (
-          <p className={s.dim}>{serverUp ? t.watch.noOne : t.serverOffline}</p>
+          <p className={s.dim}>
+            {!serverUp ? t.serverOffline : online.state === 'loading' ? de.common.loading : t.watch.noOne}
+          </p>
         )}
         <div className={s.row}>
           <Button
             size="small"
             disabled={!watchName}
-            onClick={() => void guarded(t.watch.pinSpectate(watchName))}
+            onClick={() => (spectating ? admin.spectate(null) : void spectate())}
+            pressed={spectating !== null}
             data-admin-spectate="true"
           >
-            {t.watch.spectate}
+            {spectating ? t.watch.stop : t.watch.spectate}
           </Button>
           <Button
             size="small"
             disabled={!watchName}
-            onClick={() => void guarded(t.watch.pinTeleport(watchName))}
+            onClick={() => void teleport()}
             data-admin-teleport="true"
           >
             {t.watch.teleport}
           </Button>
         </div>
+        <p className={s.dim} role="status" data-admin-watch-note="true">
+          {spectating ? t.watch.watching(spectating) : note?.card === 'watch' ? note.text : ''}
+        </p>
       </section>
       <section className={s.card} data-admin-card="broadcast" aria-label={t.broadcast.title}>
         <h3 className={s.cardTitle}>{t.broadcast.title}</h3>
@@ -277,12 +307,15 @@ function Tools() {
           <Button
             size="small"
             disabled={!message.trim() || !serverUp}
-            onClick={() => void notAvailable(t.broadcast.feature)}
+            onClick={broadcast}
             data-admin-send="true"
           >
             {t.broadcast.send}
           </Button>
         </div>
+        <p className={s.dim} role="status" data-admin-broadcast-note="true">
+          {note?.card === 'broadcast' ? note.text : ''}
+        </p>
       </section>
     </div>
   );
@@ -346,8 +379,8 @@ function AuditLog() {
 
 /** ADMIN_TOOLS.exe (PLAN 9.21). */
 export default function Admin({ params }: AppWindowProps) {
-  const players = useQuery('players', (p) => p.listPlayers());
-  const online = useQuery('online', (p) => p.listOnlinePlayers());
+  const players = useRoster();
+  const online = useOnline();
   const [picked, setPicked] = useState<{ from: string; tab: string } | null>(null);
   const asked = params.tab ?? '';
   const tab = picked && picked.from === asked ? picked.tab : asked === 'audit' ? 'audit' : 'tools';

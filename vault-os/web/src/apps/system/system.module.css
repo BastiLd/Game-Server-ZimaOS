@@ -80,6 +80,9 @@
   cursor: var(--cursor-pointer);
   border-radius: var(--radius);
 }
+.logoButton:hover {
+  filter: brightness(1.15);
+}
 .logoButton:focus-visible {
   outline: var(--focus-outline);
   outline-offset: var(--focus-offset);
@@ -150,16 +153,14 @@
   max-width: 62ch;
   line-height: var(--lh);
 }
-.picture {
+.helpApp {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 110px;
+  gap: 14px;
   max-width: 62ch;
   margin: 4px 0 12px;
-  border: 1px dashed var(--c-border);
-  color: var(--c-text-dim);
+  padding: 12px 14px;
+  border: 1px solid var(--c-border);
   background: var(--chart-bg);
 }
 

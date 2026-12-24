@@ -36,3 +36,6 @@ canvas {
 a {
   color: var(--c-link);
 }
+a:hover {
+  color: var(--c-link-hover);
+}

@@ -37,7 +37,6 @@ const args = [
 ];
 const browser = await chromium.launch(browsers[0] ? { executablePath: browsers[0], args } : { args });
 const problems = [];
-const NOT_AVAILABLE = 'Diese Funktion ist in der Vorschau nicht verfügbar.';
 const MAX_CALLS = 120;
 const WIN = '[data-window="archive"]';
 const SCENE = `${WIN} [data-scene-ready]`;
@@ -210,16 +209,13 @@ for (const [index, theme] of THEMES.entries()) {
     await page.keyboard.press('Escape');
     await reader.waitFor({ state: 'detached' });
 
-    // File menu: PDF export is not part of the preview.
+    // File menu: the file comes as a PDF.
     await page.locator(WIN).getByRole('menuitem', { name: 'Datei', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Akte exportieren (PDF)' }).click();
-    await page.waitForSelector('[data-modal="true"]');
-    expect(
-      (await page.locator('[data-modal="true"]').innerText()).includes(NOT_AVAILABLE),
-      'PDF export: no dialog',
-    );
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('[data-modal="true"]', { state: 'detached' });
+    const [pdf] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('menuitem', { name: 'Akte exportieren (PDF)' }).click(),
+    ]);
+    expect(/^2026-.*\.pdf$/.test(pdf.suggestedFilename()), `PDF export: ${pdf.suggestedFilename()}`);
 
     await toOverview();
   });

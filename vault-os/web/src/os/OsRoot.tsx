@@ -8,7 +8,7 @@ import { Dialog } from '@/ui';
 import { installEllipsisTitles } from '@/ui/ellipsis';
 import { BlueScreen } from './BlueScreen';
 import { Boot, PowerScreen } from './Boot';
-import { startMockClock } from './clock';
+import { mockNow, startMockClock } from './clock';
 import { Desktop } from './Desktop';
 import { DialogHost } from './DialogHost';
 import { useDialogStore } from './dialogs';
@@ -21,6 +21,8 @@ import { useOsStore, type ForcedState, type Phase } from './store';
 import { Taskbar } from './Taskbar';
 import { ToastHost } from './Toasts';
 import { useAlarmStore } from '@/state/alarms';
+import { useAuditStore } from '@/state/audit';
+import { useFilesStore } from '@/state/files';
 import { usePrefsStore } from '@/state/prefs';
 import { useSettingsStore } from '@/state/settings';
 import { useServerStore } from '@/state/server';
@@ -114,6 +116,9 @@ function useStartParams(): void {
         alarms: useAlarmStore,
         settings: useSettingsStore,
         system: useSystemStore,
+        audit: useAuditStore,
+        files: useFilesStore,
+        now: () => mockNow().getTime(),
       };
     }
   }, []);

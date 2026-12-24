@@ -5,8 +5,9 @@ import { PLAYERS } from '@/config/brand';
 import { fmtClockShort, fmtDate } from '@/data/time';
 import type { ForumData, ForumMember, ForumPost, ForumSection, ForumTopic } from '@/data/types';
 import { de } from '@/i18n/de';
-import { notAvailable, showInfo, showPanel } from '@/os/dialogs';
+import { ask, showInfo, showPanel } from '@/os/dialogs';
 import { openCase } from '@/os/entries';
+import { logAudit } from '@/state/audit';
 import { useForumStore } from '@/state/forum';
 import { Badge, Button, Icon, Radio, Select, TextArea, TextField } from '@/ui';
 import { SkinHead } from '../shared/SkinHead';
@@ -272,6 +273,39 @@ function reportPost(author: string): void {
   });
 }
 
+function MoveTopic({
+  data,
+  topic,
+  close,
+}: {
+  data: ForumData;
+  topic: ForumTopic;
+  close: (result?: string) => void;
+}) {
+  const [sectionId, setSectionId] = useState(topic.sectionId);
+  return (
+    <div className={s.report}>
+      <Select
+        label={t.topic.moveTo}
+        value={sectionId}
+        options={data.sections.map((section) => ({ value: section.id, label: section.name }))}
+        onChange={setSectionId}
+        width="100%"
+      />
+      <div className={s.reportActions}>
+        <Button
+          disabled={sectionId === topic.sectionId}
+          onClick={() => close(sectionId)}
+          data-forum-move="true"
+        >
+          {t.topic.mod.move}
+        </Button>
+        <Button onClick={() => close()}>{de.common.cancel}</Button>
+      </div>
+    </div>
+  );
+}
+
 export function TopicPage({ data, go, topic, needle }: PageProps & { topic: ForumTopic; needle?: string }) {
   const local = useForumStore((state) => state.posts[topic.id]);
   const addPost = useForumStore((state) => state.addPost);
@@ -314,6 +348,32 @@ export function TopicPage({ data, go, topic, needle }: PageProps & { topic: Foru
         `${current}${current && !current.endsWith('\n') ? '\n' : ''}> ${tt.wrote(entry.author)} ${first}\n\n`,
     );
     focusEditor();
+  };
+  const moderate = async (action: keyof typeof tt.mod): Promise<void> => {
+    const change = useForumStore.getState().moderate;
+    if (action === 'pin') {
+      change(topic.id, { pinned: !topic.pinned });
+      logAudit(topic.pinned ? de.audit.topicUnpinned : de.audit.topicPinned, topic.title);
+    } else if (action === 'close') {
+      change(topic.id, { closed: !topic.closed });
+      logAudit(topic.closed ? de.audit.topicOpened : de.audit.topicClosed, topic.title);
+    } else if (action === 'move') {
+      const sectionId = await showPanel({
+        title: tt.moveTitle,
+        icon: 'forum',
+        width: 340,
+        testId: 'forum-move',
+        render: (close) => <MoveTopic data={data} topic={topic} close={close} />,
+      });
+      if (!sectionId || sectionId === topic.sectionId) return;
+      change(topic.id, { sectionId });
+      logAudit(de.audit.topicMoved, topic.title);
+    } else {
+      if ((await ask(tt.removeAsk(topic.title), { title: tt.removeTitle, danger: true })) !== 'yes') return;
+      go(`/bereich/${topic.sectionId}`);
+      change(topic.id, { removed: true });
+      logAudit(de.audit.topicRemoved, topic.title);
+    }
   };
   const send = (): void => {
     const text = draft.trim();
@@ -360,10 +420,14 @@ export function TopicPage({ data, go, topic, needle }: PageProps & { topic: Foru
           <Button
             key={id}
             size="small"
-            onClick={() => void notAvailable(tt.modFeature(label))}
+            onClick={() => void moderate(id as keyof typeof tt.mod)}
             data-forum-mod={id}
           >
-            {label}
+            {id === 'pin' && topic.pinned
+              ? tt.modOff.pin
+              : id === 'close' && topic.closed
+                ? tt.modOff.close
+                : label}
           </Button>
         ))}
       </div>

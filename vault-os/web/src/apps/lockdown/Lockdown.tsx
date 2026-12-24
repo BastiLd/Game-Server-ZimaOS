@@ -26,6 +26,7 @@ import {
   TextField,
   type Column,
 } from '@/ui';
+import { useOnline } from '@/state/roster';
 import { serverIsUp, useServerStore } from '@/state/server';
 import type { AppWindowProps } from '../registry';
 import { combineStates } from '../shared/query';
@@ -173,7 +174,7 @@ function Protocol({ record }: { record: LockdownRecord }) {
 }
 
 export default function Lockdown({ params }: AppWindowProps) {
-  const online = useQuery('online', (p) => p.listOnlinePlayers());
+  const online = useOnline();
   const record = useQuery(`lockdown:${CASE_IDS.lockdown}`, (p) => p.getLockdownRecord(CASE_IDS.lockdown));
   const active = useLockdownStore((state) => state.active);
   const lifted = useLockdownStore((state) => state.lifted);

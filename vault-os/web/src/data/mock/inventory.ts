@@ -1,80 +1,12 @@
 // Mock inventories (PLAN 9.17): the fixed snapshots of the case plus seeded contents for
 // everybody else.
 import { BATCH_IDS, ITEM_DNA, PLAYERS } from '@/config/brand';
+import { DURABILITY, ITEM_NAMES, STACKABLE } from '../items';
 import { clock } from '../time';
 import type { InventoryMoment, InventorySnapshot, InvItem, InvSlot, Player } from '../types';
 import { ONLINE_PLAYERS } from './lockdown';
 import { MOCK_NOW, PLAYER_LIST, playerByName, SESSIONS } from './players';
 import { createRng, type Rng } from './rng';
-
-export const ITEM_NAMES: Readonly<Record<string, string>> = {
-  iron_shovel: 'Eisenschaufel',
-  stone_shovel: 'Steinschaufel',
-  diamond_pickaxe: 'Diamantspitzhacke',
-  iron_pickaxe: 'Eisenspitzhacke',
-  stone_pickaxe: 'Steinspitzhacke',
-  iron_axe: 'Eisenaxt',
-  stone_hoe: 'Steinhacke',
-  iron_sword: 'Eisenschwert',
-  bow: 'Bogen',
-  arrow: 'Pfeil',
-  iron_ingot: 'Eisenbarren',
-  gold_ingot: 'Goldbarren',
-  diamond: 'Diamant',
-  emerald: 'Smaragd',
-  coal: 'Kohle',
-  redstone: 'Redstone-Staub',
-  ender_pearl: 'Enderperle',
-  cobblestone: 'Bruchstein',
-  oak_planks: 'Eichenholzbretter',
-  dirt: 'Grasblock',
-  oak_log: 'Eichenstamm',
-  torch: 'Fackel',
-  bread: 'Brot',
-  apple: 'Apfel',
-  cooked_beef: 'Steak',
-  water_bucket: 'Wassereimer',
-  iron_helmet: 'Eisenhelm',
-  iron_chestplate: 'Eisenbrustplatte',
-  iron_leggings: 'Eisenbeinschutz',
-  iron_boots: 'Eisenstiefel',
-  leather_boots: 'Lederstiefel',
-};
-
-const DURABILITY: Readonly<Record<string, number>> = {
-  iron_shovel: 250,
-  stone_shovel: 131,
-  diamond_pickaxe: 1561,
-  iron_pickaxe: 250,
-  stone_pickaxe: 131,
-  iron_axe: 250,
-  stone_hoe: 131,
-  iron_sword: 250,
-  bow: 384,
-  iron_helmet: 165,
-  iron_chestplate: 240,
-  iron_leggings: 225,
-  iron_boots: 195,
-  leather_boots: 65,
-};
-const STACKABLE = new Set([
-  'arrow',
-  'iron_ingot',
-  'gold_ingot',
-  'diamond',
-  'emerald',
-  'coal',
-  'redstone',
-  'ender_pearl',
-  'cobblestone',
-  'oak_planks',
-  'dirt',
-  'oak_log',
-  'torch',
-  'bread',
-  'apple',
-  'cooked_beef',
-]);
 
 const item = (type: string, count = 1, extra: Partial<InvItem> = {}): InvItem => ({
   type,

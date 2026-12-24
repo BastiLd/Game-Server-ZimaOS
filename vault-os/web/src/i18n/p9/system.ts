@@ -10,8 +10,10 @@ export const trash = {
   emptyAsk: 'Sollen alle Elemente im Papierkorb endgültig gelöscht werden?',
   emptyTitle: 'Papierkorb leeren',
   emptyState: 'Der Papierkorb ist leer.',
-  restoreFeature: (name: string) => `Wiederherstellen von ${name}`,
-  purgeFeature: (name: string) => `Endgültiges Löschen von ${name}`,
+  restored: (name: string, place: string) => `„${name}“ liegt wieder in ${place}.`,
+  restoredTitle: 'Wiederhergestellt',
+  purgeAsk: (name: string) => `Soll „${name}“ endgültig gelöscht werden?`,
+  purgeTitle: 'Endgültig löschen',
   count: (n: number) => (n === 1 ? '1 Element' : `${n} Elemente`),
   listAria: 'Gelöschte Dateien',
   file: 'Datei',
@@ -57,7 +59,7 @@ export const about = {
 
 export const help = {
   treeAria: 'Hilfethemen',
-  picture: (name: string) => `Abbildung: ${name}`,
+  open: (name: string) => `${name} öffnen`,
   topics: {
     start: 'Erste Schritte',
     files: 'Akten lesen',
@@ -71,7 +73,7 @@ export const help = {
   bodies: {
     start: [
       `${OS_NAME} ist die Oberfläche für die Ermittlungen auf ${SERVER_NAME}. Programme starten per Doppelklick auf dem Desktop oder über das Startmenü unten links.`,
-      'Diese Vorschau zeigt nur erfundene Daten. Alles, was den Server verändern würde, endet im Hinweis „In der Vorschau nicht verfügbar“.',
+      'Diese Vorschau zeigt nur erfundene Daten. Was du änderst (Dateien, Sanktionen, Zeitpläne …), gilt nur in deinem Browser und bis zum Neuladen; kein echter Server wird berührt.',
     ],
     files: [
       'ARCHIV_2026.exe zeigt den Aktenschrank. Ziehen Sie eine Schublade auf, nehmen Sie einen Ordner heraus und blättern Sie mit den Pfeiltasten oder einem Klick auf die Seitenränder.',
@@ -112,17 +114,26 @@ export const notepad = {
   format: 'Format',
   newDoc: 'Neu',
   save: 'Speichern',
-  saveFeature: 'Speichern im Notizblock',
+  saveFile: 'Als Datei herunterladen …',
+  openFile: 'Textdatei öffnen …',
+  openAria: 'Textdatei für den Notizblock auswählen',
+  fileName: 'Notizen.txt',
+  saved: 'Gespeichert',
+  unsaved: 'Nicht gespeichert',
+  discardAsk: 'Der Text ist nicht gespeichert. Trotzdem ersetzen?',
+  discardTitle: 'Notizblock',
   close: 'Schließen',
   selectAll: 'Alles markieren',
   insertTime: 'Uhrzeit/Datum',
   wrap: 'Zeilenumbruch',
-  font: 'Schriftart …',
-  fontFeature: 'Schriftart im Notizblock',
+  font: 'Schriftart',
+  fonts: { system: 'Systemschrift', mono: 'Feste Breite', serif: 'Serifen' },
+  size: 'Schriftgröße',
+  sizes: { 12: 'Klein', 14: 'Normal', 18: 'Groß', 24: 'Sehr groß' },
   textAria: 'Text des Notizblocks',
   chars: (n: number) => (n === 1 ? '1 Zeichen' : `${n} Zeichen`),
+  title: (name: string, app: string) => `${name} – ${app}`,
   untitled: 'Unbenannt',
-  title: (app: string) => `Unbenannt – ${app}`,
   start: 'Notizen der Schicht\n- Akte 2026-ITM-88492 an Team Nord übergeben\n- ',
 };
 
@@ -144,7 +155,7 @@ export const taskmgr = {
   gpu: '3D-Auslastung',
   percent: (value: number) => `${Math.round(value)} %`,
   mb: (value: number) => `${Math.round(value)} MB`,
-  fpsValue: (value: number) => `${Math.round(value)} B/s`,
+  fpsValue: (value: number) => `${Math.round(value)} FPS`,
   mock: 'CPU, Speicher und 3D-Auslastung sind Vorschauwerte; die Bilder pro Sekunde sind gemessen.',
 };
 

@@ -13,11 +13,14 @@ import { fmtCoords } from '@/data/format';
 import { fmtClock, fmtClockShort, fmtDate, fmtDateTime, fmtDuration } from '@/data/time';
 import { de } from '@/i18n/de';
 import { AppFrame } from '@/os/AppFrame';
-import { notAvailable, secure } from '@/os/dialogs';
+import { secure } from '@/os/dialogs';
 import { openCase } from '@/os/entries';
 import { launch } from '@/os/launch';
+import { askReason } from '@/os/prompts';
 import { logAudit } from '@/state/audit';
+import { ban, mute, pardon, useModerationStore, warn } from '@/state/moderation';
 import { usePlayersStore } from '@/state/players';
+import { useOnline, useRoster } from '@/state/roster';
 import { serverIsUp, useServerStore } from '@/state/server';
 import {
   Badge,
@@ -64,7 +67,8 @@ function Overview({ dossier, up }: { dossier: PlayerDossier; up: boolean }) {
   const { player } = dossier;
   const watch = usePlayersStore((state) => state.watch[player.uuid]) ?? dossier.watchlist;
   const ipShown = usePlayersStore((state) => state.ipShown[player.uuid]) ?? false;
-  const online = dossier.online && up;
+  const gone = useModerationStore((state) => state.gone[player.name]);
+  const online = dossier.online && up && gone === undefined;
   const lastJoin = dossier.sessions[0]?.joinedAt;
 
   const showIp = async () => {
@@ -81,7 +85,7 @@ function Overview({ dossier, up }: { dossier: PlayerDossier; up: boolean }) {
         <dt>{o.lastJoin}</dt>
         <dd>{lastJoin ? fmtDateTime(lastJoin) : '–'}</dd>
         <dt>{o.lastSeen}</dt>
-        <dd>{online ? o.now : fmtDateTime(dossier.lastSeenAt)}</dd>
+        <dd>{online ? o.now : fmtDateTime(gone ?? dossier.lastSeenAt)}</dd>
         <dt>{o.playtime}</dt>
         <dd data-dossier="playtime">{playtime(dossier.playtimeMinutes)}</dd>
         <dt>{o.sessions}</dt>
@@ -143,19 +147,25 @@ function Overview({ dossier, up }: { dossier: PlayerDossier; up: boolean }) {
 
 function Sessions({ dossier, up }: { dossier: PlayerDossier; up: boolean }) {
   const c = t.sessions;
-  const now = getProvider().now();
+  // (Opus 5.6) Who was thrown out left at that moment, not when the preview started.
+  const gone = useModerationStore((state) => state.gone[dossier.player.name]);
+  const now = gone ?? getProvider().now();
   return (
     <div className={s.stack}>
       <Table
         head={[c.joined, c.left, c.duration, c.world, c.reason]}
         rows={dossier.sessions.map((row) => {
-          const open = row.leftAt === null && up;
+          const open = row.leftAt === null && up && gone === undefined;
           return [
             fmtDateTime(row.joinedAt),
             row.leftAt !== null ? fmtDateTime(row.leftAt) : open ? '–' : fmtDateTime(now),
             fmtDuration((row.leftAt ?? now) - row.joinedAt),
             t.overview.worlds[row.world],
-            row.leftAt === null && !up ? t.serverOffline : c.reasons[row.reason],
+            row.leftAt !== null || open
+              ? c.reasons[row.reason]
+              : gone !== undefined
+                ? c.reasons.kick
+                : t.serverOffline,
           ];
         })}
       />
@@ -168,6 +178,7 @@ function Notes({ dossier }: { dossier: PlayerDossier }) {
   const n = t.notes;
   const { player } = dossier;
   const added = usePlayersStore((state) => state.notes[player.uuid]);
+  const banned = useModerationStore((state) => state.banned[player.name]) ?? player.banned === true;
   const [text, setText] = useState('');
   const all: DossierNote[] = [...dossier.notes, ...(added ?? [])];
 
@@ -179,7 +190,25 @@ function Notes({ dossier }: { dossier: PlayerDossier }) {
     setText('');
   };
   const sanction = async (kind: string) => {
-    if (await secure({ action: n.action(kind, player.name) })) void notAvailable(n.feature(kind));
+    const answer = await askReason<string>({
+      title: n.title(kind, player.name),
+      confirm: n.confirm(kind),
+      choice:
+        kind === n.mute
+          ? {
+              label: de.prompts.duration,
+              value: '1 Stunde',
+              options: Object.entries(n.durations).map(([value, label]) => ({ value, label })),
+            }
+          : undefined,
+    });
+    if (!answer || !(await secure({ action: n.action(kind, player.name) }))) return;
+    if (kind === n.warn) warn(player, answer.reason);
+    else if (kind === n.mute) mute(player, answer.choice ?? '', answer.reason);
+    else ban(player, answer.reason);
+  };
+  const lift = async () => {
+    if (await secure({ action: n.pardonAction(player.name) })) pardon(player);
   };
 
   return (
@@ -218,11 +247,16 @@ function Notes({ dossier }: { dossier: PlayerDossier }) {
       </div>
       <div className={s.row}>
         <strong>{n.sanctions}</strong>
-        {[n.warn, n.mute, n.ban].map((kind) => (
+        {[n.warn, n.mute, ...(banned ? [] : [n.ban])].map((kind) => (
           <Button key={kind} size="small" danger onClick={() => void sanction(kind)} data-sanction={kind}>
             {kind}
           </Button>
         ))}
+        {banned ? (
+          <Button size="small" onClick={() => void lift()} data-sanction="pardon">
+            {n.pardon}
+          </Button>
+        ) : null}
       </div>
     </div>
   );
@@ -315,6 +349,7 @@ function Dossier({ uuid, up, initialTab }: { uuid: string; up: boolean; initialT
     (data) => data === null,
   );
   const [tab, setTab] = useState(initialTab ?? 'overview');
+  const mods = useModerationStore();
   const [copied, setCopied] = useState(false);
   const data = dossier.data;
 
@@ -325,7 +360,9 @@ function Dossier({ uuid, up, initialTab }: { uuid: string; up: boolean; initialT
       </p>
     );
   const { player } = data;
-  const online = data.online && up;
+  const online = data.online && up && mods.gone[player.name] === undefined;
+  const banned = mods.banned[player.name] ?? player.banned;
+  const warned = mods.warned[player.name] ?? player.warned;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(player.uuid);
@@ -344,8 +381,8 @@ function Dossier({ uuid, up, initialTab }: { uuid: string; up: boolean; initialT
           <div className={s.headLine}>
             <strong className={s.name}>{player.name}</strong>
             <Badge tone={online ? 'ok' : 'muted'}>{online ? t.status.online : t.status.offline}</Badge>
-            {player.banned ? <Badge tone="danger">{t.status.banned}</Badge> : null}
-            {player.warned ? <Badge tone="warn">{t.status.warned}</Badge> : null}
+            {banned ? <Badge tone="danger">{t.status.banned}</Badge> : null}
+            {warned ? <Badge tone="warn">{t.status.warned}</Badge> : null}
             <Badge tone="info">{player.role === 'staff' ? t.roleStaff : t.rolePlayer}</Badge>
           </div>
           <div className={s.headLine}>
@@ -394,8 +431,8 @@ function Dossier({ uuid, up, initialTab }: { uuid: string; up: boolean; initialT
 
 /** SPIELER.exe (PLAN 9.15): the list on the left, the personnel file on the right. */
 export default function Players({ params }: AppWindowProps) {
-  const players = useQuery('players', (p) => p.listPlayers());
-  const online = useQuery('online', (p) => p.listOnlinePlayers());
+  const players = useRoster();
+  const online = useOnline();
   const status = useServerStore((server) => server.status);
   const up = serverIsUp(status);
   const [search, setSearch] = useState('');
@@ -465,7 +502,10 @@ export default function Players({ params }: AppWindowProps) {
       state={state}
       onRetry={players.reload}
       emptyIcon="player"
-      status={[t.statusBar(shown.length, all.length), up ? de.panel.status.online : t.serverOffline]}
+      status={[
+        players.data ? t.statusBar(shown.length, all.length) : de.common.loading,
+        up ? de.panel.status.online : t.serverOffline,
+      ]}
     >
       <div className={s.root}>
         <div className={s.listPane}>

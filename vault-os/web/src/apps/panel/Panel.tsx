@@ -7,17 +7,19 @@ import { fmtClock } from '@/data/time';
 import { de } from '@/i18n/de';
 import { AppFrame } from '@/os/AppFrame';
 import { useLiveNow } from '@/os/clock';
-import { ask, notAvailable, secure } from '@/os/dialogs';
+import { downloadText } from '@/lib/download';
+import { ask, secure } from '@/os/dialogs';
+import { completeCommand } from '@/state/commands';
 import { serverIsUp, useServerStore, type ConsoleLine } from '@/state/server';
 import { Button, cx, GroupBox, Select, Table, TextField, type SelectOption } from '@/ui';
 import type { AppWindowProps } from '../registry';
 import { LineChart } from '../shared/LineChart';
 import { SideTabs } from '../shared/SideTabs';
-import { BackupsPage, FilesPage, SchedulesPage } from './PanelFiles';
+import { BackupsPage, FilesPage } from './PanelFiles';
+import { SchedulesPage } from './Schedules';
 import s from './panel.module.css';
 
 const t = de.panel;
-const COMMANDS = ['list', 'say', 'lockdown', 'dna', 'vanish', 'rollback', 'inspect', 'auth'] as const;
 type LevelFilter = 'all' | Exclude<ConsoleLevel, 'input'>;
 
 const LAMP: Record<ServerStatus, string> = {
@@ -150,6 +152,8 @@ function ConsolePage() {
   const [stick, setStick] = useState(true);
   const history = useRef<string[]>([]);
   const cursor = useRef(-1);
+  /** What Tab is going through: the offers for the text typed by hand. */
+  const tab = useRef<{ offers: string[]; at: number } | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
   const shown = useMemo(() => {
@@ -171,7 +175,13 @@ function ConsolePage() {
     if (!command) return;
     history.current = [...history.current, command].slice(-50);
     cursor.current = -1;
-    useServerStore.getState().command(command);
+    // Stopping the server needs the PIN here as well, like the buttons above.
+    const word = command.replace(/^\//, '').toLowerCase();
+    if ((word === 'stop' || word === 'restart') && useServerStore.getState().status === 'online') {
+      const action = word === 'stop' ? t.actionStop : t.actionRestart;
+      void secure({ action }).then((ok) => ok && useServerStore.getState().command(command));
+    } else useServerStore.getState().command(command);
+    tab.current = null;
     setInput('');
     setStick(true);
   };
@@ -189,16 +199,29 @@ function ConsolePage() {
       event.preventDefault();
       cursor.current = cursor.current + 1 >= past.length ? -1 : cursor.current + 1;
       setInput(cursor.current < 0 ? '' : (past[cursor.current] ?? ''));
-    } else if (event.key === 'Tab' && input !== '' && !input.includes(' ')) {
-      const matches = COMMANDS.filter((command) => command.startsWith(input.toLowerCase()));
-      const exact = COMMANDS.indexOf(input.toLowerCase() as (typeof COMMANDS)[number]);
-      const next = exact >= 0 ? COMMANDS[(exact + 1) % COMMANDS.length] : matches[0];
-      if (next && (matches.length > 0 || exact >= 0)) {
-        event.preventDefault();
-        setInput(next);
-      }
+    } else if (event.key === 'Tab' && !event.shiftKey && input !== '') {
+      const last = tab.current;
+      const going = last !== null && last.offers[last.at] === input;
+      const offers = going
+        ? last.offers
+        : completeCommand(input, useServerStore.getState().info?.online ?? []);
+      const at = going ? (last.at + 1) % offers.length : 0;
+      const next = offers[at];
+      if (next === undefined) return;
+      event.preventDefault();
+      tab.current = { offers, at };
+      setInput(next);
     }
   };
+  const download = () =>
+    downloadText(
+      c.downloadName,
+      `${lines
+        .map((line) =>
+          line.level === 'input' ? line.text : `[${fmtClock(line.at)} ${c.tag[line.level]}]: ${line.text}`,
+        )
+        .join('\n')}\n`,
+    );
 
   const options: Array<SelectOption<LevelFilter>> = (
     ['all', 'info', 'warn', 'error', 'chat', 'plugin'] as const
@@ -240,7 +263,7 @@ function ConsolePage() {
         >
           {paused ? c.resume : c.pause}
         </Button>
-        <Button size="small" onClick={() => void notAvailable(c.downloadFeature)}>
+        <Button size="small" disabled={lines.length === 0} onClick={download} data-console-download="true">
           {c.download}
         </Button>
       </div>
@@ -381,7 +404,7 @@ export default function PanelApp({ params }: AppWindowProps) {
     <AppFrame
       scroll={false}
       state={info ? 'ready' : 'loading'}
-      status={[t.statusBar.lines(lineCount), t.statusBar.source]}
+      status={[info ? t.statusBar.lines(lineCount) : de.common.loading, t.statusBar.source]}
     >
       <div className={s.root}>
         <Header />

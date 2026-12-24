@@ -4,7 +4,10 @@ import { useMemo, useState } from 'react';
 import { useQuery, type NbtNode, type NbtType } from '@/data';
 import { de } from '@/i18n/de';
 import { AppFrame } from '@/os/AppFrame';
-import { notAvailable, secure } from '@/os/dialogs';
+import { downloadText } from '@/lib/download';
+import { secure } from '@/os/dialogs';
+import { logAudit } from '@/state/audit';
+import { changedNbt, toSnbt, useFilesStore } from '@/state/files';
 import { Button, cx, GroupBox, TextField, Toolbar, TreeView, type TreeNode } from '@/ui';
 import type { AppWindowProps } from '../registry';
 import s from './nbt.module.css';
@@ -89,6 +92,8 @@ export default function Nbt({ params }: AppWindowProps) {
     (p) => p.readNbt(path),
     (data) => data === null,
   );
+  const stored = useFilesStore((state) => state.nbt[path]);
+  const root = useMemo(() => (file.data ? changedNbt(file.data, stored) : null), [file.data, stored]);
   const [state, setState] = useState<{
     path: string;
     edits: Record<string, string>;
@@ -103,10 +108,7 @@ export default function Nbt({ params }: AppWindowProps) {
   const own = state.path === path ? state : { path, edits: {}, selected: null, draft: '' };
   const { edits, selected, draft } = own;
 
-  const byId = useMemo(
-    () => (file.data ? flatten(file.data, new Map()) : new Map<string, NbtNode>()),
-    [file.data],
-  );
+  const byId = useMemo(() => (root ? flatten(root, new Map()) : new Map<string, NbtNode>()), [root]);
   const node = selected ? byId.get(selected) : undefined;
   const changed = Object.keys(edits).length;
 
@@ -158,12 +160,13 @@ export default function Nbt({ params }: AppWindowProps) {
     setState({ path, edits: next, selected, draft: node.value ?? '' });
   };
   const save = async () => {
-    if (await secure({ action: t.saveAction(shortName) })) void notAvailable(t.saveFeature(shortName));
+    if (!changed || !(await secure({ action: t.saveAction(shortName) }))) return;
+    useFilesStore.getState().saveNbt(path, edits);
+    setState({ path, edits: {}, selected, draft });
+    logAudit(de.audit.nbtSaved, shortName);
   };
 
   const draftValid = !node || isContainer(node.type) || valid(node.type, draft);
-  const root = file.data;
-
   return (
     <AppFrame
       title={name ? t.title(shortName) : undefined}
@@ -174,11 +177,19 @@ export default function Nbt({ params }: AppWindowProps) {
       onRetry={file.reload}
       toolbar={
         <Toolbar>
-          <Button size="small" onClick={() => void save()} data-nbt-save="true">
+          <Button size="small" disabled={changed === 0} onClick={() => void save()} data-nbt-save="true">
             {t.save}
           </Button>
+          <Button
+            size="small"
+            disabled={!root}
+            onClick={() => root && downloadText(`${name}.snbt`, `${toSnbt(root)}\n`)}
+            data-nbt-download="true"
+          >
+            {t.download}
+          </Button>
           <span className={cx(s.dirty, changed > 0 && s.dirtyOn)} data-nbt-dirty={changed > 0}>
-            {changed > 0 ? t.modified : t.unchanged}
+            {changed > 0 ? t.modified : stored ? t.saved : t.unchanged}
           </span>
         </Toolbar>
       }

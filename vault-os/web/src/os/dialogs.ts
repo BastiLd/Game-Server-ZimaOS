@@ -171,16 +171,6 @@ export async function ask(
   return id === 'yes' ? 'yes' : id === 'cancel' ? 'cancel' : 'no';
 }
 
-/** The standard answer for every control that is not wired up in the preview (PLAN 2). */
-export function notAvailable(featureName: string): Promise<string> {
-  return showMessage({
-    kind: 'info',
-    title: de.common.notAvailableTitle,
-    message: de.common.notAvailable,
-    detail: de.common.notAvailableDetail(featureName),
-  });
-}
-
 /** Progress dialog that closes itself after `durationMs`. */
 export function showProgress(
   label: string = de.os.dialogs.loadingFiles,

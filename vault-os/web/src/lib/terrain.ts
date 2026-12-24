@@ -2,8 +2,26 @@
 // river, a mountain and the buildings of the case. Computed once per theme into an
 // off-screen canvas at one pixel per block.
 import { MOCK_SEED, type ThemeName } from '@/config/brand';
+import type { WorldName } from '@/data/types';
 
-export type Biome = 'river' | 'shore' | 'meadow' | 'forest' | 'mountain' | 'snow' | 'building';
+export type Biome =
+  | 'river'
+  | 'shore'
+  | 'meadow'
+  | 'forest'
+  | 'mountain'
+  | 'snow'
+  | 'building'
+  // (Opus 5.6) Nether and End
+  | 'lava'
+  | 'wastes'
+  | 'crimson'
+  | 'warped'
+  | 'soul'
+  | 'basalt'
+  | 'void'
+  | 'endstone'
+  | 'pillar';
 export interface Bounds {
   minX: number;
   maxX: number;
@@ -61,6 +79,46 @@ export function biomeAt(x: number, z: number, buildings: readonly BuildingBox[] 
   return fbm(x / 42, z / 42, 31) + patch > 0.56 ? 'forest' : 'meadow';
 }
 
+/** (Opus 5.6) The ten obsidian pillars around the exit portal of the End. */
+export const END_PILLARS: ReadonlyArray<readonly [x: number, z: number]> = Array.from(
+  { length: 10 },
+  (_, i) => [
+    Math.round(42 * Math.cos((i / 10) * 2 * Math.PI)),
+    Math.round(42 * Math.sin((i / 10) * 2 * Math.PI)),
+  ],
+);
+
+function netherAt(x: number, z: number): Biome {
+  if (fbm(x / 58, z / 58, 211) < 0.4) return 'lava';
+  const warm = fbm(x / 74, z / 74, 231);
+  if (warm > 0.6) return 'crimson';
+  if (warm < 0.4) return 'warped';
+  const dry = fbm(x / 66, z / 66, 251);
+  return dry > 0.6 ? 'soul' : dry < 0.38 ? 'basalt' : 'wastes';
+}
+function endAt(x: number, z: number): Biome {
+  if (END_PILLARS.some(([px, pz]) => Math.hypot(x - px, z - pz) < 4.5)) return 'pillar';
+  return Math.hypot(x, z) < 92 + fbm(x / 26, z / 26, 271) * 40 ? 'endstone' : 'void';
+}
+/** Biome of any world; buildings only stand in the overworld. */
+export const biomeIn = (
+  world: WorldName,
+  x: number,
+  z: number,
+  buildings: readonly BuildingBox[] = [],
+): Biome =>
+  world === 'world_nether'
+    ? netherAt(x, z)
+    : world === 'world_the_end'
+      ? endAt(x, z)
+      : biomeAt(x, z, buildings);
+const reliefIn = (world: WorldName, x: number, z: number): number =>
+  world === 'world'
+    ? heightAt(x, z)
+    : world === 'world_nether'
+      ? fbm(x / 34, z / 34, 291) * 34
+      : fbm(x / 22, z / 22, 295) * 16;
+
 type Rgb = readonly [number, number, number];
 const PALETTE: Record<ThemeName, Record<Biome, Rgb>> = {
   realistic: {
@@ -71,6 +129,15 @@ const PALETTE: Record<ThemeName, Record<Biome, Rgb>> = {
     mountain: [134, 134, 128],
     snow: [226, 228, 230],
     building: [170, 150, 126],
+    lava: [204, 92, 30],
+    wastes: [112, 52, 50],
+    crimson: [142, 34, 44],
+    warped: [38, 112, 110],
+    soul: [92, 74, 62],
+    basalt: [78, 78, 86],
+    void: [22, 18, 32],
+    endstone: [214, 214, 160],
+    pillar: [44, 34, 62],
   },
   watercolor: {
     river: [169, 212, 232],
@@ -80,6 +147,15 @@ const PALETTE: Record<ThemeName, Record<Biome, Rgb>> = {
     mountain: [205, 198, 216],
     snow: [255, 253, 247],
     building: [233, 180, 150],
+    lava: [250, 190, 120],
+    wastes: [222, 160, 156],
+    crimson: [232, 134, 144],
+    warped: [146, 208, 204],
+    soul: [206, 188, 172],
+    basalt: [186, 184, 200],
+    void: [150, 140, 182],
+    endstone: [246, 242, 200],
+    pillar: [74, 60, 112],
   },
   pixel: {
     river: [0, 0, 170],
@@ -89,8 +165,21 @@ const PALETTE: Record<ThemeName, Record<Biome, Rgb>> = {
     mountain: [170, 170, 170],
     snow: [255, 255, 255],
     building: [170, 85, 0],
+    lava: [255, 170, 0],
+    wastes: [170, 0, 0],
+    crimson: [255, 85, 85],
+    warped: [0, 170, 170],
+    soul: [170, 85, 0],
+    basalt: [85, 85, 85],
+    void: [0, 0, 0],
+    endstone: [255, 255, 85],
+    pillar: [85, 0, 170],
   },
 };
+/** (Opus 5.6) The colour of an area on the map, for the legend. */
+export const biomeColor = (theme: ThemeName, biome: Biome): string =>
+  `rgb(${PALETTE[theme][biome].join(' ')})`;
+
 const INK: Rgb = [70, 62, 96];
 
 const cache = new Map<string, HTMLCanvasElement>();
@@ -100,8 +189,9 @@ export function terrainCanvas(
   theme: ThemeName,
   bounds: Bounds,
   buildings: readonly BuildingBox[],
+  world: WorldName = 'world',
 ): HTMLCanvasElement {
-  const id = `${theme}:${bounds.minX}:${bounds.maxX}:${bounds.minZ}:${bounds.maxZ}:${buildings.length}`;
+  const id = `${world}:${theme}:${bounds.minX}:${bounds.maxX}:${bounds.minZ}:${bounds.maxZ}:${buildings.length}`;
   const cached = cache.get(id);
   if (cached) return cached;
   const w = bounds.maxX - bounds.minX;
@@ -118,11 +208,14 @@ export function terrainCanvas(
     for (let px = 0; px < w; px += 1) {
       const x = bounds.minX + (theme === 'pixel' ? Math.floor(px / tile) * tile + 2 : px);
       const z = bounds.minZ + (theme === 'pixel' ? Math.floor(pz / tile) * tile + 2 : pz);
-      const biome = biomeAt(x, z, buildings);
+      const biome = biomeIn(world, x, z, buildings);
       let [r, g, b] = colors[biome];
       if (theme === 'realistic') {
         // Hill shading from the north-west plus a little texture in the tree tops.
-        const slope = heightAt(x, z) - heightAt(x - 1.5, z - 1.5);
+        const slope =
+          biome === 'void' || biome === 'lava'
+            ? 0
+            : reliefIn(world, x, z) - reliefIn(world, x - 1.5, z - 1.5);
         const texture =
           biome === 'forest' ? (hash(px >> 1, pz >> 1, 71) - 0.5) * 22 : (hash(px, pz, 72) - 0.5) * 8;
         const shade = Math.max(-34, Math.min(30, slope * 26)) + texture;
@@ -135,7 +228,7 @@ export function terrainCanvas(
         g += grain;
         b += grain;
         // Ink line where two washes meet.
-        if (biomeAt(x + 1, z, buildings) !== biome || biomeAt(x, z + 1, buildings) !== biome) {
+        if (biomeIn(world, x + 1, z, buildings) !== biome || biomeIn(world, x, z + 1, buildings) !== biome) {
           r = r * 0.45 + INK[0] * 0.55;
           g = g * 0.45 + INK[1] * 0.55;
           b = b * 0.45 + INK[2] * 0.55;

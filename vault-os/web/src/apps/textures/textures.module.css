@@ -155,7 +155,7 @@
 .cellName {
   font-family: var(--font-mono);
   font-size: 0.85em;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .placeholder {
   border-style: dashed;

@@ -122,6 +122,23 @@ export async function installClip(page) {
       }
       return box;
     };
+    /** The next box around an element that the eye sees as one: a frame, a shadow or a colour. */
+    const frameOf = (el, root) => {
+      for (let p = el; p && p !== root; p = p.parentElement) {
+        const st = getComputedStyle(p);
+        if (st.position === 'absolute' || st.position === 'fixed') return null;
+        if (st.display === 'inline' || st.display === 'contents') continue;
+        if (/auto|scroll|hidden|clip/.test(st.overflowX + st.overflowY)) return null;
+        const line = ['Left', 'Right'].every(
+          (side) =>
+            parseFloat(st[`border${side}Width`]) > 0 &&
+            st[`border${side}Style`] !== 'none' &&
+            !/, 0\)$|transparent/.test(st[`border${side}Color`]),
+        );
+        if (line || st.boxShadow !== 'none' || !/, 0\)$|transparent/.test(st.backgroundColor)) return p;
+      }
+      return null;
+    };
     const plain = (r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
 
     window.__clip = {
@@ -174,6 +191,22 @@ export async function installClip(page) {
             };
             const c = cut(el, glyph);
             if (c) hard.set(`${short(el)} | ${c.side}`, c);
+            const frame = frameOf(el, root);
+            const f = frame?.getBoundingClientRect();
+            const over = f
+              ? Math.max(
+                  f.left - glyph.left,
+                  glyph.right - f.right,
+                  f.top - glyph.top,
+                  glyph.bottom - f.bottom,
+                )
+              : 0;
+            if (over > 1.5)
+              hard.set(`${short(el)} | leaves`, {
+                px: Math.round(over),
+                side: 'out of its frame',
+                by: short(frame),
+              });
           }
         }
         // Hints in empty text fields: measured with the font of the field.
@@ -271,10 +304,13 @@ export async function installClip(page) {
         return window.__clip.list.map((el) => ({
           what: short(el),
           tag: el.tagName,
-          disabled: Boolean(el.disabled || el.getAttribute('aria-disabled') === 'true'),
-          // The chosen tab or theme does nothing on a click; the thumb of a slider cannot be measured.
+          disabled: Boolean(
+            el.disabled || el.control?.disabled || el.getAttribute('aria-disabled') === 'true',
+          ),
+          // The chosen tab or theme does nothing on a click; the thumb of a slider cannot be measured;
+          // a large text area answers with the text cursor.
           quiet: el.matches(
-            '[aria-selected="true"], [aria-current], [aria-checked="true"][role="radio"], [type="range"]',
+            '[aria-selected="true"], [aria-current], [aria-checked="true"][role="radio"], [type="range"], textarea',
           ),
           sig: `${el.tagName}|${String(el.className)}|${el.getAttribute('role') ?? ''}|${Boolean(el.disabled)}|${el.getAttribute('aria-selected') ?? el.getAttribute('aria-pressed') ?? ''}`,
         }));
@@ -315,6 +351,8 @@ export async function installClip(page) {
       focusMark(i) {
         const el = window.__clip.list[i];
         if (!el?.isConnected || el.disabled) return null;
+        // For a text area the browser only brings the line of the cursor into view.
+        if (el.tagName === 'TEXTAREA') el.scrollIntoView({ block: 'nearest' });
         el.focus();
         if (document.activeElement !== el) return null;
         const near = [el, ...el.querySelectorAll('*')];

@@ -150,6 +150,11 @@ for (const theme of THEMES) {
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-window="notepad"] [role="menu"]', { state: 'detached' });
     await page.keyboard.press('Control+s');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-window="notepad"]')?.textContent.includes('Notizen.txt'),
+    );
+    await page.focus('[data-desk-icon="map"]');
+    await page.keyboard.press('F2');
     await page.waitForSelector('[data-modal="true"]');
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-modal="true"]', { state: 'detached' });

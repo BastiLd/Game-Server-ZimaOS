@@ -42,6 +42,7 @@
     "scene:measure": "vitest run -c vitest.tasks.config.ts measure.task",
     "check:texturen": "node scripts/check-texturen.mjs",
     "check:welt": "node scripts/check-welt.mjs",
+    "check:funktionen": "node scripts/check-funktionen.mjs",
     "check:ui": "node scripts/check-ui.mjs"
   },
   "dependencies": {

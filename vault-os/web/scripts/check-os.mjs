@@ -302,13 +302,13 @@ for (const theme of THEMES) {
   await page.mouse.move(r1.x + 20, r1.y + 20, { steps: 5 });
   await page.mouse.up();
   const r2 = await rectOf('tracker');
-  expect(r2.w === 560 && r2.h === 380, `minimum size not kept (${r2.w}x${r2.h})`);
+  expect(r2.w === 760 && r2.h === 560, `minimum size not kept (${r2.w}x${r2.h})`);
   await page.mouse.move(r2.x + 1, r2.y + 1);
   await page.mouse.down();
   await page.mouse.move(r2.x - 99, r2.y - 39, { steps: 5 });
   await page.mouse.up();
   const r3 = await rectOf('tracker');
-  expect(Math.abs(r3.x - (r2.x - 100)) < 4 && Math.abs(r3.w - 660) < 4, 'north-west handle failed');
+  expect(Math.abs(r3.x - (r2.x - 100)) < 4 && Math.abs(r3.w - r2.w - 100) < 4, 'north-west handle failed');
 
   // ---- 6. maximise with a double click on the title, restore ---------------------------------------
   const title = page.locator('[data-window="tracker"] [class*="titleText"]').first();
@@ -524,15 +524,15 @@ for (const theme of THEMES) {
   expect(back.x === ib.x && back.y === ib.y, 'Anordnen did not restore the grid');
   await page.click('[data-desk-icon="map"]', { button: 'right' });
   await page.getByRole('menuitem', { name: 'Umbenennen' }).click();
-  await page.waitForSelector('[data-modal="true"]');
-  expect(
-    (await page.textContent('[data-modal="true"]')).includes(
-      'Diese Funktion ist in der Vorschau nicht verfügbar.',
-    ),
-    'notAvailable dialog missing',
-  );
+  await page.waitForSelector('[data-panel="prompt"]');
+  await page.fill('[data-prompt="text"]', 'Meine Karte');
   await page.keyboard.press('Enter');
   await page.waitForSelector('[data-modal="true"]', { state: 'detached' });
+  expect(
+    (await page.textContent('[data-desk-icon="map"]')) === 'Meine Karte',
+    'Umbenennen did not change the name of the icon',
+  );
+  await page.evaluate(() => window.__vault.os.getState().renameIcon('map', ''));
 
   // ---- 14. tray: volume, alarms; keyboard: start menu with Enter, arrows, Escape ---------------------------------------------
   await page.click('[data-tray="volume"]');

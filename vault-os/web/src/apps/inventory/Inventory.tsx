@@ -19,7 +19,9 @@ export default function Inventory({ params }: AppWindowProps) {
   const list = players.data ?? [];
   const wanted = picked && picked.from === (params.player ?? '') ? picked.uuid : params.player;
   const player =
-    list.find((p) => p.uuid === wanted) ?? list.find((p) => p.name === PLAYERS.suspect) ?? list[0];
+    list.find((p) => p.uuid === wanted || p.name === wanted) ??
+    list.find((p) => p.name === PLAYERS.suspect) ??
+    list[0];
 
   return (
     <AppFrame

@@ -2,14 +2,15 @@
 // added notes, watchlist switches and which addresses were unmasked.
 import { create } from 'zustand';
 import { PLAYERS } from '@/config/brand';
-import type { DossierNote } from '@/data/types';
+import type { DossierNote, NoteKind } from '@/data/types';
 import { liveNow } from '@/os/clock';
 
 interface PlayersState {
   notes: Record<string, DossierNote[]>;
   watch: Record<string, boolean>;
   ipShown: Record<string, boolean>;
-  addNote: (uuid: string, text: string) => void;
+  /** (Opus 5.6) Warnings, mutes and bans are notes of their own kind. */
+  addNote: (uuid: string, text: string, kind?: NoteKind) => void;
   setWatch: (uuid: string, on: boolean) => void;
   showIp: (uuid: string) => void;
 }
@@ -20,11 +21,11 @@ export const usePlayersStore = create<PlayersState>((set) => ({
   notes: {},
   watch: {},
   ipShown: {},
-  addNote: (uuid, text) => {
+  addNote: (uuid, text, kind = 'note') => {
     counter += 1;
     const note: DossierNote = {
       id: `local-${counter}`,
-      kind: 'note',
+      kind,
       at: liveNow(),
       author: PLAYERS.admin,
       text,

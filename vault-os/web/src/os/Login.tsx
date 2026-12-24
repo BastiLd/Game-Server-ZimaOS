@@ -7,6 +7,8 @@ import { de } from '@/i18n/de';
 import { Button, cx, Icon, PasswordField, TextField, Window } from '@/ui';
 import { showMessage, showProgress } from './dialogs';
 import { PREVIEW_LINKS } from './links';
+import { checkTotp } from '@/lib/totp';
+import { useSecurityStore } from '@/state/security';
 import s from './os.module.css';
 
 const LOCK_SECONDS = 30;
@@ -81,7 +83,9 @@ export function Login({ onSuccess, onCancel }: { onSuccess: () => void; onCancel
       if (left <= 0) setLockedFor(LOCK_SECONDS);
       return;
     }
-    if (joined.length < 6 || joined === '000000') {
+    // (Opus 5.6) Once a second factor was set up in this session, its code is really checked.
+    const secret = useSecurityStore.getState().secret;
+    if (joined.length < 6 || joined === '000000' || (secret && !checkTotp(secret, joined))) {
       setShake((value) => value + 1);
       play('loginFail');
       await showMessage({

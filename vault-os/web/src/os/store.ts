@@ -42,6 +42,8 @@ interface OsState {
   /** Scopes whose PIN was already entered in this session (e.g. "archive"). */
   pinScopes: string[];
   iconPos: Record<string, IconPos>;
+  /** (Opus 5.6) Own names of desktop icons; kept in this browser. */
+  iconNames: Record<string, string>;
   /**
    * (Opus 5.5) Last place of every closed window (PLAN 9.24): a window opens where it was
    * closed. Kept in memory only, so a reload or a new login restores the defaults.
@@ -55,6 +57,9 @@ interface OsState {
   setDisconnected: (value: boolean) => void;
   grantPinScope: (scope: string) => void;
   setIconPos: (pos: Record<string, IconPos>) => void;
+  /** An empty name brings the original one back. */
+  renameIcon: (appId: string, name: string) => void;
+  hydrateIcons: () => void;
 
   openWindow: (appId: AppId, params?: Record<string, string>) => string;
   closeWindow: (id: string) => void;
@@ -101,6 +106,8 @@ const topVisible = (windows: WindowState[], except?: string): string | null => {
   return best?.id ?? null;
 };
 
+const ICON_NAMES_KEY = 'vaultos.icons';
+
 export const useOsStore = create<OsState>((set, get) => ({
   phase: 'power',
   windows: [],
@@ -112,6 +119,7 @@ export const useOsStore = create<OsState>((set, get) => ({
   disconnected: false,
   pinScopes: [],
   iconPos: {},
+  iconNames: {},
   lastRects: {},
 
   setPhase: (phase) => set({ phase, startOpen: false }),
@@ -128,6 +136,30 @@ export const useOsStore = create<OsState>((set, get) => ({
   grantPinScope: (scope) =>
     set((s) => (s.pinScopes.includes(scope) ? s : { pinScopes: [...s.pinScopes, scope] })),
   setIconPos: (iconPos) => set({ iconPos }),
+  renameIcon: (appId, name) => {
+    const iconNames = { ...get().iconNames };
+    if (name) iconNames[appId] = name;
+    else delete iconNames[appId];
+    set({ iconNames });
+    try {
+      window.localStorage.setItem(ICON_NAMES_KEY, JSON.stringify(iconNames));
+    } catch {
+      /* blocked storage: the name holds until the page is reloaded */
+    }
+  },
+  hydrateIcons: () => {
+    try {
+      const data: unknown = JSON.parse(window.localStorage.getItem(ICON_NAMES_KEY) ?? 'null');
+      if (!data || typeof data !== 'object') return;
+      set({
+        iconNames: Object.fromEntries(
+          Object.entries(data).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+        ),
+      });
+    } catch {
+      /* blocked or broken storage: the icons keep their own names */
+    }
+  },
 
   openWindow: (appId, params = {}) => {
     const existing = get().windows.find((win) => win.appId === appId);

@@ -215,7 +215,8 @@
   margin: 0;
   text-align: right;
 }
-.cardFacts dd > .mono {
+/* Date and time stand below each other, the card is too narrow for both. */
+.cardFacts .mono > span {
   display: block;
   white-space: nowrap;
 }
@@ -380,6 +381,9 @@
 .map {
   flex: none;
   display: block;
+  /* (Opus 5.6) A few pixels too wide for the smallest window: shrink instead of scrolling sideways. */
+  max-width: 100%;
+  height: auto;
   box-shadow: var(--bevel-thin-sunken);
 }
 .mapBg {

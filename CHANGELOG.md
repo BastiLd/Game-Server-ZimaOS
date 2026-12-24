@@ -4,6 +4,36 @@ Alle nennenswerten Aenderungen an CraftControl. Format lose angelehnt an
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionierung
 nach [SemVer](https://semver.org/lang/de/).
 
+## [1.5.0] - 2026-12-24
+
+### Hinzugefügt
+- **VAULT-OS: Aussehen je Server (TEXTUREN.exe, Reiter „Server“)**. Eigene
+  Ressourcenpakete laden und je Server wählen, woher fehlende Texturen kommen:
+  automatisch aus der Version des Servers oder aus einer festen Version wie
+  `1.21.3`. Ein Schalter lässt alle Server wie die eigenen Pakete aussehen. Bei
+  mehreren Paketen gilt alles aus dem ersten, aus dem zweiten kommt nur, was im
+  ersten fehlt. Die Minecraft-Texturen holt das Panel erst nach Auswahl direkt
+  bei Mojang (`backend/textures.py`), geprüft mit SHA-1, einmal je Version. (Opus 5.6)
+- **VAULT-OS: alle bisher unfertigen Funktionen**. Dateien umbenennen, löschen,
+  wiederherstellen und herunterladen; Text- und NBT-Editor speichern; Notizblock
+  mit Öffnen, Speichern, Schriftart und Größe; rund 30 Konsolenbefehle mit
+  Tab-Ergänzung; eigene Zeitpläne; Backups einspielen; Verwarnung, Mute, Kick und
+  Ban mit Grund; Rundnachricht und Beobachten; Moderation im Forum; Items geben
+  und entfernen; Akte als PDF; Karte als Bild; Karten für Nether und Ende;
+  Zwei-Faktor-Anmeldung mit echtem QR-Code; erlaubte IP-Adressen; Symbole auf dem
+  Desktop umbenennen. Alles wirkt nur in der Vorschau. (Opus 5.6)
+- **VAULT-OS: neue Prüfungen** `check:ui` und `check:funktionen`. (Opus 5.6)
+
+### Behoben
+- **VAULT-OS: Abgeschnittenes und Hover-Markierungen**. Rund 90 Stellen in allen
+  drei Themes: Auswahllisten und Tooltips, die der Fensterrand abschnitt, drei
+  unsichtbare Menüs im Replay, Untermenüs außerhalb des Bildes, gekürzte Texte
+  ohne Hinweis, Hover und Auswahl in derselben Farbe. (Opus 5.6)
+- **VAULT-OS: Menüs**. Nach einer Wahl im Untermenü blieb das Hauptmenü offen, und
+  ein Klick auf das Nachbarmenü schloss es sofort wieder. (Opus 5.6)
+- **VAULT-OS: falsche Texte beim Laden**. „Kein Inventar gesichert“, „Kein Spieler
+  online“ oder „0 Zeilen“ standen kurz da, obwohl noch geladen wurde. (Opus 5.6)
+
 ## [1.4.0] - 2026-12-12
 
 Das Panel selbst (Backend und Weboberfläche) ist gegenüber 1.3.0 unverändert,

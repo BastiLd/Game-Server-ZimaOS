@@ -3,10 +3,20 @@
 import { create } from 'zustand';
 import { getProvider } from '@/data/current';
 import { METRIC_POINTS, METRIC_STEP_MS, nextMetric } from '@/data/mock/server';
-import type { ConsoleLevel, ConsoleTemplate, MetricPoint, ServerInfo, ServerStatus } from '@/data/types';
+import type {
+  ConsoleLevel,
+  ConsoleTemplate,
+  MetricPoint,
+  Schedule,
+  ServerInfo,
+  ServerStatus,
+} from '@/data/types';
 import { de } from '@/i18n/de';
 import { liveNow } from '@/os/clock';
 import { logAudit } from './audit';
+import { runCommand } from './commands';
+import { dueSchedules, scheduleRows, useJobsStore } from './jobs';
+import { rejoin, useModerationStore } from './moderation';
 import { useSystemStore } from './system';
 
 export interface ConsoleLine {
@@ -32,6 +42,10 @@ interface ServerState {
   restart: () => void;
   kill: () => void;
   command: (text: string) => void;
+  /** (Opus 5.6) A player is no longer online (kick, ban). */
+  leave: (name: string) => void;
+  /** Stops the server, waits, and starts it again when it was running (backup restored). */
+  cycle: () => void;
   clear: () => void;
   setPaused: (paused: boolean) => void;
   push: (level: ConsoleLevel, text: string) => void;
@@ -40,6 +54,8 @@ interface ServerState {
 let lineId = 0;
 let hydrating: Promise<void> | null = null;
 let sequence = 0;
+/** Everybody who was online when the preview started; they come back after a restart. */
+let regulars: readonly string[] = [];
 let seed = 0x1f2e3d4c;
 /** Small generator for the live pool; the mock clock decides when, this decides what. */
 const random = (): number => {
@@ -118,9 +134,27 @@ export const useServerStore = create<ServerState>((set, get) => {
       const previous = state.metrics[state.metrics.length - 1] ?? null;
       const time = liveNow();
       const point: MetricPoint = isLive(state.status)
-        ? nextMetric(previous, time, random)
+        ? { ...nextMetric(previous, time, random), players: state.info?.online.length ?? 0 }
         : { at: time, cpu: 0, ramMb: 0, tps: 0, players: 0, netInKb: 0, netOutKb: 0, chunks: 0, entities: 0 };
       set({ metrics: [...state.metrics, point].slice(-METRIC_POINTS) });
+    }, METRIC_STEP_MS);
+  };
+
+  /** (Opus 5.6) Runs the schedules whose time has come since the last look. */
+  let schedules: Schedule[] = [];
+  const scheduleJobs = (): void => {
+    let last = liveNow();
+    window.setInterval(() => {
+      const from = last;
+      last = liveNow();
+      for (const row of dueSchedules(scheduleRows(schedules, useJobsStore.getState()), from, last)) {
+        const names = de.panel.schedules;
+        push('plugin', names.runs(names[row.task]));
+        if (row.task === 'backup') push('info', names.backupMade(useJobsStore.getState().addBackup('auto')));
+        else if (row.task === 'cleanup') push('plugin', names.cleaned);
+        else if (row.task === 'restart') get().restart();
+        else get().command(row.command ?? '');
+      }
     }, METRIC_STEP_MS);
   };
 
@@ -145,7 +179,14 @@ export const useServerStore = create<ServerState>((set, get) => {
 
   const boot = (): void => {
     set({ status: 'starting' });
-    run(startSteps(), 520, () => set({ status: 'online', bootAt: liveNow() }));
+    run(startSteps(), 520, () => {
+      const { banned } = useModerationStore.getState();
+      const online = rejoin(regulars, banned);
+      useModerationStore.setState((s) => ({
+        gone: Object.fromEntries(Object.entries(s.gone).filter(([name]) => banned[name])),
+      }));
+      set((s) => ({ status: 'online', bootAt: liveNow(), info: s.info && { ...s.info, online } }));
+    });
   };
 
   return {
@@ -159,7 +200,13 @@ export const useServerStore = create<ServerState>((set, get) => {
     hydrate: () => {
       hydrating ??= (async () => {
         const provider = getProvider();
-        const [info, metrics] = await Promise.all([provider.getServerInfo(), provider.getMetricHistory()]);
+        const [info, metrics, fixed] = await Promise.all([
+          provider.getServerInfo(),
+          provider.getMetricHistory(),
+          provider.listSchedules(),
+        ]);
+        regulars = info.online;
+        schedules = fixed;
         const lines = info.history.map((row) => {
           lineId += 1;
           return { id: lineId, ...row };
@@ -167,6 +214,7 @@ export const useServerStore = create<ServerState>((set, get) => {
         set({ info, metrics, lines, bootAt: provider.now() - info.uptimeMs });
         scheduleLine();
         scheduleMetric();
+        scheduleJobs();
       })();
       return hydrating;
     },
@@ -191,6 +239,18 @@ export const useServerStore = create<ServerState>((set, get) => {
         window.setTimeout(boot, 600);
       });
     },
+    cycle: () => {
+      if (get().status !== 'online') return;
+      set({ status: 'stopping' });
+      run(stopSteps, 260, () => {
+        set({ status: 'offline' });
+        window.setTimeout(boot, 1200);
+      });
+    },
+    leave: (name) =>
+      set((s) =>
+        s.info ? { info: { ...s.info, online: s.info.online.filter((other) => other !== name) } } : s,
+      ),
     kill: () => {
       const { status } = get();
       if (status === 'offline' || status === 'crashed') return;
@@ -209,19 +269,13 @@ export const useServerStore = create<ServerState>((set, get) => {
         window.setTimeout(() => useSystemStore.getState().crash(), 700);
         return;
       }
-      const state = get();
       window.setTimeout(
         () => {
           if (!isLive(get().status)) {
             push('warn', t.notRunning);
             return;
           }
-          if (command === 'list') {
-            const online = state.info?.online ?? [];
-            push('info', t.list(online.length, state.info?.slots ?? 0, online.join(', ')));
-            return;
-          }
-          push('info', t.notExecuted);
+          void runCommand(command);
         },
         200 + random() * 200,
       );

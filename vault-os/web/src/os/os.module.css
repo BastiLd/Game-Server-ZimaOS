@@ -58,8 +58,13 @@
   font-size: var(--fs-small);
   line-height: 1.1;
   text-align: center;
+  /* (Opus 5.6) Own names can be long: two lines, the rest on hover. */
+  display: -webkit-box;
+  overflow: hidden;
   overflow-wrap: break-word;
   hyphens: manual;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 .deskIcon:hover .deskIconLabel {
   text-decoration: underline;
@@ -824,4 +829,28 @@
 }
 .bellDnd {
   opacity: 0.55;
+}
+
+/* (Opus 5.6) Small forms in a dialog (prompts.tsx). */
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.promptProblem {
+  min-height: 1.3em;
+  margin: -6px 0 0;
+  color: var(--c-error);
+  font-size: var(--fs-small);
+}
+.promptButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* (Opus 5.6) The taskbar lies on the edge of the screen: its focus marks stay inside the button. */
+.taskbar button:focus-visible {
+  outline-offset: min(var(--focus-offset), 0px);
 }

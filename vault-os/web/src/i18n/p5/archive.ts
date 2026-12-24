@@ -9,7 +9,7 @@ export const archive = {
     view: 'Ansicht',
     help: 'Hilfe',
     exportPdf: 'Akte exportieren (PDF)',
-    exportFeature: 'Der PDF-Export',
+    exportFooter: (id: string, page: number) => `${id} · Blatt ${page} · Beispieldaten`,
     closeFolder: 'Ordner zurücklegen',
     closeWindow: 'Schließen',
     overview: 'Übersicht',

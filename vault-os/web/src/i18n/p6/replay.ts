@@ -268,7 +268,7 @@ export const replay = {
   status: {
     camera: (name: string) => `Kamera: ${name}`,
     quality: (name: string) => `Qualität: ${name}`,
-    fps: (value: number) => `${value} B/s`,
+    fps: (value: number) => `${value} FPS`,
     cursor: (text: string) => `Zeiger: ${text}`,
     none: '–',
   },

@@ -169,11 +169,16 @@
   flex: 1;
   min-width: 0;
 }
-.noData {
+
+/* (Opus 5.6) Legend of the Nether and End maps. */
+.legendRow {
   display: flex;
   align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-height: 240px;
-  color: var(--c-text-dim);
+  gap: 8px;
+}
+.legendColor {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--c-text);
 }

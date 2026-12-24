@@ -6,6 +6,8 @@
   --c-desktop: #008080;
   --c-face: #c0c0c0;
   --c-face-hover: #d6d6d6;
+  /* A button that is switched on, under the mouse. */
+  --c-pressed-hover: #d6d6d6;
   --c-face-active: #d6d6d6;
   --c-field-hover: color-mix(in srgb, var(--c-select-bg) 14%, var(--c-field));
   --c-text: #000000;
@@ -27,6 +29,7 @@
   --c-ok: #006400;
   --c-info: #000080;
   --c-link: #0000a8;
+  --c-link-hover: #b00000;
   --c-border: #000000;
   --c-line: #808080;
   --c-console-bg: #000000;
@@ -121,6 +124,7 @@
   --c-desktop: #bfe9e4;
   --c-face: #f6f0e4;
   --c-face-hover: #fdeebc;
+  --c-pressed-hover: #fdeebc;
   --c-face-active: #fbf4dc;
   --c-field-hover: color-mix(in srgb, var(--c-select-bg) 14%, var(--c-field));
   --c-text: #2b2540;
@@ -142,6 +146,7 @@
   --c-ok: #1f7a5c;
   --c-info: #5b49c9;
   --c-link: #5b49c9;
+  --c-link-hover: #a8326e;
   --c-border: #2b2540;
   --c-line: #8f88a8;
   --c-console-bg: #2b2540;
@@ -240,6 +245,7 @@
   --c-desktop: #0000aa;
   --c-face: #aaaaaa;
   --c-face-hover: #aaaaaa;
+  --c-pressed-hover: #ffffff;
   --c-face-active: #ffffff;
   --c-field-hover: color-mix(in srgb, var(--c-select-bg) 14%, var(--c-field));
   --c-text: #000000;
@@ -261,6 +267,7 @@
   --c-ok: #005500;
   --c-info: #0000aa;
   --c-link: #0000aa;
+  --c-link-hover: #aa0000;
   --c-border: #000000;
   --c-line: #000000;
   --c-console-bg: #000000;

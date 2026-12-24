@@ -6,7 +6,7 @@ import { useQuery } from '@/data';
 import type { ForumData } from '@/data/types';
 import { de } from '@/i18n/de';
 import { AppFrame } from '@/os/AppFrame';
-import { useForumStore } from '@/state/forum';
+import { moderated, useForumStore } from '@/state/forum';
 import { Button, ProgressBar, TextField } from '@/ui';
 import type { AppWindowProps } from '../registry';
 import {
@@ -84,6 +84,7 @@ function Page({ data, url, go }: { data: ForumData; url: string; go: (url: strin
 export default function Forum({ params }: AppWindowProps) {
   const forum = useQuery('forum', (p) => p.getForum());
   const localTopics = useForumStore((state) => state.topics);
+  const changes = useForumStore((state) => state.changes);
   const [history, setHistory] = useState<{ stack: string[]; index: number }>({
     stack: [params.url?.startsWith('/') ? params.url : '/'],
     index: 0,
@@ -119,7 +120,7 @@ export default function Forum({ params }: AppWindowProps) {
   };
 
   const data: ForumData | null = forum.data
-    ? { ...forum.data, topics: [...forum.data.topics, ...localTopics] }
+    ? { ...forum.data, topics: moderated([...forum.data.topics, ...localTopics], changes) }
     : null;
   const nav: Array<{ id: keyof typeof t.nav; to: string }> = [
     { id: 'home', to: '/' },

@@ -46,6 +46,10 @@ export const admin = {
     pinSpectate: (name: string) => `${name} beobachten`,
     pinTeleport: (name: string) => `Zu ${name} teleportieren`,
     noOne: 'Kein Spieler online.',
+    watching: (name: string) => `Du beobachtest ${name}.`,
+    stop: 'Beobachten beenden',
+    showMap: 'Auf der Karte zeigen',
+    teleported: (name: string, place: string) => `Du stehst jetzt bei ${name}: ${place}.`,
   },
   broadcast: {
     title: 'Rundnachricht',
@@ -54,7 +58,8 @@ export const admin = {
     placeholder: 'Text der Rundnachricht …',
     counter: (n: number, max: number) => `${n} / ${max}`,
     send: 'An alle senden',
-    feature: 'Rundnachricht senden',
+    line: (text: string) => `[Rundnachricht] ${text}`,
+    sent: (n: number) => (n === 1 ? 'An 1 Spieler gesendet.' : `An ${n} Spieler gesendet.`),
   },
   audit: {
     filter: 'Akteur',

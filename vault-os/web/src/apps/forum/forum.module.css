@@ -159,6 +159,7 @@
 }
 .link:hover,
 .linkStrong:hover {
+  color: var(--c-link-hover);
   text-decoration-thickness: 2px;
 }
 .link:active,

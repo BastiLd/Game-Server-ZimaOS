@@ -5,9 +5,19 @@ import { PLAYERS } from '@/config/brand';
 import type { ForumPost, ForumTopic } from '@/data/types';
 import { liveNow } from '@/os/clock';
 
+/** (Opus 5.6) What a moderator changed about a topic. */
+export interface TopicChange {
+  pinned?: boolean;
+  closed?: boolean;
+  sectionId?: string;
+  removed?: boolean;
+}
+
 interface ForumState {
   posts: Record<string, ForumPost[]>;
   topics: ForumTopic[];
+  changes: Readonly<Record<string, TopicChange>>;
+  moderate: (topicId: string, change: TopicChange) => void;
   addPost: (topicId: string, text: string) => void;
   /** Creates a topic and returns its id. */
   addTopic: (sectionId: string, title: string, text: string) => string;
@@ -18,6 +28,11 @@ let counter = 0;
 export const useForumStore = create<ForumState>((set) => ({
   posts: {},
   topics: [],
+  changes: {},
+  moderate: (topicId, change) =>
+    set((state) => ({
+      changes: { ...state.changes, [topicId]: { ...state.changes[topicId], ...change } },
+    })),
   addPost: (topicId, text) => {
     counter += 1;
     const post: ForumPost = { id: `local-${counter}`, author: PLAYERS.admin, at: liveNow(), text };
@@ -41,3 +56,9 @@ export const useForumStore = create<ForumState>((set) => ({
     return id;
   },
 }));
+
+/** The topics with the changes of the moderation; deleted ones are gone. */
+export const moderated = (topics: ForumTopic[], changes: ForumState['changes']): ForumTopic[] =>
+  topics
+    .filter((topic) => !changes[topic.id]?.removed)
+    .map((topic) => (changes[topic.id] ? { ...topic, ...changes[topic.id] } : topic));

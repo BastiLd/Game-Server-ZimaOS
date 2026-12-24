@@ -1,0 +1,57 @@
+// (Opus 5.6) Texts of round 1.5.0: the functions that used to end in "nicht verfügbar".
+
+export const prompts = {
+  name: 'Neuer Name',
+  nameProblems: {
+    empty: 'Bitte einen Namen eingeben.',
+    characters: 'Diese Zeichen gehen nicht: \\ / : * ? " < > |',
+    taken: 'Diesen Namen gibt es hier schon.',
+  },
+  reason: 'Grund',
+  reasonPlaceholder: 'Kurz und sachlich …',
+  duration: 'Dauer',
+};
+
+/** Console of SERVER_PANEL: answers of the example server. */
+export const commands = {
+  help: 'Befehle: ',
+  unknown: (name: string) => `Unbekannter Befehl: „${name}“. Mit „help“ siehst du alle Befehle.`,
+  usage: (text: string) => `Aufruf: ${text}`,
+  noPlayer: (name: string) => `Spieler „${name}“ wurde nicht gefunden.`,
+  notOnline: (name: string) => `${name} ist nicht online.`,
+  said: (text: string) => `[Server] ${text}`,
+  told: (name: string, text: string) => `Du flüsterst ${name} zu: ${text}`,
+  left: (name: string) => `${name} lost connection: Kicked`,
+  kicked: (name: string, reason: string) => `${name} wurde vom Server geworfen: ${reason}`,
+  banned: (name: string, reason: string) => `${name} wurde gebannt: ${reason}`,
+  alreadyBanned: (name: string) => `${name} ist schon gebannt.`,
+  pardoned: (name: string) => `Bann von ${name} aufgehoben.`,
+  notBanned: (name: string) => `${name} ist nicht gebannt.`,
+  banlist: (names: string[]) => (names.length ? `Gebannt: ${names.join(', ')}` : 'Niemand ist gebannt.'),
+  muted: (name: string, duration: string, reason: string) =>
+    `${name} ist stummgeschaltet (${duration}): ${reason}`,
+  warned: (name: string, reason: string) => `${name} wurde verwarnt: ${reason}`,
+  defaultReason: 'Kein Grund angegeben',
+  op: (name: string) => `${name} ist jetzt Operator.`,
+  deop: (name: string) => `${name} ist kein Operator mehr.`,
+  whitelist: (names: string[]) => `Auf der Whitelist (${names.length}): ${names.join(', ')}`,
+  whitelistAdded: (name: string) => `${name} steht jetzt auf der Whitelist.`,
+  whitelistRemoved: (name: string) => `${name} steht nicht mehr auf der Whitelist.`,
+  time: (ticks: number) => `Uhrzeit der Welt: ${ticks}`,
+  timeSet: (ticks: number) => `Uhrzeit der Welt auf ${ticks} gesetzt.`,
+  weather: { clear: 'Das Wetter ist jetzt klar.', rain: 'Es regnet jetzt.', thunder: 'Es gewittert jetzt.' },
+  difficulty: (value: string) => `Schwierigkeit: ${value}`,
+  gamemode: (name: string, mode: string) => `Spielmodus von ${name} ist jetzt ${mode}.`,
+  teleported: (name: string, target: string) => `${name} wurde zu ${target} teleportiert.`,
+  given: (name: string, count: number, item: string) => `${name} erhält ${count}× ${item}.`,
+  saved: 'Saved the game',
+  seed: (seed: string) => `Seed: [${seed}]`,
+  tps: (a: string, b: string, c: string) => `TPS der letzten 1 min, 5 min, 15 min: ${a}, ${b}, ${c}`,
+  version: (version: string) => `Dieser Server läuft mit ${version}.`,
+  plugins: (names: string[]) => `Plugins (${names.length}): ${names.join(', ')}`,
+  vanishOn: 'Vanish eingeschaltet.',
+  vanishOff: 'Vanish ausgeschaltet.',
+  opened: (name: string) => `${name} wird geöffnet.`,
+  inspected: (at: string, count: number) => `${at}: ${count === 1 ? '1 Änderung' : `${count} Änderungen`}`,
+  authOnlyIngame: '/auth geht nur im Spiel, nicht in der Konsole.',
+};

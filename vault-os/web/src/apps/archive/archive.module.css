@@ -123,6 +123,7 @@
 }
 
 .crumbs button:hover:not(:disabled) {
+  color: var(--c-link-hover);
   text-decoration-thickness: 2px;
 }
 
@@ -529,6 +530,7 @@
 }
 
 .listTable button:hover {
+  color: var(--c-link-hover);
   text-decoration-thickness: 2px;
 }
 

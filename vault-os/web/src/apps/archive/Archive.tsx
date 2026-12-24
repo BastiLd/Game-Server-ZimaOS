@@ -16,7 +16,7 @@ import { matchArchive } from '@/data/archiveSearch';
 import { fmtDate } from '@/data/time';
 import { de } from '@/i18n/de';
 import { AppFrame, useFrame } from '@/os/AppFrame';
-import { notAvailable, requestPin, showInfo, showPanel, showProgress } from '@/os/dialogs';
+import { requestPin, showInfo, showPanel, showProgress } from '@/os/dialogs';
 import { openReplay } from '@/os/entries';
 import { useOsStore } from '@/os/store';
 import { QUALITY_LEVELS, type Quality, usePrefsStore } from '@/state/prefs';
@@ -28,6 +28,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Button, cx, MenuBar, Select, TextField } from '@/ui';
 import type { AppWindowProps } from '../registry';
 import s from './archive.module.css';
+import { exportFile } from './exportPdf';
 import { FallbackList } from './FallbackList';
 import { PageText } from './PageText';
 
@@ -566,7 +567,7 @@ export default function Archive({ windowId, params }: AppWindowProps) {
           id: 'export',
           label: t.menu.exportPdf,
           disabled: !file,
-          onSelect: () => void notAvailable(t.menu.exportFeature),
+          onSelect: () => file && exportFile(file),
         },
         {
           id: 'putBack',

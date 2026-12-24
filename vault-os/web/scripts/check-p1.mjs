@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stage 4 checks (PLAN 14, stage 4): the nine P1 windows show the fixed values of PLAN 9.14
-// to 9.22, their actions answer (preview, PIN, /auth, "nicht verfügbar"), the settings
+// to 9.22, their actions answer (preview, PIN, /auth; more in check-funktionen.mjs), the settings
 // write the generated config.yml, the tray bell follows the alarm feed, and every window
 // reaches its loading, empty and error state through ?state=.
 // Needs a running dev server on http://localhost:3000 (or --base).
@@ -19,7 +19,6 @@ const browsers = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/c
 const args = ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = await chromium.launch(browsers[0] ? { executablePath: browsers[0], args } : { args });
 const problems = [];
-const NOT_AVAILABLE = 'Diese Funktion ist in der Vorschau nicht verfügbar.';
 const flat = (text) => (text ?? '').replace(/­/g, '').replace(/\s+/g, ' ').trim();
 
 const ROLLBACK_ROWS = [
@@ -103,16 +102,6 @@ for (const theme of THEMES) {
   const passAuth = async () => {
     await page.waitForSelector('[data-auth="waiting"]');
     await page.waitForSelector('[data-auth]', { state: 'detached', timeout: 9000 });
-  };
-  /** The "nicht verfügbar" dialog is open; closes it. */
-  const expectNotAvailable = async (where) => {
-    await page.waitForSelector('[data-modal="true"]');
-    expect(
-      (await textOf('[data-modal="true"]')).includes(NOT_AVAILABLE),
-      `${where}: no "nicht verfügbar" dialog`,
-    );
-    await page.keyboard.press('Enter');
-    await page.waitForSelector('[data-modal="true"]', { state: 'detached' });
   };
   const pick = async (win, label, text) => {
     await page.locator(win).getByRole('combobox', { name: label, exact: true }).click();
@@ -333,10 +322,13 @@ for (const theme of THEMES) {
         (await page.getAttribute(`${win} [data-map-time]`, 'data-map-time')) !== before,
         'map: time bar does not play',
       );
-      await page.click(`${win} [data-map-save="true"]`);
-      await expectNotAvailable('map save');
+      const [picture] = await Promise.all([
+        page.waitForEvent('download'),
+        page.click(`${win} [data-map-save="true"]`),
+      ]);
+      expect(picture.suggestedFilename() === 'karte-world.png', 'map: picture has the wrong name');
       await page.locator(`${win} [role="tab"]`, { hasText: 'Nether' }).click();
-      await has(win, ['Keine Daten in der Vorschau'], 'map nether');
+      await has(win, ['Lavasee', 'Netherwüste', 'keine Ereignisse'], 'map nether');
       await a11y('map nether');
     });
 
@@ -553,14 +545,16 @@ for (const theme of THEMES) {
       await a11y('admin tools');
       await page.click(`${win} [data-admin-spectate="true"]`);
       await enterPin();
-      await expectNotAvailable('admin spectate');
+      await has(win, ['Du beobachtest', 'Beobachten beenden'], 'admin spectate');
+      await page.evaluate(() => window.__vault.os.getState().closeWindow('map'));
+      await page.click(`${win} [data-admin-spectate="true"]`);
       await page.fill(`${win} [data-admin-broadcast="true"]`, 'x'.repeat(300));
       expect(
         (await page.getAttribute(`${win} [data-admin-counter]`, 'data-admin-counter')) === '256',
         'admin: broadcast longer than 256 characters',
       );
       await page.click(`${win} [data-admin-send="true"]`);
-      await expectNotAvailable('admin broadcast');
+      await has(win, ['An 5 Spieler gesendet.', '0 / 256'], 'admin broadcast');
       await page.locator(`${win} [role="tab"]`, { hasText: 'Audit-Log' }).click();
       await page.waitForFunction(
         (sel) => Number(document.querySelector(sel)?.dataset.auditCount) >= 14,
@@ -739,7 +733,7 @@ for (const theme of THEMES) {
       );
       await a11y('forum topic');
       await page.click(`${win} [data-forum-mod="pin"]`);
-      await expectNotAvailable('forum moderation');
+      await has(win, ['Loslösen'], 'forum moderation');
       await page.fill(`${win} [data-forum-editor="true"]`, 'Wir werten gerade die Protokolle aus.');
       await page.click(`${win} [data-forum-send="true"]`);
       await page.waitForSelector(`${win} [data-forum-post^="local-"]`);
@@ -762,7 +756,7 @@ for (const theme of THEMES) {
       });
       await go('/thema/mein-hafen');
       expect(
-        (await page.locator(`${win} svg[aria-label^="Platzhalterbild"]`).count()) === 3,
+        (await page.locator(`${win} svg[aria-label^="Bild "]`).count()) === 3,
         'forum: placeholder pictures missing',
       );
       await go('/mitglieder');

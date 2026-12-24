@@ -11,11 +11,15 @@ import {
 } from '@/data';
 import { fmtClock } from '@/data/time';
 import { de } from '@/i18n/de';
-import { notAvailable, secure } from '@/os/dialogs';
+import { ask, secure, showInfo } from '@/os/dialogs';
 import { launch } from '@/os/launch';
+import { logAudit } from '@/state/audit';
+import { clearInventory, giveItem, removeItem, useInventoryStore, withEdits } from '@/state/inventory';
+import { useModerationStore } from '@/state/moderation';
 import { serverIsUp, useServerStore } from '@/state/server';
 import { Badge, Button, cx, GroupBox, Select, Tabs, Tooltip, type SelectOption } from '@/ui';
 import { ItemIcon } from '../shared/ItemIcon';
+import { askGive } from './give';
 import s from './inventory.module.css';
 
 const t = de.inventory;
@@ -103,7 +107,9 @@ export function InventoryView({
 }) {
   const uuid = player.uuid;
   const status = useServerStore((server) => server.status);
-  const up = serverIsUp(status);
+  const gone = useModerationStore((state) => state.gone[player.name]);
+  const up = serverIsUp(status) && gone === undefined;
+  const edits = useInventoryStore((state) => state.edits);
   const moments = useQuery(`inv-moments:${uuid}`, (p) => p.listInventoryMoments(uuid));
   const [momentId, setMomentId] = useState<string | null>(initialMoment ?? null);
   const [selected, setSelected] = useState<SlotRef | null>(null);
@@ -129,15 +135,32 @@ export function InventoryView({
       compareMoment ? p.getInventory(compareMoment.playerUuid, compareMoment.id) : Promise.resolve(null),
   );
 
-  const snapshot = snap.state === 'ready' ? snap.data : null;
-  const delta = snapshot && compareMoment && compare.data ? diff(snapshot, compare.data) : null;
+  const snapshot = snap.state === 'ready' ? withEdits(snap.data, uuid, edits) : null;
+  const delta =
+    snapshot && compareMoment && compare.data
+      ? diff(snapshot, withEdits(compare.data, uuid, edits) ?? compare.data)
+      : null;
   const hasLive = (moments.data ?? []).some((m) => m.kind === 'live');
   const live = moment?.kind === 'live' && up;
   const chosen = snapshot && selected ? (slotsOf(snapshot, selected.area)[selected.index] ?? null) : null;
 
-  const act = async (label: string) => {
-    if (!(await secure({ action: t.actionText(label, player.name), auth: true }))) return;
-    void notAvailable(t.feature(label));
+  const allowed = (label: string) => secure({ action: t.actionText(label, player.name), auth: true });
+  const removeChosen = async () => {
+    if (!selected || !chosen || !(await allowed(t.remove))) return;
+    if (await removeItem(uuid, selected.area, selected.index))
+      logAudit(de.audit.itemRemoved, `${player.name}: ${chosen.count}× ${chosen.name}`);
+  };
+  const give = async () => {
+    const wanted = await askGive(player.name);
+    if (!wanted || !(await allowed(t.give))) return;
+    const placed = await giveItem(uuid, wanted.type, wanted.count);
+    logAudit(de.audit.itemGiven, `${player.name}: ${placed}× ${wanted.name}`);
+    if (placed < wanted.count) void showInfo(t.full(placed, wanted.count), t.fullTitle);
+  };
+  const clear = async () => {
+    if ((await ask(t.clearAsk(player.name), { title: t.clear, danger: true })) !== 'yes') return;
+    if (!(await allowed(t.clear))) return;
+    if (await clearInventory(uuid)) logAudit(de.audit.inventoryCleared, player.name);
   };
 
   const renderSlot = (area: Area, index: number, item: InvSlot) => {
@@ -287,7 +310,7 @@ export function InventoryView({
         {moment && moment.playerUuid !== uuid ? (
           <span className={s.owner}>{t.ownerNote(moment.playerName)}</span>
         ) : null}
-        {!hasLive ? (
+        {moments.state === 'loading' ? null : !hasLive ? (
           <span className={s.note}>{t.offline}</span>
         ) : !up ? (
           <span className={s.note}>{t.serverOffline}</span>
@@ -355,7 +378,7 @@ export function InventoryView({
           </GroupBox>
           <GroupBox title={t.compare}>
             {compareOptions.length === 0 ? (
-              <p className={s.note}>{t.compareNone}</p>
+              <p className={s.note}>{moments.state === 'loading' ? de.common.loading : t.compareNone}</p>
             ) : (
               <div className={s.detail}>
                 <span className={s.small}>{t.compareWith}</span>
@@ -403,19 +426,29 @@ export function InventoryView({
       </div>
       <div className={s.actions}>
         <span className={s.actionsTitle}>⚠ {t.actions}</span>
-        {[t.remove, t.give, t.clear].map((label) => (
+        {(
+          [
+            [t.remove, removeChosen, !chosen],
+            [t.give, give, false],
+            [t.clear, clear, false],
+          ] as const
+        ).map(([label, act, blocked]) => (
           <Button
             key={label}
             size="small"
             danger
-            disabled={!live || !snapshot}
-            onClick={() => void act(label)}
+            disabled={!live || !snapshot || blocked}
+            onClick={() => void act()}
             data-inventory-action={label}
           >
             {label}
           </Button>
         ))}
-        {!live ? <span className={s.note}>{t.actionsOff}</span> : null}
+        {moments.state === 'loading' ? null : !live ? (
+          <span className={s.note}>{t.actionsOff}</span>
+        ) : !chosen ? (
+          <span className={s.note}>{t.removeHint}</span>
+        ) : null}
       </div>
     </div>
   );

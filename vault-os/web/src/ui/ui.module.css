@@ -290,7 +290,7 @@
   --skin-bevel: var(--bevel-pressed);
 }
 .pressed:hover:not(:disabled) {
-  --skin-bg-local: var(--c-face-hover);
+  --skin-bg-local: var(--c-pressed-hover);
 }
 .button:active:not(:disabled) > .btnLabel,
 .pressed > .btnLabel {

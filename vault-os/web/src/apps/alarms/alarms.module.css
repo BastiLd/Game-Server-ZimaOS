@@ -25,12 +25,13 @@
 }
 .channels {
   flex: none;
-  width: 178px;
+  width: 182px;
   display: flex;
   flex-direction: column;
   gap: 3px;
   overflow: auto;
-  padding: 2px;
+  /* Room for the focus mark of the watercolor theme. */
+  padding: 4px;
 }
 .channel {
   justify-content: space-between;

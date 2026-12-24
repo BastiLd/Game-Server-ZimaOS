@@ -188,7 +188,7 @@ export default function Tracker(_props: AppWindowProps) {
       }}
       status={[
         busy ? de.common.loading : de.data.entries(rows.length),
-        t.summary(counts.online, counts.joined, counts.left),
+        ...(presence.data ? [t.summary(counts.online, counts.joined, counts.left)] : []),
         de.data.source,
       ]}
     >

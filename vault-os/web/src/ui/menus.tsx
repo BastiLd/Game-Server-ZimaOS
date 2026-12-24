@@ -31,6 +31,8 @@ export interface MenuEntry {
 interface MenuProps {
   items: MenuEntry[];
   onClose: () => void;
+  /** (Opus 5.6) An entry was chosen: closes the whole menu, not only this submenu. */
+  onDone?: () => void;
   className?: string;
   style?: CSSProperties;
   /** Focus the first entry when the menu appears (keyboard use). */
@@ -43,6 +45,7 @@ interface MenuProps {
 export function Menu({
   items,
   onClose,
+  onDone = onClose,
   className,
   style,
   autoFocus = true,
@@ -96,7 +99,7 @@ export function Menu({
       return;
     }
     play('click');
-    onClose();
+    onDone();
     item.onSelect?.();
   };
   const onKey = (e: KeyboardEvent<HTMLUListElement>) => {
@@ -159,6 +162,7 @@ export function Menu({
                 submenu
                 className={s.menuSub}
                 label={item.label}
+                onDone={onDone}
                 onClose={() => {
                   setSub(null);
                   ref.current?.focus();
@@ -200,6 +204,9 @@ export function MenuBar({ menus }: MenuBarProps) {
   const [open, setOpen] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const btns = useRef<Array<HTMLButtonElement | null>>([]);
+  // (Opus 5.6) The menu the pointer itself has just opened by moving over; the click that
+  // usually follows must not close it again.
+  const slid = useRef<string | null>(null);
   useDismiss(open !== null, ref, () => setOpen(null));
   return (
     <div className={s.menuBar} role="menubar" ref={ref}>
@@ -216,10 +223,17 @@ export function MenuBar({ menus }: MenuBarProps) {
             className={cx(s.menuBarItem, open === menu.id && s.menuBarItemOpen)}
             onClick={() => {
               play('click');
-              setOpen((prev) => (prev === menu.id ? null : menu.id));
+              const keep = slid.current === menu.id;
+              slid.current = null;
+              setOpen((prev) => (prev === menu.id && !keep ? null : menu.id));
             }}
             onPointerEnter={() => {
-              if (open !== null) setOpen(menu.id);
+              if (open === null || open === menu.id) return;
+              slid.current = menu.id;
+              setOpen(menu.id);
+            }}
+            onPointerLeave={() => {
+              slid.current = null;
             }}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {

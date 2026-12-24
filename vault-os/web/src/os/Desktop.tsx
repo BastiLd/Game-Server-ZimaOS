@@ -14,9 +14,10 @@ import { play } from '@/audio/engine';
 import { de } from '@/i18n/de';
 import { useSystemStore } from '@/state/system';
 import { Button, ContextMenu, cx, Icon, type MenuEntry } from '@/ui';
-import { notAvailable, showProgress } from './dialogs';
+import { showProgress } from './dialogs';
 import { launch } from './launch';
 import s from './os.module.css';
+import { askText } from './prompts';
 import { AppIcon } from './AppIcon';
 import { StatusWidget } from './StatusWidget';
 import { useOsStore, type IconPos } from './store';
@@ -74,6 +75,7 @@ export function Desktop() {
   const t = de.os.desktop;
   const area = useOsStore((os) => os.area);
   const stored = useOsStore((os) => os.iconPos);
+  const names = useOsStore((os) => os.iconNames);
   const disconnected = useOsStore((os) => os.disconnected);
   const widget = useSystemStore((state) => state.widget);
   const ref = useRef<HTMLDivElement>(null);
@@ -83,6 +85,25 @@ export function Desktop() {
   const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
   const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    useOsStore.getState().hydrateIcons();
+    useSystemStore.getState().hydrateNotepad();
+  }, []);
+
+  /** (Opus 5.6) New name for an icon; the program keeps its own in the start menu. */
+  const rename = async (appId: AppId) => {
+    const app = apps.find((entry) => entry.id === appId);
+    if (!app) return;
+    const name = await askText({
+      title: t.renameTitle,
+      label: t.renameLabel(app.label),
+      value: names[appId] ?? app.label,
+      confirm: t.rename,
+      maxLength: 32,
+    });
+    if (name !== null) useOsStore.getState().renameIcon(appId, name === app.label ? '' : name);
+  };
 
   // The work area follows the size of the desktop element.
   useEffect(() => {
@@ -232,7 +253,7 @@ export function Desktop() {
             label: t.properties,
             onSelect: () => void launch('properties', { target: menu.appId }),
           },
-          { id: 'rename', label: t.rename, onSelect: () => void notAvailable(t.renameFeature) },
+          { id: 'rename', label: t.rename, onSelect: () => void rename(menu.appId) },
         ]
       : [
           {
@@ -288,13 +309,14 @@ export function Desktop() {
               onDoubleClick={() => open(app.id)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') open(app.id);
+                else if (e.key === 'F2') void rename(app.id);
               }}
               onFocus={() => {
                 if (!selected.includes(app.id)) setSelected([app.id]);
               }}
             >
               <AppIcon appId={app.id} icon={app.icon} size={32} />
-              <span className={s.deskIconLabel}>{app.label}</span>
+              <span className={s.deskIconLabel}>{names[app.id] ?? app.label}</span>
             </button>
           );
         })}

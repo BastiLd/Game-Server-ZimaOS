@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { Fragment, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import type { ThemeName } from '@/config/brand';
 import { de } from '@/i18n/de';
 import { AppFrame } from '@/os/AppFrame';
@@ -32,6 +32,19 @@ interface Reading {
 const isPack = (file: File): boolean => /\.(zip|jar)$/i.test(file.name) || file.type.includes('zip');
 
 /** A pack version of one key as a small picture. */
+/** (Opus 5.6) "diamond_pickaxe" may only break behind the underscore. */
+const breakable = (id: string): ReactNode =>
+  id.split('_').map((part, i) => (
+    <Fragment key={i}>
+      {i ? (
+        <>
+          _<wbr />
+        </>
+      ) : null}
+      {part}
+    </Fragment>
+  ));
+
 function Version({ packId, keyName, size = 32 }: { packId: string; keyName: string; size?: number }) {
   const image = textures().image(packId, keyName);
   if (!image) return <span className={s.blank} style={{ width: size, height: size }} />;
@@ -240,7 +253,7 @@ function PreviewTab() {
             data-source-name={from ? store.packName(from) : undefined}
           >
             <ItemIcon id={id} size={32} />
-            <span className={s.cellName}>{id}</span>
+            <span className={s.cellName}>{breakable(id)}</span>
             <span className={s.dim}>{from ? t.sourceIs(store.packName(from)) : t.placeholder}</span>
           </li>
         ))}
@@ -268,7 +281,7 @@ function PreviewTab() {
                 }
               />
               <span className={s.cellName}>
-                {source ? (source.keys[0] ?? name).replace('minecraft:', '') : name}
+                {breakable(source ? (source.keys[0] ?? name).replace('minecraft:', '') : name)}
               </span>
               <span className={s.dim}>{tile ? t.sourceIs(store.packName(tile.packId)) : t.placeholder}</span>
             </li>

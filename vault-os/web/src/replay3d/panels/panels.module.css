@@ -215,6 +215,9 @@
   text-decoration: underline;
   cursor: var(--cursor-pointer);
 }
+.copy:hover {
+  color: var(--c-link-hover);
+}
 
 .cardButtons {
   display: flex;

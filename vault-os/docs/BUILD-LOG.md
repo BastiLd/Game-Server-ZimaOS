@@ -1675,3 +1675,37 @@ Entscheidungen:  - Die Minecraft-Texturen holt das Panel (`backend/textures.py`)
                    wählt deshalb „Anzeigen“ für das ganze System.
 Prüfung:         vitest (servers.test.ts), dev/test_textures.py gegen dev/fake_mojang.py,
                  check:texturen mit neuem Abschnitt (g) in allen drei Themes.
+
+## Runde 1.5.0, Teil C: Unfertige Funktionen (Opus 5.6)
+Status:          fertig                          Datum: 2026-12-24
+Auftrag:         „Mach es fertig! Es gibt noch viele Bugs und vieles ist nicht perfekt oder fertig.“
+Vorgehen:        Alle Stellen gesucht, die nur „in der Vorschau nicht verfügbar“ oder „Keine Daten“
+                 meldeten (rund 20). Jede tut jetzt, was darauf steht. Das alte Hinweisfenster gibt
+                 es nicht mehr.
+Ergebnis:        - SERVER_PANEL: Dateien umbenennen, löschen, herunterladen; Editor und NBT-Editor
+                   speichern; Konsole mit rund 30 Befehlen, Tab-Ergänzung und Download; eigene
+                   Zeitpläne, die zur eingestellten Zeit laufen; Backup einspielen.
+                 - SPIELER und ADMIN: Verwarnung, Mute, Kick und Ban mit Grund, Ban aufheben,
+                   Rundnachricht, Beobachten. Alle Fenster zeigen dieselbe Liste „online“.
+                 - INVENTAR: Item geben und entfernen, Inventar leeren.
+                 - FORUM: Thema anpinnen, schließen, verschieben, löschen.
+                 - ARCHIV: Akte als PDF. KARTE: Bild speichern, eigene Karten für Nether und Ende.
+                 - EINSTELLUNGEN: Zwei-Faktor-Anmeldung mit echtem QR-Code (RFC 6238), IP-Liste.
+                 - Desktop: Symbole umbenennen (Menü oder F2). Papierkorb: einzeln wiederherstellen
+                   und löschen. Notizblock: öffnen, speichern, Schriftart, Größe.
+Gefunden:        Beim Durchklicken zwei Fehler in allen Menüs: Nach einer Wahl im Untermenü blieb das
+                 Hauptmenü offen, und ein Klick auf das Nachbarmenü schloss es sofort wieder.
+                 Beim Öffnen stand kurz Falsches („Kein Inventar gesichert“, „Kein Spieler online“,
+                 „0 Zeilen“), obwohl noch geladen wurde; jetzt steht dort „Wird geladen“.
+                 In DNA_SUCHE lief im Aquarell-Theme Text aus der Item-Karte über die Zeitleiste.
+                 `check:ui` hatte das übersehen und misst jetzt auch, ob Text seinen Kasten verlässt.
+                 Links, eingeschaltete Knöpfe und das Logo zeigten beim Hovern nichts.
+Entscheidungen:  - Änderungen am Beispielserver gelten bis zum Neuladen der Seite. Dauerhaft im
+                   Browser bleiben nur Notizblock und Symbolnamen (dazu wie bisher Darstellung und Pakete).
+                 - Auch die Zwei-Faktor-Anmeldung gilt nur bis zum Neuladen, damit sich niemand aus
+                   der Vorschau aussperrt.
+                 - Stopp, Neustart, Löschen und Sanktionen brauchen weiter die PIN und stehen im Audit-Log.
+                 - Das Gelände von Nether und Ende ist wie die Oberwelt erzeugt, nicht aus einer Welt
+                   gelesen. Im Fall passiert dort nichts, das steht neben der Karte.
+Prüfung:         vitest (state.test.ts, lib.test.ts), neu `check:funktionen` in allen drei Themes,
+                 dazu die angepassten check:os, check:p1 und check:archive.

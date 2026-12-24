@@ -6,7 +6,10 @@ import { useQuery } from '@/data';
 import { de } from '@/i18n/de';
 import { syntaxOf } from '@/lib/syntax';
 import { AppFrame, useFrame } from '@/os/AppFrame';
-import { notAvailable, secure } from '@/os/dialogs';
+import { downloadText } from '@/lib/download';
+import { ask, secure } from '@/os/dialogs';
+import { logAudit } from '@/state/audit';
+import { shownPath, useFilesStore } from '@/state/files';
 import { MenuBar } from '@/ui';
 import type { AppWindowProps } from '../registry';
 import { CodeLine } from '../shared/Code';
@@ -18,7 +21,10 @@ const t = de.panel.editor;
 /** "EDITOR – config.yml" (PLAN 9.14): line numbers, syntax colours, position in the status bar. */
 export default function Editor({ params }: AppWindowProps) {
   const path = params.path ?? '';
-  const name = path.split('/').pop() ?? '';
+  const names = useFilesStore((state) => state.names);
+  const stored = useFilesStore((state) => state.texts[path]);
+  const deleted = useFilesStore((state) => state.deleted[path] === true);
+  const name = shownPath(path, names).split('/').pop() ?? '';
   const frame = useFrame();
   const file = useQuery(
     `file:${path}`,
@@ -31,27 +37,34 @@ export default function Editor({ params }: AppWindowProps) {
   const gutterRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
 
-  const original = file.data ?? '';
+  const original = stored ?? file.data ?? '';
   const text = draft && draft.path === path ? draft.text : original;
   const modified = text !== original;
   const kind = syntaxOf(name);
   const lines = text.split('\n');
 
   const save = async () => {
-    if (await secure({ action: t.saveAction(name) })) void notAvailable(t.saveFeature(name));
+    if (!modified || !(await secure({ action: t.saveAction(name) }))) return;
+    useFilesStore.getState().saveText(path, text);
+    logAudit(de.audit.fileSaved, name);
+  };
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+  const revert = async () => {
+    if ((await ask(t.revertAsk(name), { title: t.revert })) === 'yes') setDraft(null);
   };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!frame.active || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return;
       event.preventDefault();
-      void (async () => {
-        if (await secure({ action: t.saveAction(name) })) void notAvailable(t.saveFeature(name));
-      })();
+      void saveRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [frame.active, name]);
+  }, [frame.active]);
 
   const track = (event: SyntheticEvent<HTMLTextAreaElement>) => {
     const el = event.currentTarget;
@@ -73,7 +86,7 @@ export default function Editor({ params }: AppWindowProps) {
     <AppFrame
       title={name ? t.title(name) : undefined}
       scroll={false}
-      state={path === '' ? 'empty' : file.state}
+      state={path === '' || deleted ? 'empty' : file.state}
       emptyText={path === '' ? t.noFile : t.missing}
       emptyIcon="notepad"
       onRetry={file.reload}
@@ -84,7 +97,20 @@ export default function Editor({ params }: AppWindowProps) {
               id: 'file',
               label: t.file,
               items: [
-                { id: 'save', label: t.save, shortcut: 'Strg+S', onSelect: () => void save() },
+                {
+                  id: 'save',
+                  label: t.save,
+                  shortcut: 'Strg+S',
+                  disabled: !modified,
+                  onSelect: () => void save(),
+                },
+                { id: 'revert', label: t.revert, disabled: !modified, onSelect: () => void revert() },
+                {
+                  id: 'download',
+                  label: t.download,
+                  disabled: !name,
+                  onSelect: () => downloadText(name, text),
+                },
                 { id: 'sep', separator: true },
                 { id: 'close', label: t.close, onSelect: frame.onClose },
               ],
@@ -92,7 +118,11 @@ export default function Editor({ params }: AppWindowProps) {
           ]}
         />
       }
-      status={[t.position(caret.line, caret.column), t.kinds[kind], modified ? t.modified : t.unchanged]}
+      status={[
+        t.position(caret.line, caret.column),
+        t.kinds[kind],
+        modified ? t.modified : stored === undefined ? t.unchanged : t.saved,
+      ]}
     >
       <div className={s.editor} data-editor={name} data-editor-modified={modified}>
         <div ref={gutterRef} className={s.gutter} aria-hidden="true" data-clip-ok="true">

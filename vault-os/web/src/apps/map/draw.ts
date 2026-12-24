@@ -1,7 +1,16 @@
 // Canvas painter of KARTE.exe (PLAN 9.16). Pure: everything it needs comes in the model,
 // so the component only decides when to repaint.
 import type { ThemeName } from '@/config/brand';
-import type { MapData, MapMarker, MovementTrack, OnlinePlayer, Place, Player, Vec3 } from '@/data/types';
+import type {
+  MapData,
+  MapMarker,
+  MovementTrack,
+  OnlinePlayer,
+  Place,
+  Player,
+  Vec3,
+  WorldName,
+} from '@/data/types';
 import { terrainCanvas } from '@/lib/terrain';
 import type { PickResult } from '@/state/mapPick';
 
@@ -61,6 +70,8 @@ export interface PlanLabels {
 
 export interface DrawModel {
   theme: ThemeName;
+  /** (Opus 5.6) Which world the terrain shows; the overworld when left out. */
+  world?: WorldName;
   data: MapData;
   view: MapView;
   width: number;
@@ -477,7 +488,7 @@ export function drawMap(ctx: CanvasRenderingContext2D, model: DrawModel): void {
       ? [{ minX: place.box.min[0], maxX: place.box.max[0], minZ: place.box.min[2], maxZ: place.box.max[2] }]
       : [],
   );
-  const terrain = terrainCanvas(theme, bounds, buildings);
+  const terrain = terrainCanvas(theme, bounds, buildings, model.world);
   const [ox, oy] = toScreen(view, width, height, bounds.minX, bounds.minZ);
   const tw = (bounds.maxX - bounds.minX) * view.zoom;
   const th = (bounds.maxZ - bounds.minZ) * view.zoom;

@@ -64,8 +64,11 @@ export function useQuery<T>(
   let state: QueryState = 'loading';
   if (stored) {
     if (stored.failed) state = busy ? 'loading' : 'error';
-    else if (stored.data !== null && isEmpty?.(stored.data)) state = 'empty';
-    else state = 'ready';
+    else if (stored.data === null || isEmpty?.(stored.data)) {
+      // (Opus 5.6) "Nothing found" for another key says nothing about this one.
+      if (stored.key !== key) state = 'loading';
+      else state = stored.data === null ? 'ready' : 'empty';
+    } else state = 'ready';
   }
   return { state, data: stored?.data ?? null, busy, reload };
 }

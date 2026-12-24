@@ -261,3 +261,53 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* (Opus 5.6) Facts of a binary file and the form for a new schedule. */
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.facts dl,
+.facts p {
+  margin: 0;
+}
+.facts dl > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 8px;
+  padding: 2px 0;
+}
+.facts dt {
+  color: var(--c-text-dim);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.factsOk {
+  align-self: flex-end;
+}
+.scheduleForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.scheduleWhen {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.scheduleProblem {
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--c-error);
+  font-size: var(--fs-small);
+}
+.scheduleButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

@@ -15,12 +15,13 @@ import { fmtCoords } from '@/data/format';
 import { fmtClock } from '@/data/time';
 import type { MapData } from '@/data/types';
 import { de } from '@/i18n/de';
+import { downloadBlob } from '@/lib/download';
 import { biomeAt } from '@/lib/terrain';
 import { AppFrame, useFrame } from '@/os/AppFrame';
-import { notAvailable } from '@/os/dialogs';
 import { openCase, openReplay } from '@/os/entries';
 import { finishPick, useMapPickStore, type PickResult } from '@/state/mapPick';
 import { reducedMotion } from '@/state/prefs';
+import { useOnline, useRoster } from '@/state/roster';
 import { serverIsUp, useServerStore } from '@/state/server';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Badge, Button, Checkbox, GroupBox, Radio, Select, Slider, Tabs } from '@/ui';
@@ -42,6 +43,7 @@ import {
   type MapView,
 } from './draw';
 import s from './map.module.css';
+import { OtherWorld } from './OtherWorld';
 
 const t = de.map;
 const LEVELS: readonly Level[] = ['surface', 'tunnel', 'niche'];
@@ -72,8 +74,8 @@ interface Drag {
 function WorldMap({ data, params }: { data: MapData; params: AppWindowProps['params'] }) {
   const theme = useTheme();
   const frame = useFrame();
-  const players = useQuery('players', (p) => p.listPlayers());
-  const online = useQuery('online', (p) => p.listOnlinePlayers());
+  const players = useRoster();
+  const online = useOnline();
   const serverUp = useServerStore((state) => serverIsUp(state.status));
   const request = useMapPickStore((state) => state.request);
   const pickKind =
@@ -412,7 +414,13 @@ function WorldMap({ data, params }: { data: MapData; params: AppWindowProps['par
             {t.zoom(fmtZoom(shown.zoom))}
           </span>
           <span className={s.grow} />
-          <Button size="small" onClick={() => void notAvailable(t.saveFeature)} data-map-save="true">
+          <Button
+            size="small"
+            onClick={() =>
+              canvasRef.current?.toBlob((blob) => blob && downloadBlob(t.fileName('world'), blob))
+            }
+            data-map-save="true"
+          >
             {t.save}
           </Button>
         </div>
@@ -435,7 +443,7 @@ function WorldMap({ data, params }: { data: MapData; params: AppWindowProps['par
             data-map-cx={shown.cx.toFixed(1)}
             data-map-cz={shown.cz.toFixed(1)}
           />
-          {layers.live ? (
+          {layers.live && (!serverUp || online.data) ? (
             <span className={s.liveChip} data-map-live={live ? live.length : 'offline'}>
               <Badge tone={live ? 'ok' : 'danger'}>{live ? t.liveCount(live.length) : t.serverOffline}</Badge>
             </span>
@@ -583,7 +591,7 @@ function WorldMap({ data, params }: { data: MapData; params: AppWindowProps['par
 /** KARTE.exe (PLAN 9.16). */
 export default function MapApp({ params }: AppWindowProps) {
   const map = useQuery('map', (p) => p.getMapData());
-  const players = useQuery('players', (p) => p.listPlayers());
+  const players = useRoster();
   const [world, setWorld] = useState('world');
   const data = map.data;
   const body = (id: string) =>
@@ -594,7 +602,7 @@ export default function MapApp({ params }: AppWindowProps) {
         params={params}
       />
     ) : (
-      <div className={s.noData}>{t.noData}</div>
+      <OtherWorld world={id === 'world_nether' ? 'world_nether' : 'world_the_end'} />
     );
   return (
     <AppFrame
