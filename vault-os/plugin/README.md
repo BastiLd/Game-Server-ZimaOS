@@ -2,11 +2,11 @@
 
 VaultLog ist das Paper-Plugin hinter VAULT-OS 95. Es zeichnet auf, wer auf dem Server was getan hat,
 beantwortet Fragen dazu im Spiel und setzt Schäden zurück, alles mit `/vl`. (Opus 5.6)
-Fertig sind Etappe 1 (Aufzeichnen) und Etappe 2 (Zurücksetzen): Blöcke, Behälter, Wesen, Chat,
-Befehle, Sitzungen, Bewegungen und Inventare landen in einer SQLite-Datei unter `plugins/VaultLog/`.
-Ein Trichter-, Item- oder WorldEdit-Protokoll gibt es noch nicht.
-Noch nicht fertig: die Anbindung von VAULT-OS (3) sowie Item-DNA, Zeugenradar und Replay (4). Diese
-Klassen werfen „Skelett, noch nicht umgesetzt“.
+Fertig sind Aufzeichnen (Etappe 1), Zurücksetzen (2) und VAULT-OS im Browser mit echten Daten (3).
+Blöcke, Behälter, Wesen, Chat, Befehle, Sitzungen, Bewegungen und Inventare landen in einer
+SQLite-Datei unter `plugins/VaultLog/`. Ein Trichter-, Item- oder WorldEdit-Protokoll gibt es noch nicht.
+Noch nicht fertig: Item-DNA, Zeugenradar, 3D-Replay und Akten (4). Diese Klassen werfen „Skelett, noch
+nicht umgesetzt“.
 Entscheidungen stehen in `../docs/ARCHITEKTUR.md`, Tabellen in `../docs/DB-SCHEMA.md`.
 
 ## Im Spiel
@@ -21,9 +21,11 @@ Entscheidungen stehen in `../docs/ARCHITEKTUR.md`, Tabellen in `../docs/DB-SCHEM
 | `/vl undo` | das letzte Zurücksetzen zurücknehmen | `vaultlog.rollback` |
 | `/vl restore u:Name t:2h` | nur einen Teil davon wiederherstellen | `vaultlog.rollback` |
 | `/vl inv Name` | frühere Inventare ansehen und zurückgeben | `vaultlog.inventory` |
+| `/vl web` | VAULT-OS im Browser öffnen, siehe unten | `vaultlog.web` |
 | `/vl status` | Läuft alles, wie groß ist die Datenbank? | `vaultlog.use` |
 
-Die Kürzel sind dieselben wie bei CoreProtect. `u:#tnt` sucht nach dem Auslöser statt nach einer Person.
+Die Kürzel sind dieselben wie bei CoreProtect. `u:#tnt` sucht nach dem Auslöser statt nach einer Person,
+`u:*` nach allen Personen, also ohne Waldbrände und Laubfall.
 Ohne Rechte-Plugin dürfen das alles nur Operatoren.
 
 ## Zurücksetzen
@@ -41,6 +43,28 @@ Ohne Rechte-Plugin dürfen das alles nur Operatoren.
 - **Inventare zurückgeben löscht nichts:** Was die Person schon trägt, bleibt; was nicht passt, liegt
   vor ihren Füßen.
 
+## VAULT-OS im Browser
+
+`/vl web` schickt dir einen Link, den nur du siehst. Er gilt fünf Minuten und nur einmal. Beim ersten Mal
+wählst du eine PIN mit mindestens vier Ziffern, danach fragt VAULT-OS jedes Mal nach ihr.
+
+- **Von Haus aus nur auf dem Server-Rechner:** In `plugins/VaultLog/web.yml` steht `address: 127.0.0.1`.
+- **Von anderen Geräten, der einfache Weg:** dort `game-port: true` eintragen und den Server neu starten.
+  VAULT-OS ist dann über denselben Port erreichbar wie das Spiel. Das passt für Docker, ZimaOS, Panels
+  und Mietserver, weil kein zweiter Port freigegeben werden muss. Nicht hinter Velocity oder BungeeCord.
+- **Oder mit eigenem Port:** `address: 0.0.0.0`, in Docker muss zusätzlich der Port 8095 freigegeben sein.
+- **Nicht offen ins Internet:** Die Verbindung ist nicht verschlüsselt. Von außen nur über einen
+  Reverse-Proxy mit HTTPS, dessen Adresse als `public-url` in die `web.yml` kommt.
+- **Rechte wie im Spiel:** Wer `vaultlog.inventory` nicht hat, sieht auch im Browser keine Inventare. Wer
+  sein Recht verliert, ist nach wenigen Sekunden abgemeldet.
+- **Nur ansehen:** ROLLBACK.exe zeigt, was zurückgesetzt würde, und schickt die Vorschau ins Spiel.
+  Geändert wird die Welt erst mit `/vl confirm`.
+- **Jeder Zugriff steht im Protokoll:** ADMIN_TOOLS.exe, Reiter „Wer hat nachgesehen?“.
+- **PIN vergessen:** In der Server-Konsole `vl web reset Name`. Nach drei falschen PINs ist die Person
+  30 Sekunden gesperrt und braucht einen neuen Link.
+
+Die Seite fragt nur dein Plugin und lädt nichts aus dem Internet.
+
 ## Was es besonders macht
 
 - **Kettenreaktionen kennen ihren Anfang:** Fackeln, Sand, Lava, Feuer und TNT stehen unter dem Namen
@@ -53,13 +77,15 @@ Ohne Rechte-Plugin dürfen das alles nur Operatoren.
 
 ## Bauen
 
-Mit JDK 21 im Ordner `plugin/`:
+Mit JDK 21 und Node.js, zuerst die Oberfläche, dann das Plugin:
 
 ```sh
-./gradlew build
+cd web && npm ci && npm run build:plugin
+cd ../plugin && ./gradlew build
 ```
 
-Das Jar liegt danach in `build/libs/VaultLog-0.3.0.jar` und gehört nicht ins Repository.
+Das Jar liegt danach in `build/libs/VaultLog-0.4.0.jar` und gehört nicht ins Repository. Fehlt der erste
+Schritt, warnt Gradle, und das Plugin läuft ohne VAULT-OS.
 
 ## Prüfen auf einem echten Server
 
@@ -74,4 +100,9 @@ python3 dev/check.py <Server>/plugins/VaultLog/vaultlog.db
 
 # Alex verwüstet ein Haus, Steve setzt es zurück, verglichen wird Block für Block
 MINEFLAYER=<Ordner> node dev/undo.mjs <Port> <RCON-Port> 1.21.11
+
+# nach play.mjs: Wer kommt in VAULT-OS hinein, wer nicht, und stimmen die Antworten?
+MINEFLAYER=<Ordner> node dev/web.mjs <Port> <RCON-Port> 1.21.11 [Web-Port]
+# jedes Fenster im Browser durchklicken, Bilder in den Ordner (braucht npm ci in web/)
+MINEFLAYER=<Ordner> node dev/windows.mjs <Port> <RCON-Port> 1.21.11 <Bilder-Ordner> [Themes]
 ```

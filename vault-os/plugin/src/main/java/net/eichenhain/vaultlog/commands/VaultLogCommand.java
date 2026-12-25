@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TreeSet;
 import java.util.stream.Stream;
+import net.eichenhain.vaultlog.api.WebInterface;
 import net.eichenhain.vaultlog.log.LogQuery;
 import net.eichenhain.vaultlog.log.LogWriter;
 import net.eichenhain.vaultlog.log.Spot;
@@ -53,10 +54,12 @@ public final class VaultLogCommand implements TabExecutor {
     private final InventoryService inventories;
     private final LogWriter writer;
     private final Database database;
+    /** {@code null}, wenn die Weboberfläche aus ist. */
+    private final WebInterface web;
 
     public VaultLogCommand(
             Plugin plugin, LookupService lookups, Inspector inspector, RollbackService rollbacks,
-            InventoryService inventories, LogWriter writer, Database database) {
+            InventoryService inventories, LogWriter writer, Database database, WebInterface web) {
         this.plugin = plugin;
         this.lookups = lookups;
         this.inspector = inspector;
@@ -64,6 +67,7 @@ public final class VaultLogCommand implements TabExecutor {
         this.inventories = inventories;
         this.writer = writer;
         this.database = database;
+        this.web = web;
     }
 
     @Override
@@ -133,6 +137,7 @@ public final class VaultLogCommand implements TabExecutor {
                     inventory(sender, rest);
                 }
             }
+            case "web" -> web(sender, rest);
             case "status" -> status(sender, messages);
             default -> tell(sender, "unknown-command", Placeholder.unparsed("value", args[0]));
         }
@@ -142,8 +147,27 @@ public final class VaultLogCommand implements TabExecutor {
     private void help(CommandSender sender, Messages messages) {
         for (String line : List.of(
                 "help", "help.inspect", "help.near", "help.lookup", "help.filter", "help.page", "help.rollback", "help.undo",
-                "help.inventory", "help.status")) {
+                "help.inventory", "help.web", "help.status")) {
             sender.sendMessage(messages.get(line));
+        }
+    }
+
+    private void web(CommandSender sender, List<String> rest) {
+        if (!allowed(sender, "vaultlog.web")) {
+            return;
+        }
+        if (web == null) {
+            tell(sender, "web.off");
+        } else if (rest.size() == 2 && rest.getFirst().equals("reset")) {
+            // Im Spiel ginge das nicht: Wer das Konto gestohlen hat, soll nicht auch die PIN loswerden.
+            if (sender instanceof Player) {
+                tell(sender, "web.console");
+            } else {
+                web.reset(rest.get(1));
+                tell(sender, "web.reset", Placeholder.unparsed("name", rest.get(1)));
+            }
+        } else if (player(sender) instanceof Player player) {
+            web.invite(player);
         }
     }
 
@@ -177,7 +201,7 @@ public final class VaultLogCommand implements TabExecutor {
             LogQuery query = QueryParser.parse(words, here, now, VaultLogCommand::exists);
             if (query.fromAt() == 0) {
                 tell(sender, "rollback.need-time");
-            } else if (query.area() == null && query.players().isEmpty() && query.sources().isEmpty()) {
+            } else if (query.everywhere()) {
                 tell(sender, "rollback.need-who");
             } else {
                 rollbacks.preview(sender, query, now, back, force, String.join(" ", rest));
@@ -206,7 +230,8 @@ public final class VaultLogCommand implements TabExecutor {
         }
     }
 
-    private static boolean exists(String name) {
+    /** Ob das Spiel diesen Block, dieses Item oder dieses Wesen kennt. */
+    public static boolean exists(String name) {
         NamespacedKey key = NamespacedKey.fromString(name);
         return Material.matchMaterial(name) != null || (key != null && Registry.ENTITY_TYPE.get(key) != null);
     }
@@ -329,7 +354,7 @@ public final class VaultLogCommand implements TabExecutor {
         if (args.length == 1) {
             return Stream.of(
                             "inspect", "near", "lookup", "page", "rollback", "restore", "undo", "confirm", "cancel",
-                            "inventory", "status", "help")
+                            "inventory", "web", "status", "help")
                     .filter(name -> name.startsWith(word)).toList();
         }
         String name = args[0].toLowerCase(Locale.ROOT);

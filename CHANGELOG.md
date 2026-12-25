@@ -7,6 +7,14 @@ nach [SemVer](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **VaultLog 0.4.0: VAULT-OS mit echten Daten.** `/vl web` im Spiel öffnet VAULT-OS im
+  Browser, direkt aus dem Plugin und ohne ZimaOS: Spieler, Chat, Karte mit Gelände und
+  Wegen, Inventare, Protokoll, Auslastung und die Vorschau zum Zurücksetzen. Anmelden
+  geht nur über den Link aus dem Spiel und eine PIN. Von Haus aus ist die Seite nur auf
+  dem Server-Rechner erreichbar. Unter ZimaOS genügt `game-port: true` in
+  `plugins/VaultLog/web.yml`, dann läuft sie über den Port des Spiels. Archiv, DNA-Suche,
+  Replay und Alarme sagen, dass es dafür noch keine Daten gibt. `u:*` sucht nach allen
+  Personen ohne Waldbrände und Laubfall. (Opus 5.6)
 - **VaultLog 0.3.0: Schäden zurücksetzen.** `/vl rollback u:Name t:2h` zeigt erst nur
   der eigenen Person, wie es danach aussähe, und ändert nach `/vl confirm` die Welt:
   Blöcke, Truheninhalte, Schilder, Tiere, Rahmen und Bilder. Was andere später dort
@@ -16,7 +24,7 @@ nach [SemVer](https://semver.org/lang/de/).
   Jar, nicht Teil des Images). Wer hat welchen Block, welche Truhe, welches Tier
   verändert, dazu Chat, Befehle, Sitzungen, Bewegungen und Inventare. Im Spiel zeigt
   `/vl i` die Geschichte eines Blocks, `/vl l` durchsucht alles, auf Deutsch und
-  Englisch. Läuft auf Paper ab 1.21.6 und den 26er-Versionen. VAULT-OS selbst zeigt
+  Englisch. Läuft auf Paper ab 1.21.6 und den 26er-Versionen. Die Vorschau im Panel zeigt
   weiter Beispieldaten. (Opus 5.6)
 
 ## [1.5.1] - 2026-12-24

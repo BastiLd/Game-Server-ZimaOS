@@ -31,14 +31,20 @@ public final class InventorySnapshots {
         if (!enabled) {
             return;
         }
-        ItemStack[] items = new ItemStack[SIZE];
-        copy(player.getInventory().getContents(), items, 0, 41);
-        copy(player.getEnderChest().getContents(), items, 41, 27);
+        ItemStack[] items = of(player);
         if (kind.equals("interval") && Arrays.equals(items, last.get(player.getUniqueId()))) {
             return;
         }
         last.put(player.getUniqueId(), items);
         log.accept(new LogEntry.Inventory(System.currentTimeMillis(), player.getUniqueId(), kind, note, items));
+    }
+
+    /** Kopien von allem, was eine Person trägt und in der Endertruhe hat. */
+    public static ItemStack[] of(Player player) {
+        ItemStack[] items = new ItemStack[SIZE];
+        copy(player.getInventory().getContents(), items, 0, 41);
+        copy(player.getEnderChest().getContents(), items, 41, 27);
+        return items;
     }
 
     public void forget(UUID player) {

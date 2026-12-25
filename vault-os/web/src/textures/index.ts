@@ -3,6 +3,7 @@
 // export) the store is empty and every picture falls back to its placeholder.
 import { useSyncExternalStore } from 'react';
 import { itemPicture, type Picture } from './draw';
+import { LIVE } from '@/config/live';
 import { connectPanel } from './panel';
 import { idbPersistence, memoryPersistence } from './persist';
 import { TextureStore, type TextureImage } from './store';
@@ -18,7 +19,7 @@ export function textures(): TextureStore {
     if (browser) {
       const store = shared;
       // (Opus 5.6) The servers of the panel and the Minecraft versions they need.
-      void store.load().then(() => connectPanel(store));
+      void store.load().then(() => (LIVE ? undefined : connectPanel(store)));
       if (process.env.NODE_ENV === 'development')
         (window as unknown as { __textures?: TextureStore }).__textures = shared;
     }

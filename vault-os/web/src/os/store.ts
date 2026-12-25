@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { getApp, type AppId } from '@/apps/registry';
 import { play } from '@/audio/engine';
+import { LIVE } from '@/config/live';
 
 export type Phase = 'power' | 'boot' | 'login' | 'desktop' | 'off';
 export type ForcedState = 'loading' | 'empty' | 'error' | null;
@@ -109,7 +110,8 @@ const topVisible = (windows: WindowState[], except?: string): string | null => {
 const ICON_NAMES_KEY = 'vaultos.icons';
 
 export const useOsStore = create<OsState>((set, get) => ({
-  phase: 'power',
+  // (Opus 5.6) On a real server people come to look something up: no power button, no boot.
+  phase: LIVE ? 'login' : 'power',
   windows: [],
   activeId: null,
   topZ: 10,

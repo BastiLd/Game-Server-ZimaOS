@@ -1,6 +1,7 @@
 // (Opus 5.5) Session state of the small windows of PLAN 9.23: the trash, the notepad text, the
 // desktop widget and the crash screen. (Opus 5.6) Only the saved notepad survives a reload.
 import { create } from 'zustand';
+import { LIVE } from '@/config/live';
 import { de } from '@/i18n/de';
 import { CASE_DAY_START, DAY_MS } from '@/data/time';
 import { useFilesStore } from './files';
@@ -76,8 +77,8 @@ interface SystemState {
 }
 
 export const useSystemStore = create<SystemState>((set, get) => ({
-  trash: TRASH_ITEMS,
-  notepad: de.notepad.start,
+  trash: LIVE ? [] : TRASH_ITEMS,
+  notepad: LIVE ? '' : de.notepad.start,
   notepadSaved: null,
   notepadFormat: NOTEPAD_FORMAT,
   widget: false,

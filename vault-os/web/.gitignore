@@ -1,6 +1,7 @@
 node_modules/
 .next/
 out/
+out-plugin/
 next-env.d.ts
 *.tsbuildinfo
 *.generated.ts

@@ -326,14 +326,81 @@ const BUILDERS: Record<string, () => Grid> = {
   leather_boots: () => armor('boots', MAT.leather),
 };
 
+/** (Opus 5.6) A real server has far more items than the preview: shape and material by their id. */
+const METALS: Record<string, Material> = {
+  wooden: MAT.wood,
+  stone: MAT.stone,
+  iron: MAT.iron,
+  chainmail: MAT.iron,
+  golden: MAT.gold,
+  gold: MAT.gold,
+  diamond: MAT.diamond,
+  leather: MAT.leather,
+  copper: { m: '#c8703f', l: '#f0a878', d: '#8a4522' },
+  netherite: { m: '#4a4248', l: '#7a6f78', d: '#2a2428' },
+};
+const hex = (value: number): string =>
+  Math.max(0, Math.min(255, Math.round(value)))
+    .toString(16)
+    .padStart(2, '0');
+
+function cube(r: number, g: number, b: number): Grid {
+  const shade = (factor: number): string => `#${hex(r * factor)}${hex(g * factor)}${hex(b * factor)}`;
+  return block(shade(1.25), shade(1), shade(0.65));
+}
+/** Colours for blocks without a drawing; the first word that fits decides. */
+const TONES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^light_blue_|^diamond_/, '#4ac0d8'],
+  [/^light_gray_/, '#9a9a94'],
+  [/^white_|snow|^quartz|^diorite|^calcite/, '#d4d8d8'],
+  [/^black_|obsidian|^coal|blackstone|^netherite/, '#2a2630'],
+  [/^gray_|deepslate|bedrock|basalt/, '#505056'],
+  [/^brown_|dirt|^podzol|^farmland|^dark_oak/, '#7a5230'],
+  [/^red_|^tnt|^redstone|nether|^brick|^crimson/, '#a83028'],
+  [/^orange_|^copper|^acacia|pumpkin|lava|^magma/, '#d8722a'],
+  [/^yellow_|gold|sand|hay|sponge|glowstone|^end_stone/, '#dcb84a'],
+  [/^lime_|grass|leaves|^slime|cactus|^melon|^moss/, '#6aa83a'],
+  [/^green_|^emerald|sapling/, '#2f8a4a'],
+  [/^cyan_|^warped|^prismarine/, '#2a8a8c'],
+  [/^blue_|^lapis|water|ice/, '#3a62b8'],
+  [/^purple_|purpur|^amethyst|shulker/, '#8048b0'],
+  [/^magenta_/, '#c048b8'],
+  [/^pink_|^cherry/, '#e89ab4'],
+  [/^birch|^bamboo|^pale_oak/, '#cdb883'],
+  [/^oak|^jungle|^mangrove|chest|barrel|crafting|ladder|bookshelf/, '#a8803f'],
+  [/^spruce|lectern|loom/, '#75532f'],
+  [/^iron|glass/, '#c4ccd0'],
+  [/stone|andesite|gravel|furnace|granite|tuff|anvil|hopper|rail|piston|dispenser|dropper/, '#828282'],
+];
+
+function guess(id: string): Grid {
+  const [, first = '', kind = ''] = /^([a-z]+)_(?:.*_)?([a-z]+)$/.exec(id) ?? [];
+  const mat = METALS[first];
+  if (kind === 'shovel' || kind === 'pickaxe' || kind === 'axe' || kind === 'hoe')
+    return tool(kind, mat ?? MAT.iron);
+  if (kind === 'sword') return sword(mat ?? MAT.iron);
+  if (kind === 'ingot') return ingot(mat ?? MAT.iron);
+  if (kind === 'helmet' || kind === 'chestplate' || kind === 'leggings' || kind === 'boots')
+    return armor(kind, mat ?? MAT.iron);
+  if (kind === 'log') return log();
+  const [, tone] = TONES.find(([word]) => word.test(id)) ?? [];
+  if (tone) {
+    const value = Number.parseInt(tone.slice(1), 16);
+    return cube(value >> 16, (value >> 8) & 255, value & 255);
+  }
+  let seed = 7;
+  for (const char of id) seed = (Math.imul(seed, 31) + char.charCodeAt(0)) >>> 0;
+  return cube((seed & 127) + 64, ((seed >> 7) & 127) + 64, ((seed >> 14) & 127) + 64);
+}
+
 export const ITEM_ICON_IDS: readonly string[] = Object.keys(BUILDERS);
 const cache = new Map<string, IconGrid>();
 
-/** The pixel grid of an item; unknown ids get a plain crate. */
+/** The pixel grid of an item; ids without an own drawing get one that fits their name. */
 export function itemIcon(id: string): IconGrid {
   let grid = cache.get(id);
   if (!grid) {
-    grid = (BUILDERS[id] ?? (() => block('#c89858', '#a8743a', '#6e4a22')))();
+    grid = BUILDERS[id]?.() ?? guess(id);
     cache.set(id, grid);
   }
   return grid;

@@ -152,7 +152,8 @@ Grund steht jeweils dabei. Die übrigen gelten fest.
 - **Warum**: Das Werkzeug zeigt sensible Daten. Wer es kapert, könnte Spielern zusehen oder
   Protokolle fälschen.
 - **Folge**: Das Audit-Log wird nur ergänzt, nie geändert. Die PIN sperrt nach zu vielen
-  Fehlversuchen.
+  Fehlversuchen. (Opus 5.6) Die zwei Faktoren sind das eigene Minecraft-Konto (der Link aus
+  `/vl web` geht nur an die Person im Spiel, gilt 5 Minuten und einmal) und die PIN.
 - **Config**: `security.two-factor` (gesperrt), `security.audit-log` (gesperrt),
   `security.ingame-confirmation`, `security.pin-length`, `security.pin-max-attempts`,
   `security.pin-lock-seconds`, `security.session-timeout-minutes`.
@@ -167,7 +168,9 @@ Grund steht jeweils dabei. Die übrigen gelten fest.
   (`DataProvider`) holt und sich so ohne Umbau anschließen lässt.
 - **Folge**: Im Plugin entsteht `ApiServer`, in der Web-App ein `ApiProvider`, der den
   `MockProvider` ersetzt. Die API ist nur lokal oder hinter TLS erreichbar.
-- **Config**: noch keine Schlüssel; Adresse und Port kommen mit der Logik dazu (siehe Offen).
+- **Config**: `web.yml` neben der `config.yml`: `enabled`, `address`, `port`, `game-port`,
+  `public-url`. (Opus 5.6)
+  Eine eigene Datei, weil `config.yml` gleich PLAN 9.20 bleibt.
 - **Tabellen**: keine eigenen; jede Anfrage schreibt nach `audit_log`.
 
 ### 13. Zeiten in UTC speichern, in Wien anzeigen (Empfehlung, übernommen)
@@ -263,7 +266,7 @@ Etappe 2 kam dazu, damit das Plugin auch ohne VAULT-OS nützt.
 | --- | --- | --- |
 | 1 | Aufzeichnen und im Spiel nachsehen (`storage/`, `log/`, `watch/`, `commands/`, `replay/Track`) | fertig |
 | 2 | Schäden nach Person, Zeit und Gebiet zurücksetzen, Inventare wiederherstellen (`rollback/`) | fertig |
-| 3 | echte Daten in VAULT-OS, die Oberfläche kommt mit dem Plugin (`api/`, `security/`) | offen |
+| 3 | echte Daten in VAULT-OS, die Oberfläche kommt mit dem Plugin (`api/`, `security/`, in der Web-App `src/live/`) | fertig |
 | 4 | Item-DNA, Zeugenradar, 3D-Replay, Akten | offen |
 | 5 | Beta auf Modrinth | offen, braucht eine Lizenz |
 
@@ -276,6 +279,23 @@ Wie `rollback/` arbeitet: `RollbackPlan` rechnet neben dem Spiel aus, welcher Zu
 der ältesten passenden Änderung galt, und lässt Stellen aus, an denen später jemand anderes gebaut
 hat. `RollbackService` zeigt das als Vorschau und wartet auf die Bestätigung. `RollbackTask` setzt den
 Plan in Stücken von höchstens 20 ms je Tick um und meldet jedes Stück sofort als erledigt.
+
+Wie `api/` arbeitet: `ApiServer` ist der Webserver, der in Java steckt. Er liefert die Oberfläche aus
+dem Jar und unter `/api` die Daten. `Api` prüft bei jeder Anfrage Sitzung und Recht, `LogReports` liest
+aus der Datenbank, `LiveView` fragt den laufenden Server, `Terrain` malt die Karte aus schon erzeugten
+Chunks. `SessionGuard` vergisst eine Person, sobald sie im Spiel das Recht verliert. Die Oberfläche
+liest nur: Auch ein Zurücksetzen startet hier bloß die Vorschau, ausgeführt wird es mit `/vl confirm`.
+
+Aus der Web-App entstehen zwei Fassungen. `npm run build` baut die Vorschau mit dem Beispielfall,
+`npm run build:plugin` die Oberfläche für das Plugin nach `web/out-plugin/`. Der Schalter ist
+`NEXT_PUBLIC_VAULT_LIVE`; was nur zur anderen Fassung gehört, kommt gar nicht erst in die Dateien.
+
+| Fenster im Plugin | Stand |
+| --- | --- |
+| Tracker, Chat, Spieler, Karte, Inventar, Server-Panel, Rollback, Admin-Tools, Einstellungen, Task-Manager | echte Daten |
+| Texturen, Notizblock, Hilfe, Über, Eigenschaften | wie in der Vorschau, ohne Beispieldaten |
+| Archiv, DNA-Suche, Replay, Alarme, Lockdown, Forum | sagen, was noch fehlt und was stattdessen geht |
+| Papierkorb, Editor, NBT-Editor | ausgeblendet |
 
 ## Empfohlene Reihenfolge der späteren Umsetzung
 
@@ -295,11 +315,11 @@ Plan in Stücken von höchstens 20 ms je Tick um und meldet jedes Stück sofort 
   offen. Davon hängt ab, wie `VoiceMetadataLogger` an Beginn, Ende und Zuhörer kommt.
 - **Datenbanksystem im Echtbetrieb**: Start mit SQLite. Ob später MariaDB oder PostgreSQL
   nötig wird, hängt von Spielerzahl und Fristen ab; das Schema ist darauf vorbereitet.
-- **Hosting der API**: ob die API nur auf dem Server selbst lauscht und das Dashboard dort
-  ausgeliefert wird oder hinter einem Reverse-Proxy mit TLS steht. Dazu kommen die
-  Config-Schlüssel für Adresse und Port.
-- **Schlüssel für Geheimnisse**: woher der Schlüssel für `staff_accounts.totp_secret_encrypted`
-  kommt (Datei, Umgebungsvariable) und wie er gesichert wird.
+- **Hosting der API**: entschieden (Opus 5.6). Das Plugin liefert die Oberfläche selbst aus und lauscht
+  von Haus aus nur auf `127.0.0.1`. Mit `game-port: true` in der `web.yml` nimmt es Browser auch am
+  Port des Spiels an (`api/GamePort`): Beginnt eine Verbindung mit `GET` oder `POST`, geht sie an den
+  eigenen Webserver, alles andere unverändert an Minecraft. Das ist der Weg für ZimaOS, denn das Panel
+  gibt je Server nur diesen Port frei. Für das Internet gehört ein Reverse-Proxy mit TLS davor.
 - **Akten und Löschbitten**: siehe Datenschutz.
 - **Paper-Version**: entschieden (Opus 5.6). Gebaut wird gegen `paper-api` 1.21.4 mit Java 21, damit
   dasselbe Jar auch auf den 26er-Versionen mit Java 25 läuft. Auf echten Servern geprüft: 1.21.6,

@@ -154,6 +154,23 @@ public final class Database {
         return statement.executeUpdate();
     }
 
+    /** Macht aus einer Zeile einen Wert. */
+    public interface Mapper<T> {
+        T from(ResultSet row) throws SQLException;
+    }
+
+    /** Die erste Zeile einer Abfrage auf der Schreib-Verbindung, {@code null} wenn es keine gibt. */
+    public <T> T row(String sql, Mapper<T> mapper, Object... values) throws SQLException {
+        try (PreparedStatement statement = write.prepareStatement(sql)) {
+            for (int i = 0; i < values.length; i++) {
+                statement.setObject(i + 1, values[i] instanceof UUID uuid ? uuid.toString() : values[i]);
+            }
+            try (ResultSet row = statement.executeQuery()) {
+                return row.next() ? mapper.from(row) : null;
+            }
+        }
+    }
+
     private void write(LogEntry entry) throws SQLException {
         switch (entry) {
             case LogEntry.BlockChange e -> {
@@ -238,8 +255,8 @@ public final class Database {
             case LogEntry.Reborn e -> update(
                     "UPDATE entity_log SET entity_uuid = ? WHERE entity_uuid = ?", e.after(), e.before());
             case LogEntry.Audit e -> update(
-                    "INSERT INTO audit_log (at, actor_uuid, action, target, ok) VALUES (?,?,?,?,?)",
-                    e.at(), e.actor(), e.action(), e.target(), e.ok());
+                    "INSERT INTO audit_log (at, actor_uuid, action, target, ok, ip_hash) VALUES (?,?,?,?,?,?)",
+                    e.at(), e.actor(), e.action(), e.target(), e.ok(), e.ipHash());
         }
     }
 

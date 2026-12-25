@@ -2,8 +2,11 @@
 
 import { useRef, useState } from 'react';
 import { ALPHA_LABEL, OS_NAME } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import { LICENSES, type LicenseRow } from '@/data/licenses.generated';
 import { de } from '@/i18n/de';
+import { live } from '@/i18n/p13/live';
+import { useLiveServer } from '@/live/server';
 import { AppFrame, useFrame } from '@/os/AppFrame';
 import { openExternal, PREVIEW_LINKS } from '@/os/links';
 import { useSystemStore } from '@/state/system';
@@ -21,6 +24,9 @@ export default function About(_props: AppWindowProps) {
   const frame = useFrame();
   const [licenses, setLicenses] = useState(false);
   const clicks = useRef<number[]>([]);
+  // (Opus 5.6) On a real server: what is installed there, and none of the notes about the preview.
+  const server = useLiveServer((state) => state.server);
+  const version = LIVE ? live.about.version(server?.plugin ?? '') : t.version;
 
   const onLogo = () => {
     const now = performance.now();
@@ -32,7 +38,7 @@ export default function About(_props: AppWindowProps) {
   };
 
   return (
-    <AppFrame scroll={false} status={[t.version]}>
+    <AppFrame scroll={false} status={[version]}>
       {licenses ? (
         <div className={s.fill} data-about-licenses="true">
           <strong>{t.licensesTitle}</strong>
@@ -69,12 +75,14 @@ export default function About(_props: AppWindowProps) {
             <Icon name="start" size={64} />
           </button>
           <h2 className={s.aboutName}>{OS_NAME}</h2>
-          <p className={s.aboutLine}>{t.version}</p>
-          <p className={s.aboutLine} data-alpha-label="about">
-            {ALPHA_LABEL}
-          </p>
-          <p className={s.aboutLine}>{t.server}</p>
-          <p className={s.aboutLine}>{t.fiction}</p>
+          <p className={s.aboutLine}>{version}</p>
+          {LIVE ? null : (
+            <p className={s.aboutLine} data-alpha-label="about">
+              {ALPHA_LABEL}
+            </p>
+          )}
+          <p className={s.aboutLine}>{LIVE ? live.about.server(server?.name ?? '') : t.server}</p>
+          <p className={s.aboutLine}>{LIVE ? live.about.truth : t.fiction}</p>
           <p className={s.aboutLegal} data-legal="about">
             {de.alpha.mojang}
           </p>

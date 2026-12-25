@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect } from 'react';
+import { LIVE } from '@/config/live';
 import { fmtDecimal } from '@/data/format';
 import { de } from '@/i18n/de';
+import { LiveWidget } from '@/live/Status';
 import { unreadCount, useAlarmStore } from '@/state/alarms';
 import { useServerStore } from '@/state/server';
 import { useSystemStore } from '@/state/system';
@@ -12,7 +14,7 @@ import s from './extras.module.css';
 const t = de.widget;
 
 /** Desktop widget "Server-Status" (PLAN 9.23, optional): lamp, players, TPS, alarms. (Opus 5.5) */
-export function StatusWidget() {
+function PreviewWidget() {
   const visible = useSystemStore((state) => state.widget);
   const status = useServerStore((server) => server.status);
   const info = useServerStore((server) => server.info);
@@ -42,3 +44,5 @@ export function StatusWidget() {
     </Panel>
   );
 }
+
+export const StatusWidget = LIVE ? LiveWidget : PreviewWidget;

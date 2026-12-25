@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { fmtClock } from '@/data/time';
 import type { Alarm } from '@/data/types';
+import { LIVE } from '@/config/live';
 import { de } from '@/i18n/de';
 import { TOAST_MS, useAlarmStore } from '@/state/alarms';
 import { Button } from '@/ui';
@@ -84,7 +85,7 @@ export function ToastHost() {
   const toasts = useAlarmStore((state) => state.toasts);
   const alarms = useAlarmStore((state) => state.alarms);
   useEffect(() => {
-    useAlarmStore.getState().hydrate();
+    if (!LIVE) useAlarmStore.getState().hydrate();
   }, []);
   const shown = toasts.flatMap((id) => alarms.filter((alarm) => alarm.id === id));
   if (!shown.length) return null;

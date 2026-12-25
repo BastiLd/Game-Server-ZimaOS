@@ -2,8 +2,11 @@
 
 import { useState } from 'react';
 import { PLAYERS } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import { useQuery } from '@/data';
 import { de } from '@/i18n/de';
+import { live } from '@/i18n/p13/live';
+import { useRight } from '@/live/session';
 import { AppFrame } from '@/os/AppFrame';
 import { Select } from '@/ui';
 import type { AppWindowProps } from '../registry';
@@ -14,7 +17,13 @@ const t = de.inventory;
 
 /** INVENTAR.exe (PLAN 9.17). */
 export default function Inventory({ params }: AppWindowProps) {
-  const players = useQuery('players', (p) => p.listPlayers());
+  const players = useQuery(
+    'players',
+    (p) => p.listPlayers(),
+    (rows) => rows.length === 0,
+  );
+  // (Opus 5.6) On a real server the rights of the game decide.
+  const mayLook = useRight('inventory') || !LIVE;
   const [picked, setPicked] = useState<{ from: string; uuid: string } | null>(null);
   const list = players.data ?? [];
   const wanted = picked && picked.from === (params.player ?? '') ? picked.uuid : params.player;
@@ -25,8 +34,9 @@ export default function Inventory({ params }: AppWindowProps) {
 
   return (
     <AppFrame
-      state={players.state}
+      state={mayLook ? players.state : 'empty'}
       onRetry={players.reload}
+      emptyText={LIVE ? (mayLook ? live.inventory.noOne : live.players.noRightInventory) : undefined}
       status={player ? [player.name] : undefined}
       emptyIcon="inventory"
     >

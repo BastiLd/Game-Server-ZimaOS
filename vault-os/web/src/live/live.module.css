@@ -1,0 +1,192 @@
+/* Windows of the interface for a real server. (Opus 5.6) */
+.steps {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+.steps li + li {
+  margin-top: 4px;
+}
+.plain {
+  margin: 0;
+}
+.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  background: var(--warn-band-bg);
+  color: var(--warn-band-text);
+}
+.problem svg {
+  flex: none;
+}
+.fill {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  height: 100%;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.row {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.dim {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-small);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+}
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+.missing h2 {
+  margin: 0;
+  font-size: var(--fs-title, 18px);
+}
+.missing p {
+  max-width: 460px;
+  margin: 0;
+}
+.what {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.what > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.undone {
+  text-decoration: line-through;
+}
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 16px;
+  margin: 0;
+}
+.facts dt {
+  color: var(--c-text-dim);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.history {
+  max-height: 96px;
+  overflow: auto;
+}
+.history > div + div {
+  margin-top: 3px;
+}
+.config {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  background: var(--c-field);
+  color: var(--c-field-text);
+  box-shadow: var(--bevel-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--fs-mono);
+}
+.mapSide {
+  width: 218px;
+}
+.pointList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 150px;
+  overflow: auto;
+}
+.swatch {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: var(--dot-radius);
+  border: 1px solid var(--c-border);
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* A field that takes the rest of its line. */
+.line {
+  flex: 1;
+  min-width: 0;
+}
+.line > label {
+  display: flex;
+  width: 100%;
+}
+.line > label > :last-child {
+  flex: 1;
+  width: auto;
+}

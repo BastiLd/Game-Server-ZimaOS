@@ -6,9 +6,14 @@ process.env.NEXT_TELEMETRY_DISABLED = '1';
 // empty for local development and "/vault" in the panel image.
 const basePath = process.env.VAULT_BASE_PATH ?? '';
 
+// (Opus 5.6) `npm run build:plugin` makes the interface that the VaultLog plugin serves for a real
+// server (src/config/live.ts). It has its own folder, so it never ends up in the panel image.
+const live = process.env.NEXT_PUBLIC_VAULT_LIVE === '1';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'export',
+  ...(live ? { distDir: 'out-plugin' } : null),
   basePath,
   trailingSlash: true,
   reactStrictMode: true,

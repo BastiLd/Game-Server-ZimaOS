@@ -3,7 +3,8 @@
 Klickbarer Prototyp eines Retro-Ermittlungs-Betriebssystems für einen
 Minecraft-Server. Gebaut ist nur das Visuelle: 24 Fenster, zwei 3D-Szenen,
 drei Themes und Sounds, ausschließlich mit erfundenen Mock-Daten. Nichts davon
-spricht mit einem echten Server. Der Bauplan steht in [`PLAN.md`](./PLAN.md),
+spricht mit einem echten Server. Eine zweite Fassung mit echten Daten steckt im
+Plugin [VaultLog](./plugin/README.md). (Opus 5.6) Der Bauplan steht in [`PLAN.md`](./PLAN.md),
 der Stand jeder Etappe in [`docs/BUILD-LOG.md`](./docs/BUILD-LOG.md).
 
 **Stand: ALPHA 0.1** (Etappe 10). Die Kennzeichnung steht im Boot-Logo, in der
@@ -29,6 +30,7 @@ entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
 | --- | --- |
 | `npm run dev` | Entwicklungsserver auf Port 3000 |
 | `npm run build` | statischer Export nach `web/out/` |
+| `npm run build:plugin` | die Fassung mit echten Daten nach `web/out-plugin/`, Gradle packt sie ins Plugin |
 | `npm run start` | liefert `web/out/` aus (nach `build`) mit dem fest eingetragenen Paket `serve` 14.2.8 aus den devDependencies |
 | `npm run typecheck` / `npm run lint` / `npm run format:check` | Prüfungen |
 | `npm test` | Vitest (Choreografie, Mock-Daten, Config-Prüfung, Auto-Qualität) |
@@ -101,13 +103,14 @@ vault-os/
 ├─ web/          Next.js-App (alles Visuelle)
 │  ├─ src/os/        Hülle: Boot, Login, Desktop, Fenster, Taskleiste, Dialoge
 │  ├─ src/apps/      die Programme, ein Ordner je Fenster
+│  ├─ src/live/      Fenster für echte Daten aus dem Plugin
 │  ├─ src/archive3d/ 3D-Archiv (Aktenschrank, Schreibtisch, CRT-Monitor)
 │  ├─ src/replay3d/  3D-Replay (Welt, Figuren, Kameras, Zeitleiste, Minikarte)
 │  ├─ src/theme/     Tokens, Themes, 3D-Profile und Post-Ketten
 │  ├─ src/data/      Mock-Provider und die Daten des Falls
 │  ├─ src/i18n/      alle sichtbaren Texte (de.ts und Teilblöcke)
 │  └─ scripts/       Screenshots, Prüfskripte, Rundgang
-├─ plugin/       Paper-Plugin „VaultLog“, zeichnet auf und setzt zurück (Etappe 2 von 5)
+├─ plugin/       Paper-Plugin „VaultLog“, zeichnet auf, setzt zurück und zeigt VAULT-OS mit echten Daten (Etappe 3 von 5)
 ├─ docs/         BUILD-LOG, CREDITS, DB-SCHEMA, ARCHITEKTUR, screenshots/INDEX.md
 ├─ PLAN.md       Bauplan, wird nicht geändert
 └─ README.md

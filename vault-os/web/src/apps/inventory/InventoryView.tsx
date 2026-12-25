@@ -9,8 +9,10 @@ import {
   type InvSlot,
   type Player,
 } from '@/data';
-import { fmtClock } from '@/data/time';
+import { LIVE } from '@/config/live';
+import { fmtClock, fmtDateTime } from '@/data/time';
 import { de } from '@/i18n/de';
+import { live as liveTexts } from '@/i18n/p13/live';
 import { ask, secure, showInfo } from '@/os/dialogs';
 import { launch } from '@/os/launch';
 import { logAudit } from '@/state/audit';
@@ -34,7 +36,8 @@ const key = (area: Area, index: number): string => `${area}:${index}`;
 
 export function momentLabel(moment: InventoryMoment, viewedUuid: string): string {
   const withMs = moment.kind === 'event';
-  const time = fmtClock(moment.at, withMs);
+  // (Opus 5.6) A real server keeps the inventories of many days.
+  const time = LIVE && withMs ? fmtDateTime(moment.at) : fmtClock(moment.at, withMs);
   const base =
     moment.kind === 'live'
       ? t.moments.live(time)
@@ -363,16 +366,21 @@ export function InventoryView({
                     {t.firstSeen(fmtClock(chosen.firstSeen.at, true), chosen.firstSeen.by)}
                   </div>
                 ) : null}
-                <Button
-                  disabled={!chosen.dnaId && !chosen.batchId}
-                  onClick={() =>
-                    void launch('dna', { q: chosen.dnaId ?? chosen.batchId ?? '', item: chosen.dnaId ?? '' })
-                  }
-                  data-inventory-timeline="true"
-                >
-                  {t.timeline}
-                </Button>
-                {!chosen.dnaId && !chosen.batchId ? <div className={s.small}>{t.noDna}</div> : null}
+                {LIVE ? null : (
+                  <Button
+                    disabled={!chosen.dnaId && !chosen.batchId}
+                    onClick={() =>
+                      void launch('dna', {
+                        q: chosen.dnaId ?? chosen.batchId ?? '',
+                        item: chosen.dnaId ?? '',
+                      })
+                    }
+                    data-inventory-timeline="true"
+                  >
+                    {t.timeline}
+                  </Button>
+                )}
+                {!LIVE && !chosen.dnaId && !chosen.batchId ? <div className={s.small}>{t.noDna}</div> : null}
               </div>
             )}
           </GroupBox>
@@ -424,32 +432,38 @@ export function InventoryView({
           </GroupBox>
         </div>
       </div>
-      <div className={s.actions}>
-        <span className={s.actionsTitle}>⚠ {t.actions}</span>
-        {(
-          [
-            [t.remove, removeChosen, !chosen],
-            [t.give, give, false],
-            [t.clear, clear, false],
-          ] as const
-        ).map(([label, act, blocked]) => (
-          <Button
-            key={label}
-            size="small"
-            danger
-            disabled={!live || !snapshot || blocked}
-            onClick={() => void act()}
-            data-inventory-action={label}
-          >
-            {label}
-          </Button>
-        ))}
-        {moments.state === 'loading' ? null : !live ? (
-          <span className={s.note}>{t.actionsOff}</span>
-        ) : !chosen ? (
-          <span className={s.note}>{t.removeHint}</span>
-        ) : null}
-      </div>
+      {LIVE ? (
+        <p className={s.note} data-inventory-give-back="true">
+          {liveTexts.inventory.giveBack(player.name)}
+        </p>
+      ) : (
+        <div className={s.actions}>
+          <span className={s.actionsTitle}>⚠ {t.actions}</span>
+          {(
+            [
+              [t.remove, removeChosen, !chosen],
+              [t.give, give, false],
+              [t.clear, clear, false],
+            ] as const
+          ).map(([label, act, blocked]) => (
+            <Button
+              key={label}
+              size="small"
+              danger
+              disabled={!live || !snapshot || blocked}
+              onClick={() => void act()}
+              data-inventory-action={label}
+            >
+              {label}
+            </Button>
+          ))}
+          {moments.state === 'loading' ? null : !live ? (
+            <span className={s.note}>{t.actionsOff}</span>
+          ) : !chosen ? (
+            <span className={s.note}>{t.removeHint}</span>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

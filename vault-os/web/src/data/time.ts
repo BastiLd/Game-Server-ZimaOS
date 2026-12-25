@@ -2,8 +2,12 @@
 // `_at` columns of the planned database (PLAN 13.5). The interface shows Europe/Vienna;
 // the prototype uses the fixed winter offset so that every viewer sees the same times.
 import { CASE_DATE } from '@/config/brand';
+import { LIVE } from '@/config/live';
 
 export const VIENNA_OFFSET_MS = 60 * 60 * 1000;
+/** (Opus 5.6) Offset of the clock on the wall: fixed in the preview, on a real server that of the reader. */
+const offsetAt = (epoch: number): number =>
+  LIVE ? -new Date(epoch).getTimezoneOffset() * 60_000 : VIENNA_OFFSET_MS;
 const [YEAR = 2026, MONTH = 12, DAY = 7] = CASE_DATE.split('-').map(Number);
 
 /** 07.12.2026 00:00:00.000 in Vienna as epoch milliseconds. */
@@ -22,8 +26,8 @@ export function clock(text: string): number {
   return at(Number(h), Number(m), Number(s), Number(frac.padEnd(3, '0')));
 }
 
-/** Milliseconds since midnight (Vienna) of the day the timestamp lies in. */
-export const dayMs = (epoch: number): number => (((epoch + VIENNA_OFFSET_MS) % DAY_MS) + DAY_MS) % DAY_MS;
+/** Milliseconds since midnight (on the wall) of the day the timestamp lies in. */
+export const dayMs = (epoch: number): number => (((epoch + offsetAt(epoch)) % DAY_MS) + DAY_MS) % DAY_MS;
 
 const pad = (n: number, width = 2): string => String(Math.floor(n)).padStart(width, '0');
 
@@ -39,7 +43,7 @@ export const fmtClockShort = (epoch: number): string => fmtClock(epoch).slice(0,
 
 /** "07.12.2026" */
 export function fmtDate(epoch: number): string {
-  const d = new Date(epoch + VIENNA_OFFSET_MS);
+  const d = new Date(epoch + offsetAt(epoch));
   return `${pad(d.getUTCDate())}.${pad(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
 }
 
@@ -67,7 +71,7 @@ export function tryClock(text: string, dayStart: number = CASE_DAY_START): numbe
 /** End of the second or minute a clock text names, so that "bis 00:33" includes 00:33:59. */
 export const clockSpan = (text: string): number => (/^\d{1,2}:\d{2}$/.test(text.trim()) ? 59999 : 999);
 
-/** "TT.MM.JJJJ" to the start of that day in Vienna, or undefined. */
+/** "TT.MM.JJJJ" to the start of that day, or undefined. */
 export function tryDate(text: string): number | undefined {
   const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text.trim());
   if (!match) return undefined;
@@ -75,7 +79,7 @@ export function tryDate(text: string): number | undefined {
   const utc = Date.UTC(y, m - 1, d);
   const check = new Date(utc);
   if (check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) return undefined;
-  return utc - VIENNA_OFFSET_MS;
+  return utc - offsetAt(utc - offsetAt(utc));
 }
 
 /** "1 h 24 min" or "2 min 08 s" */

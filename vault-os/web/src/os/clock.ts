@@ -1,7 +1,9 @@
 // The mock clock (PLAN 9, "Gemeinsame Mock-Basis"): mock-now is Monday, 07.12.2026,
 // 19:20:00. It starts when the desktop first appears and then runs in real time.
-// Every live-looking display uses this clock, never the real time.
+// Every live-looking display uses this clock, never the real time. (Opus 5.6) On a real server
+// all of them show the time of that server.
 import { useEffect, useState } from 'react';
+import { LIVE } from '@/config/live';
 import { getProvider } from '@/data/current';
 import { de } from '@/i18n/de';
 
@@ -15,7 +17,7 @@ export function startMockClock(): void {
 /** Milliseconds since mock-now started (0 before the desktop was shown). */
 export const mockElapsed = (): number => (startedAt === null ? 0 : performance.now() - startedAt);
 
-export const mockNow = (): Date => new Date(BASE + mockElapsed());
+export const mockNow = (): Date => new Date(LIVE ? getProvider().now() : BASE + mockElapsed());
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 export const formatTime = (d: Date, withSeconds = false): string =>
@@ -40,9 +42,10 @@ export function useMockNow(intervalMs = 1000): Date {
 }
 
 /** Mock-now as epoch milliseconds, running: the time base of all live data (console, graphs, alarms). */
-export const liveNow = (): number => getProvider().now() + mockElapsed();
+export const liveNow = (): number => getProvider().now() + (LIVE ? 0 : mockElapsed());
 
 /** Re-renders the caller every `intervalMs` with the running mock time in epoch milliseconds. */
 export function useLiveNow(intervalMs = 1000): number {
-  return useMockNow(intervalMs).getTime() - BASE + getProvider().now();
+  const now = useMockNow(intervalMs).getTime();
+  return LIVE ? now : now - BASE + getProvider().now();
 }

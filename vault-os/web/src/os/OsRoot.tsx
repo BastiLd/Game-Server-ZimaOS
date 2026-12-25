@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isAppId } from '@/apps/registry';
 import { MIN_VIEWPORT } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import { de } from '@/i18n/de';
 import { Dialog } from '@/ui';
 import { installEllipsisTitles } from '@/ui/ellipsis';
@@ -15,6 +16,9 @@ import { useDialogStore } from './dialogs';
 import * as dialogs from './dialogs';
 import { launch } from './launch';
 import { Login } from './Login';
+import { LiveLogin } from '@/live/LiveLogin';
+import { useLiveServer } from '@/live/server';
+import { watchForLoss } from '@/live/session';
 import { Screensaver, useIdleSaver } from './Screensaver';
 import s from './os.module.css';
 import { useOsStore, type ForcedState, type Phase } from './store';
@@ -71,7 +75,7 @@ function useAlphaNotice(phase: Phase): void {
   const seen = usePrefsStore((prefs) => prefs.alphaNoticeSeen);
   const shown = useRef(false);
   useEffect(() => {
-    if (phase !== 'login' || !hydrated || seen || alphaSuppressed || shown.current) return;
+    if (LIVE || phase !== 'login' || !hydrated || seen || alphaSuppressed || shown.current) return;
     shown.current = true;
     void dialogs
       .showMessage({
@@ -85,6 +89,7 @@ function useAlphaNotice(phase: Phase): void {
 
 function useStartParams(): void {
   useEffect(() => {
+    if (LIVE) return;
     const params = new URLSearchParams(window.location.search);
     const os = useOsStore.getState();
     // ?start=boot|login|desktop jumps into the sequence, ?open=a,b opens programs (used by the screenshots).
@@ -124,6 +129,18 @@ function useStartParams(): void {
   }, []);
 }
 
+/** (Opus 5.6) Keeps the live values running while somebody is signed in to a real server. */
+function useLiveSession(phase: Phase): void {
+  useEffect(() => {
+    if (LIVE) watchForLoss(() => useOsStore.getState().endSession('login'));
+  }, []);
+  useEffect(() => {
+    if (!LIVE || phase !== 'desktop') return undefined;
+    useLiveServer.getState().start();
+    return () => useLiveServer.getState().stop();
+  }, [phase]);
+}
+
 /** App shortcuts (PLAN 9.24). Combinations reserved by browsers are not used. */
 function useShortcuts(phase: Phase): void {
   useEffect(() => {
@@ -159,11 +176,12 @@ export function OsRoot() {
   const phase = useOsStore((os) => os.phase);
   useStartParams();
   useAlphaNotice(phase);
+  useLiveSession(phase);
   useShortcuts(phase);
   useIdleSaver(phase);
   useEffect(installEllipsisTitles, []);
 
-  const toBoot = useCallback(() => useOsStore.getState().setPhase('boot'), []);
+  const toBoot = useCallback(() => useOsStore.getState().setPhase(LIVE ? 'login' : 'boot'), []);
   const toLogin = useCallback(() => useOsStore.getState().setPhase('login'), []);
   const toPower = useCallback(() => useOsStore.getState().setPhase('power'), []);
   const toDesktop = useCallback(() => {
@@ -178,7 +196,8 @@ export function OsRoot() {
         <PowerScreen text={de.os.dialogs.offHint} hint={de.os.dialogs.off} onStart={toBoot} />
       ) : null}
       {phase === 'boot' ? <Boot onDone={toLogin} /> : null}
-      {phase === 'login' ? <Login onSuccess={toDesktop} onCancel={toPower} /> : null}
+      {phase === 'login' && !LIVE ? <Login onSuccess={toDesktop} onCancel={toPower} /> : null}
+      {phase === 'login' && LIVE ? <LiveLogin onSuccess={toDesktop} /> : null}
       {phase === 'desktop' ? (
         <div className={s.shell}>
           <Desktop />

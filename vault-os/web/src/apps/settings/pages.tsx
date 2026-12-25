@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { THEMES } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import { useAudioStore } from '@/audio/engine';
 import { PARSED_CONFIG, SETTINGS, type SettingsPage } from '@/data/settings/schema';
 import { renderConfig } from '@/data/settings/yaml';
@@ -110,21 +111,24 @@ export function DisplayPage() {
           </div>
         </div>
       </GroupBox>
-      <GroupBox title={d.quality}>
-        <div className={s.inline} role="radiogroup" aria-label={d.quality}>
-          {QUALITY_LEVELS.map((level) => (
-            <Radio
-              key={level}
-              name="settings-quality"
-              label={d.qualities[level]}
-              checked={prefs.quality === level}
-              onChange={() => prefs.setQuality(level)}
-              data-quality={level}
-            />
-          ))}
-        </div>
-        <p className={s.dim}>{d.qualityHelp}</p>
-      </GroupBox>
+      {/* (Opus 5.6) The interface for a real server has no 3D yet. */}
+      {LIVE ? null : (
+        <GroupBox title={d.quality}>
+          <div className={s.inline} role="radiogroup" aria-label={d.quality}>
+            {QUALITY_LEVELS.map((level) => (
+              <Radio
+                key={level}
+                name="settings-quality"
+                label={d.qualities[level]}
+                checked={prefs.quality === level}
+                onChange={() => prefs.setQuality(level)}
+                data-quality={level}
+              />
+            ))}
+          </div>
+          <p className={s.dim}>{d.qualityHelp}</p>
+        </GroupBox>
+      )}
       <GroupBox title={d.motion}>
         <div className={s.settings}>
           <div className={s.setting}>

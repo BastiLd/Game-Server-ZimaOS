@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { play } from '@/audio/engine';
+import { LIVE } from '@/config/live';
 import { fmtClockShort, fmtDate } from '@/data/time';
 import { de } from '@/i18n/de';
 import { AppFrame, useFrame } from '@/os/AppFrame';
@@ -37,7 +38,7 @@ export default function Notepad(_props: AppWindowProps) {
   const setFormat = useSystemStore((state) => state.setNotepadFormat);
   const area = useRef<HTMLTextAreaElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const dirty = text !== (saved ?? t.start);
+  const dirty = text !== (saved ?? (LIVE ? '' : t.start));
 
   /** Replaces the text; asks first when it was not saved. */
   const replace = async (next: string) => {

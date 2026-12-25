@@ -13,8 +13,9 @@ import net.eichenhain.vaultlog.storage.ItemCodec;
  *
  * <p>Aufbau nach dem Entpacken: ein Byte Formatnummer, dann Sätze. Art 1 ist eine Messung
  * (Zeitabstand in ms, x, y, z in 1/64 Block, Blick in 1/1024 Umdrehung, Haltung), Art 2 ein
- * Wechsel der Welt, Art 3 ein Wechsel des Items in der Hand. Zahlen sind Differenzen zum
- * vorigen Satz als Varint mit Vorzeichen.
+ * Wechsel der Welt, Art 3 ein Wechsel des Items in der Hand, Art 4 sagt, dass die nächste
+ * Messung nach einem Teleport kam. Zahlen sind Differenzen zum vorigen Satz als Varint mit
+ * Vorzeichen.
  */
 public final class Track {
 
@@ -37,9 +38,17 @@ public final class Track {
      * @param at Epoch-Millisekunden (UTC)
      * @param held Material in der Haupthand, zum Beispiel {@code torch} oder {@code air}
      * @param pose Haltung aus den Konstanten oben, addiert
+     * @param jumped kam die Person seit der vorigen Messung durch einen Teleport hierher?
      */
     public record Point(
-            long at, String world, double x, double y, double z, float yaw, float pitch, int pose, String held) {}
+            long at, String world, double x, double y, double z, float yaw, float pitch, int pose, String held,
+            boolean jumped) {
+
+        public Point(
+                long at, String world, double x, double y, double z, float yaw, float pitch, int pose, String held) {
+            this(at, world, x, y, z, yaw, pitch, pose, held, false);
+        }
+    }
 
     /** Zeit der ersten Messung. Wer in derselben Minute neu beitritt, bekommt einen zweiten Block. */
     private final long startAt;
@@ -84,6 +93,9 @@ public final class Track {
             held = point.held();
             out.write(3);
             text(held);
+        }
+        if (point.jumped()) {
+            out.write(4);
         }
         out.write(1);
         number(point.at() - lastAt);
@@ -131,6 +143,7 @@ public final class Track {
         long yaw = 0;
         long pitch = 0;
         String held = "";
+        boolean jumped = false;
         while (at[0] < raw.length) {
             int kind = raw[at[0]++];
             switch (kind) {
@@ -144,10 +157,12 @@ public final class Track {
                     int pose = raw[at[0]++] & 0xff;
                     points.add(new Point(
                             time, world, x / GRID, y / GRID, z / GRID, (float) (yaw / TURN), (float) (pitch / TURN),
-                            pose, held));
+                            pose, held, jumped));
+                    jumped = false;
                 }
                 case 2 -> world = text(raw, at);
                 case 3 -> held = text(raw, at);
+                case 4 -> jumped = true;
                 default -> throw new IllegalArgumentException("Unbekannter Satz " + kind);
             }
         }

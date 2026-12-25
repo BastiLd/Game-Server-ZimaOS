@@ -9,6 +9,8 @@
     "dev": "next dev",
     "prebuild": "node scripts/sync-config.mjs && node scripts/sync-licenses.mjs",
     "build": "next build",
+    "prebuild:plugin": "node scripts/sync-config.mjs && node scripts/sync-licenses.mjs",
+    "build:plugin": "node scripts/build-plugin.mjs",
     "prelint": "node scripts/sync-config.mjs && node scripts/sync-licenses.mjs",
     "pretypecheck": "node scripts/sync-config.mjs && node scripts/sync-licenses.mjs",
     "pretest": "node scripts/sync-config.mjs && node scripts/sync-licenses.mjs",

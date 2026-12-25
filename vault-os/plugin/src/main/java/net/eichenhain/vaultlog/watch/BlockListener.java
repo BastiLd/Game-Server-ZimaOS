@@ -182,6 +182,9 @@ public final class BlockListener implements Listener {
     /** Fackeln, zweite Türhälften, Pflanzen: fallen, weil sich daneben etwas geändert hat. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDestroy(BlockDestroyEvent event) {
+        if (Tag.FIRE.isTagged(event.getBlock().getType())) {
+            return; // Nur eine Flamme, die ausgeht. Was sie verbrannte, steht schon im Protokoll.
+        }
         Spot spot = Spot.of(event.getBlock());
         Cause cause = causes.near(spot);
         if (cause == null) {
@@ -264,7 +267,10 @@ public final class BlockListener implements Listener {
                 ? causes.near(spot)
                 : causes.at(Spot.of(event.getIgnitingBlock()));
         UUID who = cause == null ? null : cause.player();
-        watch.expect(event.getBlock(), BlockAction.BREAK, who, "fire");
+        // Steht dort schon Feuer, erlischt es nur, siehe onDestroy.
+        if (!Tag.FIRE.isTagged(event.getBlock().getType())) {
+            watch.expect(event.getBlock(), BlockAction.BREAK, who, "fire");
+        }
         causes.mark(spot, who, "fire", CauseTracker.LONG);
     }
 

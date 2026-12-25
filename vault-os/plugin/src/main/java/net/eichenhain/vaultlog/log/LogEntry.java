@@ -100,5 +100,11 @@ public sealed interface LogEntry {
     /** Ein wiederhergestelltes Wesen hat eine neue Kennung. */
     record Reborn(long at, UUID before, UUID after) implements LogEntry {}
 
-    record Audit(long at, UUID actor, String action, String target, boolean ok) implements LogEntry {}
+    /** {@code ipHash} nur bei Aktionen in der Weboberfläche, sonst {@code null}. */
+    record Audit(long at, UUID actor, String action, String target, boolean ok, String ipHash) implements LogEntry {
+
+        public Audit(long at, UUID actor, String action, String target, boolean ok) {
+            this(at, actor, action, target, ok, null);
+        }
+    }
 }

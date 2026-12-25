@@ -1,7 +1,9 @@
 package net.eichenhain.vaultlog.replay;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.eichenhain.vaultlog.log.LogEntry;
@@ -22,6 +24,7 @@ public final class MovementSampler {
     private final int intervalMs;
     private final Map<UUID, Track> tracks = new HashMap<>();
     private final Map<UUID, String> worlds = new HashMap<>();
+    private final Set<UUID> jumped = new HashSet<>();
 
     public MovementSampler(Consumer<LogEntry> log, int intervalMs) {
         this.log = log;
@@ -38,7 +41,13 @@ public final class MovementSampler {
         Location place = player.getLocation();
         sample(player.getUniqueId(), new Track.Point(
                 at, place.getWorld().getName(), place.getX(), place.getY(), place.getZ(), place.getYaw(),
-                place.getPitch(), pose(player), player.getInventory().getItemInMainHand().getType().getKey().getKey()));
+                place.getPitch(), pose(player), player.getInventory().getItemInMainHand().getType().getKey().getKey(),
+                jumped.remove(player.getUniqueId())));
+    }
+
+    /** Die nächste Messung liegt hinter einem Teleport: Dazwischen ist niemand gelaufen. */
+    public void jump(UUID player) {
+        jumped.add(player);
     }
 
     void sample(UUID player, Track.Point point) {

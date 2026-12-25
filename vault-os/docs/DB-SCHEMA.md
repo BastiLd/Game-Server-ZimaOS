@@ -4,8 +4,8 @@
 (`web/src/data/types.ts`) mit dem späteren Plugin: Jede Entität aus `types.ts` hat hier eine
 Tabelle oder eine benannte Ableitung (Abschnitt „Zuordnung zu `types.ts`“ am Ende). Dasselbe
 Schema steht als `CREATE TABLE`-Anweisungen in
-`plugin/src/main/resources/db/V001__init.sql`, ergänzt durch `V002__compact_log.sql` und
-`V003__rollback.sql`.
+`plugin/src/main/resources/db/V001__init.sql`, ergänzt durch `V002__compact_log.sql`,
+`V003__rollback.sql` und `V004__web.sql`.
 
 ## Beziehungen
 
@@ -284,7 +284,7 @@ Bewegungsspur, ein Block je Spieler und Minute. Interface: `MovementTrack`, `Way
 | `world` | VARCHAR(64) | NOT NULL | Welt |
 | `interval_ms` | INTEGER | NOT NULL | Messabstand (`replay.sample-interval-ms`) |
 | `sample_count` | INTEGER | NOT NULL | Anzahl der Messungen im Block |
-| `payload` | BLOB | NOT NULL | Delta-kodiert: erste Messung voll (x, y, z, Blick), danach nur Änderungen mit Zeitversatz; Messungen ohne Änderung entfallen (Entscheidung 9) |
+| `payload` | BLOB | NOT NULL | Delta-kodiert: erste Messung voll (x, y, z, Blick), danach nur Änderungen mit Zeitversatz; Messungen ohne Änderung entfallen (Entscheidung 9). Ein Teleport ist markiert, damit niemand quer durch die Welt läuft |
 
 Indizes: `idx_position_blocks_minute` (minute_at), `idx_position_blocks_world` (world, minute_at).
 
@@ -514,12 +514,16 @@ Indizes: `idx_alarms_at` (at), `idx_alarms_player` (player_uuid, at).
 
 Zugänge des Personals. Interface: nur Plugin. Aufbewahrung: dauerhaft.
 
+(Opus 5.6) `V004__web.sql` legt die Tabelle neu an: Der erste Faktor ist der Link, den nur das eigene
+Minecraft-Konto im Spiel bekommt, der zweite die PIN. `totp_secret_encrypted` darf deshalb leer sein
+und bleibt vorerst unbenutzt.
+
 | Spalte | Typ | Schlüssel und Vorgabe | Bedeutung |
 | --- | --- | --- | --- |
 | `uuid` | CHAR(36) | PK, FK → `players.uuid`, NOT NULL | Person |
 | `role` | VARCHAR(16) | NOT NULL | Rolle im Werkzeug, zum Beispiel `admin` |
-| `totp_secret_encrypted` | BLOB | NOT NULL | TOTP-Geheimnis, verschlüsselt |
-| `pin_hash` | VARCHAR(128) | NOT NULL | PIN, gehasht mit eigenem Salz |
+| `totp_secret_encrypted` | BLOB | leer erlaubt | TOTP-Geheimnis, verschlüsselt (unbenutzt) |
+| `pin_hash` | VARCHAR(160) | NOT NULL | PIN, gehasht mit eigenem Salz |
 | `failed_attempts` | INTEGER | NOT NULL, Vorgabe `0` | Fehlversuche seit der letzten Anmeldung |
 | `locked_until_at` | BIGINT | leer erlaubt | Sperre bis (`security.pin-lock-seconds`) |
 | `created_at` | BIGINT | NOT NULL | angelegt |

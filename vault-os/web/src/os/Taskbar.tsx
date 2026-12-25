@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 
 import { APPS, appsOfGroup, getApp, GROUPS, type AppGroup } from '@/apps/registry';
 import { useAudioStore } from '@/audio/engine';
 import { ALPHA_LABEL, CASE_IDS, OS_NAME, THEMES } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import { de } from '@/i18n/de';
+import { signOut } from '@/live/session';
+import { LiveLamp } from '@/live/Status';
 import { useThemeStore } from '@/theme/store';
 import {
   Button,
@@ -44,13 +47,15 @@ const icon16 = (name: IconName) => <Icon name={name} size={16} />;
 
 async function logout(): Promise<void> {
   const t = de.os.dialogs;
-  if ((await ask(t.logoutQuestion, { title: t.logoutTitle })) === 'yes')
-    useOsStore.getState().endSession('login');
+  if ((await ask(t.logoutQuestion, { title: t.logoutTitle })) !== 'yes') return;
+  if (LIVE) signOut();
+  useOsStore.getState().endSession('login');
 }
 
 async function shutdown(): Promise<void> {
   const t = de.os.dialogs;
   if ((await ask(t.shutdownQuestion, { title: t.shutdownTitle })) !== 'yes') return;
+  if (LIVE) signOut();
   await showProgress(t.shutdownRunning, 1400, t.shutdownTitle);
   useOsStore.getState().endSession('off');
 }
@@ -81,19 +86,29 @@ function StartMenu({ onClose }: { onClose: () => void }) {
         })),
       })),
     },
-    {
-      id: 'documents',
-      label: t.documents,
-      icon: icon16('file'),
-      children: [
-        doc('doc-item', t.docItem, CASE_IDS.item),
-        doc('doc-incident', t.docIncident, CASE_IDS.incident),
-        doc('doc-lockdown', t.docLockdown, CASE_IDS.lockdown),
-        doc('doc-person', t.docPerson, CASE_IDS.person),
-      ],
-    },
+    // (Opus 5.6) The files of the example case do not exist on a real server.
+    ...(LIVE
+      ? []
+      : [
+          {
+            id: 'documents',
+            label: t.documents,
+            icon: icon16('file'),
+            children: [
+              doc('doc-item', t.docItem, CASE_IDS.item),
+              doc('doc-incident', t.docIncident, CASE_IDS.incident),
+              doc('doc-lockdown', t.docLockdown, CASE_IDS.lockdown),
+              doc('doc-person', t.docPerson, CASE_IDS.person),
+            ],
+          },
+        ]),
     { id: 'settings', label: t.settings, icon: icon16('settings'), onSelect: () => void launch('settings') },
-    { id: 'search', label: t.search, icon: icon16('search'), onSelect: () => void launch('dna') },
+    {
+      id: 'search',
+      label: t.search,
+      icon: icon16('search'),
+      onSelect: () => void launch(LIVE ? 'admin' : 'dna'),
+    },
     // (Opus 5.5) Stage 10, B4: "Feedback geben" above Hilfe, only when FEEDBACK_URL is set.
     ...(PREVIEW_LINKS.feedback
       ? [
@@ -285,37 +300,52 @@ export function Taskbar() {
             ))}
           </span>
           <VolumeControl />
-          <Tooltip text={dnd ? `${t.alarms(alarmCount)}\n${de.alarms.bell.tipDnd}` : t.alarms(alarmCount)}>
-            <Button
-              size="icon"
-              className={cx(s.trayBtn, s.bellBtn, dnd && s.bellDnd)}
-              aria-label={dnd ? `${t.alarms(alarmCount)}, ${de.alarms.bell.tipDnd}` : t.alarms(alarmCount)}
-              onClick={() => void launch('alarms')}
-              onContextMenu={(event) => {
-                // Right click: "Nicht stören" (no toasts, no sounds).
-                event.preventDefault();
-                event.stopPropagation();
-                useAlarmStore.getState().setDnd(!dnd);
-              }}
-              data-tray="alarms"
-              data-bell-count={alarmCount}
-              data-bell-dnd={dnd ? 'on' : 'off'}
-            >
-              <Icon name="alarms" size={16} />
-              {alarmCount ? <span className={s.bellCount}>{alarmCount}</span> : null}
-            </Button>
-          </Tooltip>
-          <Tooltip text={t.dbTip}>
-            <span className={s.db} tabIndex={0} data-tray="db" data-tray-server={serverDown ? 'down' : 'up'}>
-              <Led color={disconnected || serverDown ? 'var(--c-error)' : undefined} />
-              {disconnected ? t.dbOffline : serverDown ? t.serverOffline : t.dbOnline}
-            </span>
-          </Tooltip>
-          <Tooltip text={de.alpha.trayTip}>
-            <span className={s.alpha} tabIndex={0} data-alpha-label="tray">
-              {ALPHA_LABEL}
-            </span>
-          </Tooltip>
+          {LIVE ? (
+            <LiveLamp />
+          ) : (
+            <>
+              <Tooltip
+                text={dnd ? `${t.alarms(alarmCount)}\n${de.alarms.bell.tipDnd}` : t.alarms(alarmCount)}
+              >
+                <Button
+                  size="icon"
+                  className={cx(s.trayBtn, s.bellBtn, dnd && s.bellDnd)}
+                  aria-label={
+                    dnd ? `${t.alarms(alarmCount)}, ${de.alarms.bell.tipDnd}` : t.alarms(alarmCount)
+                  }
+                  onClick={() => void launch('alarms')}
+                  onContextMenu={(event) => {
+                    // Right click: "Nicht stören" (no toasts, no sounds).
+                    event.preventDefault();
+                    event.stopPropagation();
+                    useAlarmStore.getState().setDnd(!dnd);
+                  }}
+                  data-tray="alarms"
+                  data-bell-count={alarmCount}
+                  data-bell-dnd={dnd ? 'on' : 'off'}
+                >
+                  <Icon name="alarms" size={16} />
+                  {alarmCount ? <span className={s.bellCount}>{alarmCount}</span> : null}
+                </Button>
+              </Tooltip>
+              <Tooltip text={t.dbTip}>
+                <span
+                  className={s.db}
+                  tabIndex={0}
+                  data-tray="db"
+                  data-tray-server={serverDown ? 'down' : 'up'}
+                >
+                  <Led color={disconnected || serverDown ? 'var(--c-error)' : undefined} />
+                  {disconnected ? t.dbOffline : serverDown ? t.serverOffline : t.dbOnline}
+                </span>
+              </Tooltip>
+              <Tooltip text={de.alpha.trayTip}>
+                <span className={s.alpha} tabIndex={0} data-alpha-label="tray">
+                  {ALPHA_LABEL}
+                </span>
+              </Tooltip>
+            </>
+          )}
           <Clock />
         </Panel>
       </Panel>

@@ -1841,3 +1841,40 @@ Prüfung:         `gradlew build` (JUnit, 11 neue Tests für `RollbackPlan`). de
 Offen:           Gestohlene Items im Inventar der Person bleiben dort und sind danach doppelt da (Etappe 4,
                  Item-DNA). WorldEdit wird nicht aufgezeichnet, also auch nicht zurückgesetzt. Kein Test
                  mit echten Leuten, anderen Plugins oder über mehrere Tage.
+
+## VaultLog Etappe 3: Echte Daten in VAULT-OS (Opus 5.6)
+Status:          fertig                          Datum: 2026-12-25
+Auftrag:         Nächster Schritt des vorgeschlagenen Plans, angestoßen vom Projekt-Koordinator, während
+                 Basti nicht da war. Nur auf Testservern in der Cloud, sein Server blieb unberührt.
+Ergebnis:        - `/vl web` öffnet VAULT-OS im Browser, geliefert vom Plugin selbst (Pakete `api/`,
+                   `security/`, Migration V004). Zweiter Build der Web-App mit `npm run build:plugin`.
+                 - Echte Daten: Übersicht, Spieler, Chat, Karte mit Gelände und Wegen, Inventare,
+                   Protokoll, Auslastung, Vorschau zum Zurücksetzen, Audit-Log.
+                 - Archiv, DNA-Suche, Replay, Alarme und Lockdown sagen, dass es dafür noch nichts gibt.
+Entscheidungen:  - Webserver aus dem JDK statt einer Bibliothek. Einstellungen in `web.yml`, weil
+                   `config.yml` gleich PLAN 9.20 bleibt. Ist der Port belegt, wird trotzdem aufgezeichnet.
+                 - Zwei Faktoren: der einmalige Link aus dem Spiel und eine PIN. Nach drei falschen PINs
+                   30 Sekunden Sperre, der Link verfällt. PIN vergessen: `vl web reset Name` in der Konsole.
+                 - Von Haus aus nur `127.0.0.1`. `game-port: true` lässt Browser über den Port des Spiels
+                   herein, weil das ZimaOS-Panel je Server nur diesen freigibt. Aus, bis es jemand will.
+                 - Der Browser ändert nichts: ROLLBACK.exe startet nur die Vorschau im Spiel.
+                 - Keine Beispieldaten in diesem Build. Deutsche Blocknamen entstehen aus Regeln und einer
+                   eigenen Wortliste, die Sprachdateien von Mojang dürfen nicht mitgeliefert werden.
+                 - `u:*` heißt „irgendeine Person“ und ist die Vorgabe in ADMIN_TOOLS.exe. Beim
+                   Zurücksetzen zählt es nicht als Angabe, wer gemeint ist.
+                 - Ein Teleport ist in der Bewegungsspur markiert (Satz Art 4).
+Gefunden:        - In einer normalen Welt füllten Waldbrände Liste und Karte, 709 von 1.768 Namen waren
+                   englisch.
+                 - Teleports sahen auf der Karte wie gelaufene Wege aus, beim Abspielen glitten Personen
+                   quer durch die Welt, und wer gegangen war, blieb stehen.
+                 - Die Lava-Prüfung in dev/play.mjs schlug manchmal fehl: Der Teleport des Testspielers
+                   überholte seinen Eimer. Das Protokoll stimmte jedes Mal, das Skript wartet jetzt.
+Prüfung:         `gradlew build` (JUnit), Vitest, tsc, ESLint, Prettier, check:plugin. Auf Paper 1.21.6,
+                 1.21.11 und 26.1.2: play.mjs mit check.py (29 Prüfungen), dev/web.mjs (55 Prüfungen, vor
+                 allem Anmeldung und Rechte) und dev/undo.mjs, alles richtig. dev/windows.mjs klickt auf
+                 1.21.11 jedes Fenster in drei Themes durch: 110 Schritte ohne Fehler in der Konsole und
+                 ohne Anfrage nach außen. Vorschau mit Beispieldaten: os, p0, p1, p2, alpha, funktionen
+                 und texturen bestanden.
+Offen:           Kein Test mit echten Leuten, anderen Plugins, auf ZimaOS selbst oder über mehrere Tage.
+                 Die Oberfläche gibt es nur auf Deutsch. `game-port` ist unverschlüsselt und geht nicht
+                 hinter Velocity oder BungeeCord. Gestohlene Items bleiben weiter doppelt (Etappe 4).

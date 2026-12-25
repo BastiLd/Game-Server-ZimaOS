@@ -71,31 +71,37 @@ export interface AppDef {
   component: LazyExoticComponent<ComponentType<AppWindowProps>>;
 }
 
+// (Opus 5.6) The build for a real server takes its programs from src/live. The condition stands in
+// every line, and is spelled out in this file, so that the bundler leaves the example case out.
+const LIVE = process.env.NEXT_PUBLIC_VAULT_LIVE === '1';
+const Missing = lazy(() => import('@/live/Missing'));
 const Placeholder = lazy(() => import('./Placeholder'));
-const Archive = lazy(() => import('./archive/Archive'));
-const Replay = lazy(() => import('./replay/Replay'));
-const Chat = lazy(() => import('./chat/Chat'));
-const Dna = lazy(() => import('./dna/Dna'));
+const Archive = LIVE ? Missing : lazy(() => import('./archive/Archive'));
+const Replay = LIVE ? Missing : lazy(() => import('./replay/Replay'));
+const Chat = LIVE ? lazy(() => import('@/live/Chat')) : lazy(() => import('./chat/Chat'));
+const Dna = LIVE ? Missing : lazy(() => import('./dna/Dna'));
 const Tracker = lazy(() => import('./tracker/Tracker'));
-const Lockdown = lazy(() => import('./lockdown/Lockdown'));
-const Panel = lazy(() => import('./panel/Panel'));
-const Players = lazy(() => import('./players/Players'));
+const Lockdown = LIVE ? Missing : lazy(() => import('./lockdown/Lockdown'));
+const Panel = LIVE ? lazy(() => import('@/live/Panel')) : lazy(() => import('./panel/Panel'));
+const Players = LIVE ? lazy(() => import('@/live/Players')) : lazy(() => import('./players/Players'));
 const Inventory = lazy(() => import('./inventory/Inventory'));
-const Editor = lazy(() => import('./panel/Editor'));
-const Nbt = lazy(() => import('./panel/Nbt'));
-const MapApp = lazy(() => import('./map/Map'));
-const Rollback = lazy(() => import('./rollback/Rollback'));
-const Settings = lazy(() => import('./settings/Settings'));
-const Admin = lazy(() => import('./admin/Admin'));
-const Alarms = lazy(() => import('./alarms/Alarms'));
-const Forum = lazy(() => import('./forum/Forum'));
+const Editor = LIVE ? Missing : lazy(() => import('./panel/Editor'));
+const Nbt = LIVE ? Missing : lazy(() => import('./panel/Nbt'));
+const MapApp = LIVE ? lazy(() => import('@/live/Map')) : lazy(() => import('./map/Map'));
+const Rollback = LIVE ? lazy(() => import('@/live/Rollback')) : lazy(() => import('./rollback/Rollback'));
+const Settings = LIVE ? lazy(() => import('@/live/Settings')) : lazy(() => import('./settings/Settings'));
+const Admin = LIVE ? lazy(() => import('@/live/Protocol')) : lazy(() => import('./admin/Admin'));
+const Alarms = LIVE ? Missing : lazy(() => import('./alarms/Alarms'));
+const Forum = LIVE ? Missing : lazy(() => import('./forum/Forum'));
 // (Opus 5.5) Small windows of PLAN 9.23 (stage 9).
-const Trash = lazy(() => import('./system/Trash'));
+const Trash = LIVE ? Missing : lazy(() => import('./system/Trash'));
 const Properties = lazy(() => import('./system/Properties'));
 const About = lazy(() => import('./system/About'));
-const Help = lazy(() => import('./system/Help'));
+const Help = LIVE ? lazy(() => import('@/live/Help')) : lazy(() => import('./system/Help'));
 const Notepad = lazy(() => import('./system/Notepad'));
-const TaskManager = lazy(() => import('./system/TaskManager'));
+const TaskManager = LIVE
+  ? lazy(() => import('@/live/TaskManager'))
+  : lazy(() => import('./system/TaskManager'));
 // (Opus 5.5) Round after stage 10, part B: resource packs.
 const Textures = lazy(() => import('./textures/Textures'));
 const t = de.apps;
@@ -411,6 +417,28 @@ const ROWS: Row[] = [
   },
 ];
 
+/**
+ * (Opus 5.6) The build that the plugin serves for a real server (src/live). Programs whose data
+ * VaultLog does not record yet stay in the start menu and say so, instead of showing the example case.
+ */
+const small = { desktop: false, defaultSize: { w: 560, h: 420 }, minSize: { w: 420, h: 340 } } as const;
+const hidden = { desktop: false, startMenu: false } as const;
+const LIVE_ROWS: Partial<Record<AppId, Partial<Row>>> = {
+  map: { minSize: { w: 760, h: 480 } },
+  rollback: { defaultSize: { w: 900, h: 700 }, minSize: { w: 720, h: 560 } },
+  admin: { defaultSize: { w: 960, h: 620 }, minSize: { w: 680, h: 420 } },
+  panel: { defaultSize: { w: 860, h: 620 }, minSize: { w: 680, h: 460 } },
+  archive: { ...small, pinOnOpen: false },
+  dna: small,
+  alarms: small,
+  lockdown: small,
+  replay: small,
+  forum: small,
+  trash: hidden,
+  editor: hidden,
+  nbt: hidden,
+};
+
 export const APPS: readonly AppDef[] = ROWS.map((row) => ({
   minSize: { w: 320, h: 220 },
   desktop: true,
@@ -418,6 +446,7 @@ export const APPS: readonly AppDef[] = ROWS.map((row) => ({
   securityText: sec.none,
   component: Placeholder,
   ...row,
+  ...(LIVE ? { ...LIVE_ROWS[row.id], security: 'none' as const, securityText: sec.none } : null),
   title: t[row.id],
   label: l[row.id],
 }));

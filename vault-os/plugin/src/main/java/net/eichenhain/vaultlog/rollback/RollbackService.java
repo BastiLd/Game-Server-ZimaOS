@@ -277,6 +277,14 @@ public final class RollbackService {
         }
     }
 
+    /** Für die Weboberfläche: woran eine Person gerade ist. */
+    public enum State { IDLE, COUNTING, WAITING, RUNNING }
+
+    public State state(UUID player) {
+        return running != null ? State.RUNNING : previews.containsKey(player) ? State.WAITING
+                : busy ? State.COUNTING : State.IDLE;
+    }
+
     public void forget(UUID player) {
         previews.remove(player);
     }

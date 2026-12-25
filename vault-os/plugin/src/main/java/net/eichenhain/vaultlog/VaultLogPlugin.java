@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
+import net.eichenhain.vaultlog.api.WebInterface;
 import net.eichenhain.vaultlog.commands.Inspector;
 import net.eichenhain.vaultlog.commands.LookupService;
 import net.eichenhain.vaultlog.commands.VaultLogCommand;
@@ -62,6 +63,7 @@ public final class VaultLogPlugin extends JavaPlugin {
     private ContainerWatch containers;
     private PlayerListener people;
     private RollbackService rollbacks;
+    private WebInterface web;
 
     @Override
     public void onEnable() {
@@ -72,6 +74,9 @@ public final class VaultLogPlugin extends JavaPlugin {
         try {
             salt = salt(getDataPath().resolve("salt.txt"));
             hidden = hiddenCommands(getDataPath().resolve("hidden-commands.txt"));
+            if (!Files.exists(getDataPath().resolve("web.yml"))) {
+                saveResource("web.yml", false);
+            }
             database = new Database(ItemCodec.PAPER);
             database.open(getDataPath().resolve("vaultlog.db"));
             closeOldSessions();
@@ -107,8 +112,10 @@ public final class VaultLogPlugin extends JavaPlugin {
         if (settings.logging().containerAccess()) {
             listen(containers);
         }
+        web = WebInterface.start(
+                this, getFile(), settings, database, writer, log, rollbacks, VaultLogCommand::exists, salt);
         VaultLogCommand command = new VaultLogCommand(
-                this, lookups, inspector, rollbacks, saved, writer, database);
+                this, lookups, inspector, rollbacks, saved, writer, database, web);
         getCommand("vaultlog").setExecutor(command);
         getCommand("vaultlog").setTabCompleter(command);
 
@@ -140,6 +147,9 @@ public final class VaultLogPlugin extends JavaPlugin {
     public void onDisable() {
         if (writer == null) {
             return;
+        }
+        if (web != null) {
+            web.stop();
         }
         rollbacks.close();
         blocks.flush();

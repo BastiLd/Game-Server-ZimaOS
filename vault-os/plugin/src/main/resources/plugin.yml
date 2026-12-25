@@ -16,6 +16,7 @@ permissions:
   vaultlog.lookup:   {description: Protokoll durchsuchen, default: op}
   vaultlog.rollback: {description: Schäden zurücksetzen und wiederherstellen, default: op}
   vaultlog.inventory: {description: Frühere Inventare ansehen und zurückgeben, default: op}
+  vaultlog.web:      {description: Sich an der Weboberfläche VAULT-OS anmelden, default: op}
   vaultlog.radar:    {description: Zeugenradar ansehen, default: op}
   vaultlog.replay:   {description: Replays ansehen, default: op}
   vaultlog.lockdown: {description: Lockdown auslösen, default: op}

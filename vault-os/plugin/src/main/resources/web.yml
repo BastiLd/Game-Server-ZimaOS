@@ -1,0 +1,25 @@
+# VAULT-OS, die Weboberfläche von VaultLog. Im Spiel öffnet sie der Befehl /vl web.
+# VAULT-OS, the web interface of VaultLog. The command /vl web opens it.
+
+enabled: true
+
+# 127.0.0.1: nur auf dem Rechner erreichbar, auf dem der Server läuft (sicherste Einstellung).
+# 0.0.0.0: auch aus dem Heimnetz oder Internet. Die Verbindung ist dann nicht verschlüsselt;
+# über das Internet nur hinter einem Reverse-Proxy mit HTTPS verwenden.
+# 127.0.0.1: only on the machine the server runs on (safest).
+# 0.0.0.0: from everywhere. The connection is not encrypted, use a reverse proxy with HTTPS
+# for access over the internet.
+address: 127.0.0.1
+port: 8095
+
+# true: auch über den Port des Spiels erreichbar, also ohne einen zweiten freizugeben. Praktisch bei
+# Docker, Panels und Mietservern. Dann kommt jeder bis zur Anmeldung, der auf den Server kommt.
+# Nicht hinter Velocity oder BungeeCord, die kennen nur Minecraft.
+# true: also reachable through the port of the game, no second port needed. Handy for Docker,
+# panels and rented servers. Not behind Velocity or BungeeCord.
+game-port: false
+
+# Adresse für den Link aus /vl web, zum Beispiel https://vault.example.org
+# Leer: dieselbe Adresse, mit der du dich auf den Minecraft-Server verbunden hast.
+# Address used in the link of /vl web. Empty: the address you joined the server with.
+public-url: ""

@@ -52,6 +52,17 @@ class TrackTest {
     }
 
     @Test
+    void aTeleportIsMarkedOnce() {
+        Track track = new Track(START, "world");
+        track.add(new Point(START, "world", 1, 64, 1, 0, 0, 16, "air"));
+        track.add(new Point(START + 20_000, "world", 500, 64, 1, 0, 0, 16, "torch", true));
+        track.add(new Point(START + 20_250, "world", 501, 64, 1, 0, 0, 16, "torch"));
+        List<Point> read = Track.read(START, "world", track.payload());
+        assertEquals(List.of(false, true, false), read.stream().map(Point::jumped).toList());
+        assertEquals(500, read.get(1).x());
+    }
+
+    @Test
     void everyMinuteIsItsOwnBlock() {
         List<LogEntry> written = new ArrayList<>();
         MovementSampler sampler = new MovementSampler(written::add, 250);

@@ -2,10 +2,12 @@
 
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { TRACKER_QUERY } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import { getProvider, useQuery, type PresenceRow, type PresenceStatus } from '@/data';
 import { fmtCoords } from '@/data/format';
 import { clock, DAY_MS, dayMs, fmtClock, fmtDate, fmtDuration, toDaySeconds, tryDate } from '@/data/time';
 import { de } from '@/i18n/de';
+import { live } from '@/i18n/p13/live';
 import { AppFrame } from '@/os/AppFrame';
 import { showWarning } from '@/os/dialogs';
 import { Button, cx, GroupBox, ListView, Radio, TextField, TimeField, type Column } from '@/ui';
@@ -38,16 +40,17 @@ function StatusDot({ status }: { status: PresenceStatus }) {
 }
 
 export default function Tracker(_props: AppWindowProps) {
-  const now = getProvider().now();
-  const initial: Applied = useMemo(
-    () => ({
+  // (Opus 5.6) The time of a real server moves on; what the window opened with stays.
+  const [now] = useState(() => getProvider().now());
+  const initial: Applied = useMemo(() => {
+    const seconds = Math.floor(dayMs(now) / 1000);
+    return {
       dayStart: now - dayMs(now),
       mode: 'window',
-      from: toDaySeconds(clock(TRACKER_QUERY.from)),
-      to: toDaySeconds(clock(TRACKER_QUERY.to)),
-    }),
-    [now],
-  );
+      from: LIVE ? Math.max(0, seconds - 3600) : toDaySeconds(clock(TRACKER_QUERY.from)),
+      to: LIVE ? seconds : toDaySeconds(clock(TRACKER_QUERY.to)),
+    };
+  }, [now]);
   const [dateText, setDateText] = useState(() => fmtDate(initial.dayStart));
   const [mode, setMode] = useState<Mode>(initial.mode);
   const [fromSec, setFromSec] = useState(initial.from);
@@ -189,7 +192,7 @@ export default function Tracker(_props: AppWindowProps) {
       status={[
         busy ? de.common.loading : de.data.entries(rows.length),
         ...(presence.data ? [t.summary(counts.online, counts.joined, counts.left)] : []),
-        de.data.source,
+        LIVE ? live.source : de.data.source,
       ]}
     >
       <div className={s.root}>

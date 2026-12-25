@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import type { ThemeName } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import { de } from '@/i18n/de';
 import { AppFrame } from '@/os/AppFrame';
 import { ask } from '@/os/dialogs';
@@ -358,7 +359,7 @@ export default function Textures(_props: AppWindowProps) {
           </Button>
         </Toolbar>
       }
-      status={[t.status(list.length, used.size), t.statusShown(store.shown().name)]}
+      status={[t.status(list.length, used.size), ...(LIVE ? [] : [t.statusShown(store.shown().name)])]}
     >
       <div
         className={cx(s.root, dragging && s.dragging)}
@@ -433,7 +434,8 @@ export default function Textures(_props: AppWindowProps) {
           onChange={setTab}
           tabs={[
             { id: 'packs', label: t.tabs.packs, content: <PacksTab busy={Boolean(reading)} /> },
-            { id: 'servers', label: t.tabs.servers, content: <ServersTab /> },
+            // (Opus 5.6) Only CraftControl can fetch the textures of a Minecraft version.
+            ...(LIVE ? [] : [{ id: 'servers', label: t.tabs.servers, content: <ServersTab /> }]),
             { id: 'duplicates', label: t.tabs.duplicates, content: <DuplicatesTab /> },
             { id: 'preview', label: t.tabs.preview, content: <PreviewTab /> },
           ]}

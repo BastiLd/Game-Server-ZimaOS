@@ -1,14 +1,17 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { asset, DEFAULT_THEME, OS_NAME } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import '@/theme/fonts.css';
 import '@/theme/tokens.css';
 import '@/theme/effects.css';
 import './globals.css';
 import { Providers } from './providers';
 
-const TITLE = `${OS_NAME} (Alpha)`;
-const DESCRIPTION = 'Klickbarer Prototyp eines Retro-Ermittlungs-Betriebssystems. Alle Daten sind erfunden.';
+const TITLE = LIVE ? OS_NAME : `${OS_NAME} (Alpha)`;
+const DESCRIPTION = LIVE
+  ? 'Was VaultLog auf diesem Minecraft-Server aufzeichnet.'
+  : 'Klickbarer Prototyp eines Retro-Ermittlungs-Betriebssystems. Alle Daten sind erfunden.';
 /** (Opus 5.5) Stage 10, B6: preview picture for link previews, 1200 × 630, in public/. */
 const OG_IMAGE = asset('/og-image.png');
 /**
@@ -33,7 +36,7 @@ export const metadata: Metadata = {
     ],
     apple: asset('/apple-touch-icon.png'),
   },
-  ...(SITE_URL
+  ...(SITE_URL && !LIVE
     ? {
         metadataBase: new URL(SITE_URL),
         openGraph: {
@@ -63,7 +66,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="de" data-theme={DEFAULT_THEME} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
-        {SITE_URL ? null : (
+        {SITE_URL || LIVE ? null : (
           <>
             {/* Without NEXT_PUBLIC_SITE_URL the metadata API would fill in a fallback origin. */}
             <meta property="og:type" content="website" />

@@ -34,6 +34,9 @@ await cmd('effect give @a fire_resistance infinite 1 true');
 const at = (x, y, z) => new Vec3(x, Y + y, z);
 const go = async (bot, x, z, y = 0) => {
   await cmd(`tp ${bot.username} ${x + 0.5} ${Y + y} ${z + 0.5}`);
+  // A busy server moves the bot late, and until then it would aim from its old place.
+  const there = new Vec3(x + 0.5, Y + y, z + 0.5);
+  for (let i = 0; i < 100 && bot.entity.position.distanceTo(there) > 1.2; i++) await sleep(50);
   await sleep(400);
 };
 const give = async (bot, item, amount = 1) => {

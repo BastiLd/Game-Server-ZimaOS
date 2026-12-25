@@ -16,7 +16,7 @@ import java.util.Set;
  * Zeit-Index gelesen und liefert höchstens so viele Zeilen, wie die Seite braucht. (Opus 5.6)
  *
  * @param kinds was gesucht wird
- * @param players Spielernamen, leer für alle
+ * @param players Spielernamen, leer für alle; {@link #ANYONE} heißt „irgendeine Person, nicht die Natur“
  * @param sources Auslöser ohne Person wie {@code tnt} oder {@code creeper}, leer für alle
  * @param materials Blöcke oder Items als Schlüssel, leer für alle
  * @param without Blöcke, Items, Auslöser oder Namen, die fehlen sollen
@@ -27,6 +27,9 @@ import java.util.Set;
 public record LogQuery(
         Set<Kind> kinds, List<String> players, List<String> sources, List<String> materials, List<String> without,
         Area area, long fromAt, long toAt) {
+
+    /** Steht statt eines Namens in {@code u:*} und lässt Waldbrände, Laubfall und Ähnliches weg. */
+    public static final String ANYONE = "*";
 
     /** Womit sich eingrenzen lässt, was passiert ist. */
     public enum Kind {
@@ -121,6 +124,11 @@ public record LogQuery(
         }
         boolean more = rows.size() > size;
         return new Page(more ? List.copyOf(rows.subList(0, size)) : List.copyOf(rows), more);
+    }
+
+    /** Ist weder ein Gebiet noch ein bestimmter Verursacher genannt, also der ganze Server gemeint? */
+    public boolean everywhere() {
+        return area == null && sources.isEmpty() && (players.isEmpty() || players.contains(ANYONE));
     }
 
     /** Dieselbe Suche mit einem anderen Ende. */
@@ -228,6 +236,7 @@ public record LogQuery(
 
     private void sessions(List<String> parts, List<Object> values, int reach) {
         for (int action = 1; action <= 2; action++) {
+            int before = values.size();
             String time = action == 1 ? "l.joined_at" : "l.left_at";
             StringBuilder sql = new StringBuilder("SELECT 's' AS kind, l.id, " + time + " AS at, " + action
                     + " AS action, p.name AS player, NULL AS source, "
@@ -243,7 +252,7 @@ public record LogQuery(
             names(sql, values, "l.player_uuid");
             if (area != null) {
                 if (action == 2) {
-                    values.subList(values.size() - 2 - players.size(), values.size()).clear();
+                    values.subList(before, values.size()).clear();
                     continue; // Wo jemand ging, steht in der Bewegungsspur, nicht hier.
                 }
                 sql.append(" AND l.world = ? AND l.spawn_x >= ? AND l.spawn_x < ? AND l.spawn_y >= ? AND l.spawn_y < ?"
@@ -272,7 +281,9 @@ public record LogQuery(
     }
 
     private void who(StringBuilder sql, List<Object> values) {
-        if (!players.isEmpty()) {
+        if (players.contains(ANYONE)) {
+            sql.append(" AND l.actor_id IS NOT NULL");
+        } else if (!players.isEmpty()) {
             sql.append(" AND l.actor_id IN (SELECT r2.id FROM log_actors r2 JOIN players p2 ON p2.uuid = r2.uuid"
                     + " WHERE p2.name COLLATE NOCASE IN (").append(marks(players.size())).append("))");
             values.addAll(players);
@@ -291,7 +302,7 @@ public record LogQuery(
     }
 
     private void names(StringBuilder sql, List<Object> values, String column) {
-        if (!players.isEmpty()) {
+        if (!players.isEmpty() && !players.contains(ANYONE)) {
             sql.append(" AND ").append(column).append(" IN (SELECT uuid FROM players WHERE name COLLATE NOCASE IN (")
                     .append(marks(players.size())).append("))");
             values.addAll(players);
@@ -348,10 +359,28 @@ public record LogQuery(
         parts.add("SELECT * FROM (" + sql + " ORDER BY 3 DESC, 2 DESC LIMIT " + reach + ")");
     }
 
-    /** Kurztext für das Audit-Log. */
+    /** Kurztext für das Audit-Log, in der Schreibweise der Suche: {@code u:Alex a:break,place}. */
     public String describe() {
-        return String.format(
-                Locale.ROOT, "%s u:%s s:%s i:%s e:%s %s", kinds.size() == Kind.values().length ? "*" : kinds, players,
-                sources, materials, without, area == null ? "" : area);
+        List<String> parts = new ArrayList<>();
+        List<String> who = new ArrayList<>(players);
+        sources.forEach(source -> who.add("#" + source));
+        add(parts, "u:", who);
+        if (kinds.size() < Kind.values().length) {
+            add(parts, "a:", kinds.stream().map(kind -> kind.name().toLowerCase(Locale.ROOT)).toList());
+        }
+        add(parts, "i:", materials);
+        add(parts, "e:", without);
+        if (area != null) {
+            String from = area.minX() + "/" + area.minY() + "/" + area.minZ();
+            String to = area.maxX() + "/" + area.maxY() + "/" + area.maxZ();
+            parts.add(area.world() + " " + (from.equals(to) ? from : from + " bis " + to));
+        }
+        return parts.isEmpty() ? "*" : String.join(" ", parts);
+    }
+
+    private static void add(List<String> parts, String key, List<String> values) {
+        if (!values.isEmpty()) {
+            parts.add(key + String.join(",", values));
+        }
     }
 }

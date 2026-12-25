@@ -1,8 +1,10 @@
 package net.eichenhain.vaultlog.commands;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -57,6 +59,16 @@ class QueryParserTest {
         assertEquals(List.of("Steve"), parse("Steve").players());
         assertEquals(EnumSet.allOf(Kind.class), parse("Steve").kinds());
         assertNull(parse("r:#global").area());
+    }
+
+    @Test
+    void theWholeServerIsNeverMeantByAccident() throws QueryParser.Mistake {
+        assertTrue(parse("t:2h").everywhere());
+        assertTrue(parse("u:* t:2h").everywhere());
+        assertTrue(parse("u:Steve,* t:2h").everywhere());
+        assertFalse(parse("u:Steve t:2h").everywhere());
+        assertFalse(parse("u:#creeper t:2h").everywhere());
+        assertFalse(parse("u:* t:2h r:10").everywhere());
     }
 
     @Test

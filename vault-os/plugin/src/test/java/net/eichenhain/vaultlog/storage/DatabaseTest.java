@@ -101,6 +101,11 @@ class DatabaseTest {
         // Ein Gebiet schließt Chat aus und findet Beitritte dort, wo sie waren.
         Area spawn = Area.around(new Spot("world", 0, 64, -1), 0);
         assertEquals(2, find(EnumSet.allOf(Kind.class), List.of(), List.of(), List.of(), spawn).rows().size());
+        // "u:*" lässt nur weg, was die Natur tat, auch zusammen mit einem Gebiet.
+        List<String> anyone = List.of(LogQuery.ANYONE);
+        assertEquals(6, find(EnumSet.allOf(Kind.class), anyone, List.of(), List.of(), null).rows().size());
+        assertEquals(1, find(EnumSet.copyOf(Kind.BLOCKS), anyone, List.of(), List.of(), here).rows().size());
+        assertEquals(2, find(EnumSet.allOf(Kind.class), anyone, List.of(), List.of(), spawn).rows().size());
     }
 
     @Test

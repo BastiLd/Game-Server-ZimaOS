@@ -107,12 +107,12 @@ check(
     Boolean(apiVersion) &&
     Boolean(paperVersion?.startsWith(`${apiVersion}.`)) &&
     /^ {2}vaultlog:$/m.test(pluginYml) &&
-    permissions.length === 10,
+    permissions.length === 11,
   `api-version ${apiVersion}, ${permissions.length} Rechte`,
 );
 
 // ---- 13.3 what is still a skeleton -----------------------------------------------------------
-const SKELETON = /\/(api|cases|dna|lockdown|radar|security|vanish|voice)\/|ReplayExporter/;
+const SKELETON = /\/(cases|dna|lockdown|radar|vanish|voice)\/|ReplayExporter/;
 const THROW = 'throw new UnsupportedOperationException("Skelett, noch nicht umgesetzt");';
 const bodyProblems = [];
 let methods = 0;
@@ -247,9 +247,9 @@ const mapping = schema.slice(schema.indexOf('## Zuordnung zu `types.ts`'));
 const unmapped = entities.filter((e) => !mapping.includes(`\`${e}\``));
 check(`Entitäten aus types.ts zugeordnet (${entities.length})`, unmapped.length === 0, unmapped.join(', '));
 
-// V002 stores blocks and containers in numbers, V003 adds rollbacks; the document has a table for
-// each of them.
-const compact = ['V002__compact_log', 'V003__rollback']
+// V002 stores blocks and containers in numbers, V003 adds rollbacks, V004 makes room for accounts
+// without an authenticator; the document has a table for each of them.
+const compact = ['V002__compact_log', 'V003__rollback', 'V004__web']
   .map((name) => read(`plugin/src/main/resources/db/${name}.sql`))
   .join('\n');
 const compactGaps = [...compact.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/g)].filter(
@@ -259,7 +259,7 @@ const compactGaps = [...compact.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/g
     return [...part.matchAll(/^\| `(\w+)` \|/gm)].map((m) => m[1]).join() !== cols.join();
   },
 );
-check('DB-SCHEMA.md gleich V002 und V003', compactGaps.length === 0, compactGaps.map((m) => m[1]).join(', '));
+check('DB-SCHEMA.md gleich V002 bis V004', compactGaps.length === 0, compactGaps.map((m) => m[1]).join(', '));
 
 // ---- 13.6 ARCHITEKTUR.md --------------------------------------------------------------------
 const arch = read('docs/ARCHITEKTUR.md');

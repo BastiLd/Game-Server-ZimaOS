@@ -2,6 +2,7 @@
 // case come from the provider; these are added on top while the preview runs.
 import { create } from 'zustand';
 import { PLAYERS } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import { liveNow } from '@/os/clock';
 
 export interface AuditRow {
@@ -29,5 +30,7 @@ export const useAuditStore = create<AuditState>((set) => ({
 }));
 
 /** Writes a line into the audit log of the session. Secrets (PIN, /auth code) never go in here. */
-export const logAudit = (action: string, target?: string | null): void =>
-  useAuditStore.getState().add(action, target);
+export const logAudit = (action: string, target?: string | null): void => {
+  // (Opus 5.6) On a real server the plugin writes its own audit log.
+  if (!LIVE) useAuditStore.getState().add(action, target);
+};

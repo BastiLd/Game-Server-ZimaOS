@@ -11,7 +11,9 @@ import {
 } from 'react';
 import { desktopApps, type AppDef, type AppId } from '@/apps/registry';
 import { play } from '@/audio/engine';
+import { LIVE } from '@/config/live';
 import { de } from '@/i18n/de';
+import { ServerMark } from '@/live/Status';
 import { useSystemStore } from '@/state/system';
 import { Button, ContextMenu, cx, Icon, type MenuEntry } from '@/ui';
 import { showProgress } from './dialogs';
@@ -328,7 +330,7 @@ export function Desktop() {
         ) : null}
         <StatusWidget />
         <p className={s.watermark} aria-hidden="true">
-          {t.watermark}
+          {LIVE ? <ServerMark /> : t.watermark}
         </p>
       </div>
 

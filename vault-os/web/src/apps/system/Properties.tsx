@@ -2,9 +2,11 @@
 
 import { Fragment } from 'react';
 import { OS_VERSION, PLUGIN_VERSION } from '@/config/brand';
+import { LIVE } from '@/config/live';
 import { fmtBytes } from '@/data/format';
 import { CASE_DAY_START, DAY_MS, fmtDateTime } from '@/data/time';
 import { de } from '@/i18n/de';
+import { useLiveServer } from '@/live/server';
 import { AppFrame, useFrame } from '@/os/AppFrame';
 import { Button, Icon, Tabs, type IconName } from '@/ui';
 import { APPS, getApp, isAppId, type AppGroup, type AppWindowProps } from '../registry';
@@ -69,6 +71,34 @@ function factsOf(target: string): Facts {
   };
 }
 
+/** (Opus 5.6) On a real server only what is true: no invented sizes and dates. */
+function liveFactsOf(target: string, plugin: string): Facts {
+  const app = isAppId(target) ? getApp(target) : null;
+  const count = APPS.filter((one) => one.desktop).length;
+  return app
+    ? {
+        icon: app.icon,
+        name: app.title,
+        general: [
+          [t.type, app.desktop ? `${t.program}, ${t.shortcut}` : t.program],
+          [t.version, plugin],
+        ],
+        details: [
+          [t.group, GROUP[app.group]],
+          [t.startSize, t.sizeValue(app.defaultSize.w, app.defaultSize.h)],
+        ],
+      }
+    : {
+        icon: 'computer',
+        name: t.desktopName,
+        general: [
+          [t.type, t.desktopType],
+          [t.version, plugin],
+        ],
+        details: [[t.group, t.items(count)]],
+      };
+}
+
 function FactList({ rows }: { rows: Array<[string, string]> }) {
   return (
     <dl className={s.facts}>
@@ -85,7 +115,9 @@ function FactList({ rows }: { rows: Array<[string, string]> }) {
 /** EIGENSCHAFTEN (PLAN 9.23): tabs Allgemein and Details for a desktop icon or the desktop. (Opus 5.5) */
 export default function Properties({ params }: AppWindowProps) {
   const frame = useFrame();
-  const facts = factsOf(params.target ?? 'desktop');
+  const plugin = useLiveServer((state) => state.server?.plugin ?? '');
+  const target = params.target ?? 'desktop';
+  const facts = LIVE ? liveFactsOf(target, `VaultLog ${plugin}`) : factsOf(target);
   const head = (
     <div className={s.propHead}>
       <Icon name={facts.icon} size={32} />

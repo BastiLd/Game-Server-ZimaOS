@@ -25,6 +25,8 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.server.ServerCommandEvent;
 
 /** Beitritt, Verlassen, Chat und Befehle. (Opus 5.6) */
@@ -89,6 +91,20 @@ public final class PlayerListener implements Listener {
                 System.currentTimeMillis(), player.getUniqueId(), reason, cut(player.getClientBrandName(), 64)));
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        // Kleine Rucke sind Korrekturen des Servers, kein Teleport.
+        if (event.getFrom().getWorld() == event.getTo().getWorld()
+                && event.getFrom().distanceSquared(event.getTo()) >= 16) {
+            movement.jump(event.getPlayer().getUniqueId());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawn(PlayerRespawnEvent event) {
+        movement.jump(event.getPlayer().getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         // Vor MONITOR, damit das Inventar noch da ist, wenn ein anderes Plugin es dann leert.
@@ -138,7 +154,7 @@ public final class PlayerListener implements Listener {
     }
 
     /** SHA-256 mit Salz: Zwei Anmeldungen lassen sich vergleichen, die Adresse nicht zurückrechnen. */
-    static String hash(String salt, String address) {
+    public static String hash(String salt, String address) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest((salt + address).getBytes(StandardCharsets.UTF_8)));
