@@ -1,5 +1,5 @@
 -- VaultLog schema V001 (PLAN 13.5). (Opus 5.5)
--- Text only: the skeleton never runs this file. Same schema as docs/DB-SCHEMA.md.
+-- Run by storage/Migrations. Same schema as docs/DB-SCHEMA.md.
 -- Start system SQLite. Times are BIGINT epoch milliseconds (UTC), UUIDs CHAR(36).
 -- Porting to MariaDB or PostgreSQL touches only type names and index syntax:
 --   INTEGER PRIMARY KEY  -> BIGINT AUTO_INCREMENT PRIMARY KEY / BIGINT GENERATED ALWAYS AS IDENTITY

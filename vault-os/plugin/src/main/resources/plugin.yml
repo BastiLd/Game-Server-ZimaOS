@@ -1,8 +1,8 @@
 name: VaultLog
-version: 0.1.0
+version: ${version}
 main: net.eichenhain.vaultlog.VaultLogPlugin
-api-version: '26.3'
-description: Protokolliert Items, Zeugen und Fälle auf dem Server EICHENHAIN (Skelett).
+api-version: '1.21'
+description: Records who changed what on your server. Protokolliert, wer was getan hat.
 author: EICHENHAIN
 commands:
   vaultlog:
@@ -12,6 +12,8 @@ commands:
     permission: vaultlog.use
 permissions:
   vaultlog.use:      {description: Grundbefehl, default: op}
+  vaultlog.inspect:  {description: Im Spiel nachsehen wer etwas getan hat, default: op}
+  vaultlog.lookup:   {description: Protokoll durchsuchen, default: op}
   vaultlog.radar:    {description: Zeugenradar ansehen, default: op}
   vaultlog.replay:   {description: Replays ansehen, default: op}
   vaultlog.lockdown: {description: Lockdown auslösen, default: op}

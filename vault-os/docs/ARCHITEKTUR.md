@@ -3,7 +3,8 @@
 (Opus 5.5) VaultLog ist das geplante Server-Plugin hinter VAULT-OS 95. Es soll auf dem
 Minecraft-Server EICHENHAIN mitschreiben, was mit Items, Spielern und Blöcken passiert, damit das
 Personal Vorfälle später als Akte, Zeugenliste und Replay nachvollziehen kann. In dieser Runde
-gibt es nur das Skelett im Ordner `plugin/` und die Web-Oberfläche mit Beispieldaten. Dieses
+gibt es nur das Skelett im Ordner `plugin/` und die Web-Oberfläche mit Beispieldaten. (Opus 5.6:
+Seit dem 25.12.2026 zeichnet das Plugin wirklich auf, siehe „Stand der Umsetzung“.) Dieses
 Dokument hält fest, was bei der Planung entschieden wurde, warum, und was daraus für die
 Einstellungen (`config.yml`, siehe PLAN 9.20) und das Datenbankschema (`DB-SCHEMA.md`) folgt.
 
@@ -253,6 +254,23 @@ sein sollte; im Zweifel klärt das eine fachkundige Person.
 - **Zugriff begrenzen**: Nur Personal mit Zwei-Faktor-Anmeldung sieht die Daten; jeder Zugriff
   steht im Audit-Log.
 
+## Stand der Umsetzung
+
+(Opus 5.6) Gebaut wird in fünf Etappen. Etappe 1 deckt die Punkte 1 und 2 der Liste unten ab.
+
+| Etappe | Inhalt | Stand |
+| --- | --- | --- |
+| 1 | Aufzeichnen und im Spiel nachsehen (`storage/`, `log/`, `watch/`, `commands/`, `replay/Track`) | fertig |
+| 2 | Schäden nach Person, Zeit und Gebiet zurücksetzen, Inventare wiederherstellen | offen |
+| 3 | echte Daten in VAULT-OS, die Oberfläche kommt mit dem Plugin (`api/`, `security/`) | offen |
+| 4 | Item-DNA, Zeugenradar, 3D-Replay, Akten | offen |
+| 5 | Beta auf Modrinth | offen, braucht eine Lizenz |
+
+Wie `watch/` arbeitet: Ein Ereignis sagt nur, was der Server vorhat. `BlockWatch` hält darum das
+Vorher fest, liest das Nachher am Anfang des nächsten Ticks und protokolliert nur echte Änderungen.
+`CauseTracker` merkt sich, wer eine Kettenreaktion begonnen hat. `ContainerWatch` vergleicht den
+Inhalt vor und nach jedem Klick, so bleiben zwei Leute in derselben Truhe getrennt.
+
 ## Empfohlene Reihenfolge der späteren Umsetzung
 
 1. Datenbank und Schreib-Thread (`storage/`, `log/LogWriter`), dazu `Migrations` mit
@@ -277,5 +295,8 @@ sein sollte; im Zweifel klärt das eine fachkundige Person.
 - **Schlüssel für Geheimnisse**: woher der Schlüssel für `staff_accounts.totp_secret_encrypted`
   kommt (Datei, Umgebungsvariable) und wie er gesichert wird.
 - **Akten und Löschbitten**: siehe Datenschutz.
-- **Paper-Version**: Das Skelett baut gegen `paper-api` 26.3 mit Java 25 (Stand der
-  Paper-Doku am 11.12.2026). Vor dem Echtbetrieb an die Version des Servers anpassen.
+- **Paper-Version**: entschieden (Opus 5.6). Gebaut wird gegen `paper-api` 1.21.4 mit Java 21, damit
+  dasselbe Jar auch auf den 26er-Versionen mit Java 25 läuft. Auf echten Servern geprüft: 1.21.6,
+  1.21.11, 26.1.2 und 26.3. Folia wird nicht unterstützt.
+- **WorldEdit und Trichter**: Änderungen durch WorldEdit, `/fill` und `/setblock` stehen nur als
+  Befehl im Protokoll, Trichter gar nicht. WorldEdit gehört zu Etappe 2, Trichter zu Etappe 4.

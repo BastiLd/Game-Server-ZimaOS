@@ -1777,3 +1777,35 @@ Prüfung:         Neu `cameras/rig.test.ts` (ganzes Replay, alle Kameras, dazu Z
                  check:p2, check:gfx, check:welt, check:texturen und check:ui (Replay) in allen drei
                  Themes, check:funktionen, check:export für `/` und `/vault`.
                  Vorher und nachher gefilmt: Hütte, Stollen und der Blick um 00:32:42.
+
+## VaultLog Etappe 1: Aufzeichnen (Opus 5.6)
+Status:          fertig                          Datum: 2026-12-25
+Auftrag:         „Wie können wir es echt funktional machen? Es soll besser als CoreProtect sein.“
+                 Vorschlag in fünf Etappen, „Ja!!“ zu Etappe 1.
+Ergebnis:        - Das Plugin schreibt in eine SQLite-Datei: Blöcke, Behälter, Wesen, Chat, Befehle,
+                   Sitzungen, Bewegungen, Inventare. `/vl` sucht darin, deutsch und englisch.
+                 - Schreiben und Suchen laufen neben dem Spiel. Ist die Datenbank gesperrt oder die
+                   Platte voll, warten die Einträge (bis 1 Million) und werden nachgeholt.
+Entscheidungen:  - Paper 1.21.4 und Java 21 als Grundlage statt 26.3 und Java 25, sonst liefe das
+                   Plugin nur auf den neuesten Servern.
+                 - `V002__compact_log.sql`: Nummern statt Texte, rund 110 Byte je Block mit Indizes.
+                   Die Namen aus PLAN 13.5 bleiben als Sichten.
+                 - Nicht aufgezeichnet, weil es nur die Datenbank füllt: Monster ohne Namen, Schafe,
+                   Druckplatten, fließendes Wasser ohne Schaden. Kolben und Kobble-Generatoren höchstens
+                   alle 5 Minuten je Stelle.
+                 - Befehle mit Passwörtern und eigene Suchen stehen nicht im Befehlsprotokoll.
+                 - `config.yml` bleibt gleich PLAN 9.20. Die Sprache folgt dem Spiel jeder Person.
+                 - check:plugin prüfte bisher, dass das Plugin NICHTS tut. Jetzt gilt das nur noch für
+                   die unfertigen Pakete, dafür wird V002 mit DB-SCHEMA.md verglichen.
+Gefunden:        - Der Löschauftrag gab keinen Platz frei (Treiber lehnt die Abfrage ab), Test ergänzt.
+                 - Der erste Block mit Inhalt bremste den Server einmalig, die Tabelle entsteht jetzt
+                   beim Start.
+                 - Über RCON kam die Antwort einer Suche nie an, sie steht jetzt im Server-Log.
+Prüfung:         `gradlew build` (JUnit), dev/play.mjs mit zwei Testspielern und dev/check.py mit 29
+                 Prüfungen auf Paper 1.21.6, 1.21.11 und 26.1.2, alle richtig. 300 TNT auf 32.000 Blöcken
+                 und 100 Truhen auf 1.21.11 und 26.3: rund 25.000 Einträge, nichts verloren, mittlerer
+                 Tick 16 bis 19 ms mit und 21 ms ohne Plugin (Schwankung größer als der Unterschied),
+                 längster Tick 120 ms mit und 83 ms ohne. Server mitten im Schreiben beendet
+                 (kill -9): Datenbank unbeschädigt.
+Offen:           Auf 26.3 gab es noch keinen Testspieler, weil mineflayer nur bis 26.1 geht. Kein Test mit
+                 echten Leuten, anderen Plugins oder über mehrere Tage.

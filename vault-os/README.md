@@ -36,7 +36,7 @@ entstehen zur Laufzeit, es gibt keine Anfragen nach außen.
 | `npm run tour` | der Rundgang unten als Skript, `--theme pixel` für ein Theme |
 | `npm run check:os`, `check:p0`, `check:p1`, `check:p2` | Prüfskripte der Etappen 2, 3, 4 und 9 |
 | `npm run check:archive`, `check:replay`, `check:themes`, `check:gfx`, `check:states` | Prüfskripte der 3D-Etappen 5 bis 7 |
-| `npm run check:plugin` | statische Prüfung des Plugin-Skeletts (Etappe 8) |
+| `npm run check:plugin` | statische Prüfung von Plugin, Schema und Architektur |
 | `npm run check:export` | prüft den gebauten Ordner `out/` ohne Entwicklungsserver, `-- --base-path /vault-os-demo --build` für einen Unterordner (Etappe 10) |
 | `npm run check:alpha` | Alpha-Kennzeichnung, Hinweis vor der Anmeldung, Mojang-Hinweis (Etappe 10) |
 | `npm run check:texturen` | Ressourcenpakete in TEXTUREN.exe: zwei im Test erzeugte Pakete, Duplikat-Regel, DNA-Suche, Replay, Inventar, alle Themes |
@@ -107,7 +107,7 @@ vault-os/
 │  ├─ src/data/      Mock-Provider und die Daten des Falls
 │  ├─ src/i18n/      alle sichtbaren Texte (de.ts und Teilblöcke)
 │  └─ scripts/       Screenshots, Prüfskripte, Rundgang
-├─ plugin/       Java/Paper-Skelett „VaultLog“ ohne Logik (Etappe 8)
+├─ plugin/       Paper-Plugin „VaultLog“, zeichnet auf (Etappe 1 von 5)
 ├─ docs/         BUILD-LOG, CREDITS, DB-SCHEMA, ARCHITEKTUR, screenshots/INDEX.md
 ├─ PLAN.md       Bauplan, wird nicht geändert
 └─ README.md
@@ -165,10 +165,9 @@ bleiben frei. Die Tasten im Archiv und im Replay stehen in der Hilfe
   Dateien umbenennen und speichern, Befehle in der Konsole, Zeitpläne, Sanktionen,
   Items geben. Nach dem Neuladen der Seite ist alles wieder wie am Anfang. Erhalten
   bleiben nur der Notizblock, eigene Namen auf dem Desktop, Darstellung und Pakete.
-- **Plugin ohne Logik.** `plugin/` ist ein Skelett mit Paketen, Klassen,
-  Javadoc und SQL-Schema. Der Gradle-Build braucht JDK 25 und Zugriff auf
-  `repo.papermc.io`; `./gradlew build` läuft damit ohne Fehler und Warnung
-  (siehe BUILD-LOG, Abnahme H1).
+- **Plugin noch nicht verbunden.** `plugin/` zeichnet auf einem Paper-Server schon auf
+  und beantwortet Fragen im Spiel (`/vl`), VAULT-OS liest diese Daten aber noch nicht.
+  Der Build braucht JDK 21 und Zugriff auf `repo.papermc.io`. (Opus 5.6)
 - **Keine generierten Assets.** Texturen, Skins und Bilder entstehen prozedural
   zur Laufzeit. Higgsfield wurde nur für die Trailer-Musik genutzt (20,94 von 50
   Credits, siehe `docs/CREDITS.md`), der Prototyp selbst enthält keine generierten

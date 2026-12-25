@@ -177,6 +177,98 @@ public record PluginSettings(
      * @return die geprüften Einstellungen
      */
     public static PluginSettings fromMap(Map<String, Object> raw) {
-        throw new UnsupportedOperationException("Skelett, noch nicht umgesetzt");
+        Section radar = new Section(raw.get("radar"));
+        Section replay = new Section(raw.get("replay"));
+        Section voice = new Section(raw.get("voice"));
+        Section dna = new Section(raw.get("dna"));
+        Section logging = new Section(raw.get("logging"));
+        Section retention = new Section(raw.get("retention"));
+        Section security = new Section(raw.get("security"));
+        Section lockdown = new Section(raw.get("lockdown"));
+        Section room = new Section(lockdown.values.get("interrogation-room"));
+        return new PluginSettings(
+                new Section(raw).text("server-name", "EICHENHAIN"),
+                new Radar(
+                        radar.number("horizontal-chunks", 8, 1, 16),
+                        radar.number("vertical-chunks", 2, 0, 8),
+                        radar.flag("include-staff", true),
+                        radar.flag("mark-vanished", true)),
+                new Replay(
+                        replay.number("window-before-seconds", 60, 10, 300),
+                        replay.number("window-after-seconds", 60, 10, 300),
+                        replay.number("sample-interval-ms", 250, 50, 1000),
+                        replay.number("max-duration-minutes", 30, 1, 120),
+                        replay.number("voice-range-blocks", 48, 8, 128)),
+                new Voice(voice.flag("log-metadata", true), false),
+                new Dna(
+                        dna.flag("enabled", true),
+                        dna.flag("tag-non-stackables", true),
+                        dna.flag("lazy-tagging", true),
+                        dna.flag("batch-stackables", true),
+                        dna.number("hopper-aggregate-seconds", 5, 1, 60),
+                        dna.list("watch-materials")),
+                new Logging(
+                        logging.flag("join-leave", true),
+                        logging.flag("chat", true),
+                        logging.flag("commands", true),
+                        logging.flag("container-access", true),
+                        logging.flag("block-changes", true),
+                        logging.flag("movement", true),
+                        logging.flag("inventory-snapshots", true),
+                        logging.number("inventory-snapshot-interval-minutes", 5, 1, 60)),
+                new Retention(
+                        retention.number("chat-days", 180, 7, 730),
+                        retention.number("movement-days", 30, 1, 365),
+                        retention.number("block-log-days", 90, 7, 365),
+                        retention.number("inventory-snapshot-days", 14, 1, 90),
+                        retention.number("backups-keep", 20, 1, 100),
+                        retention.number("backups-max-age-days", 30, 1, 365),
+                        "forever"),
+                new Security(
+                        true,
+                        security.flag("ingame-confirmation", true),
+                        security.number("pin-length", 4, 4, 8),
+                        security.number("pin-max-attempts", 3, 1, 10),
+                        security.number("pin-lock-seconds", 30, 10, 600),
+                        security.number("session-timeout-minutes", 15, 5, 240),
+                        true),
+                new Lockdown(
+                        lockdown.text("default-mode", "freeze"),
+                        room.text("world", "world"),
+                        room.number("x", 200, -30_000_000, 30_000_000),
+                        room.number("y", 80, -2048, 2048),
+                        room.number("z", 200, -30_000_000, 30_000_000),
+                        lockdown.list("blocked"),
+                        lockdown.flag("isolate-chat", true),
+                        lockdown.flag("anti-combat-log", true),
+                        lockdown.number("npc-clone-seconds", 300, 10, 600),
+                        lockdown.number("auto-release-minutes", 0, 0, 1440)));
+    }
+
+    /** Ein Abschnitt der Datei; was fehlt oder die falsche Art hat, bekommt den Standardwert. */
+    private static final class Section {
+        private final Map<?, ?> values;
+
+        Section(Object raw) {
+            values = raw instanceof Map<?, ?> map ? map : Map.of();
+        }
+
+        int number(String key, int standard, int min, int max) {
+            return values.get(key) instanceof Number number
+                    ? Math.max(min, Math.min(max, number.intValue()))
+                    : standard;
+        }
+
+        boolean flag(String key, boolean standard) {
+            return values.get(key) instanceof Boolean flag ? flag : standard;
+        }
+
+        String text(String key, String standard) {
+            return values.get(key) instanceof String text ? text : standard;
+        }
+
+        List<String> list(String key) {
+            return values.get(key) instanceof List<?> list ? list.stream().map(String::valueOf).toList() : List.of();
+        }
     }
 }

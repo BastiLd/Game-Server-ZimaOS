@@ -1,10 +1,10 @@
 # VaultLog – Datenbankschema
 
-(Opus 5.5) Das Schema ist Text, keine laufende Datenbank. Es verbindet die Typen der Web-App
+(Opus 5.5) Das Plugin legt dieses Schema beim ersten Start an (Opus 5.6). Es verbindet die Typen der Web-App
 (`web/src/data/types.ts`) mit dem späteren Plugin: Jede Entität aus `types.ts` hat hier eine
 Tabelle oder eine benannte Ableitung (Abschnitt „Zuordnung zu `types.ts`“ am Ende). Dasselbe
 Schema steht als `CREATE TABLE`-Anweisungen in
-`plugin/src/main/resources/db/V001__init.sql`; das Skelett führt die Datei nicht aus.
+`plugin/src/main/resources/db/V001__init.sql`, ergänzt durch `V002__compact_log.sql`.
 
 ## Beziehungen
 
@@ -540,6 +540,117 @@ Wer hat was im Werkzeug getan. Interface: `AuditEntry`. Aufbewahrung: dauerhaft,
 
 Indizes: `idx_audit_log_at` (at), `idx_audit_log_actor` (actor_uuid, at).
 
+## Sparsame Ablage (V002)
+
+(Opus 5.6) Das Block- und das Behälter-Protokoll sind die größten Tabellen. `V002__compact_log.sql`
+speichert dort Nummern statt Texte; gemessen sind es rund 110 Byte je Block samt Indizes. Die
+Tabellen `block_changes` und `container_access` von oben gibt es weiter mit denselben Spalten, aber
+als Sichten auf `block_log` und `container_log`. `container_access.action` kennt zusätzlich `spill`
+für Items, die aus einem zerstörten Behälter fielen. `inventory_snapshots` bekommt die Spalte `data`
+mit den vollständigen Items, `contents` bleibt die lesbare Liste. `position_blocks.minute_at` ist die
+Zeit der ersten Messung im Block; ein Block endet spätestens mit der Minute.
+
+### `meta`
+
+Kleine Merkwerte des Plugins.
+
+| Spalte | Typ | Schlüssel und Vorgabe | Bedeutung |
+| --- | --- | --- | --- |
+| `name` | VARCHAR(32) | PK, NOT NULL | zum Beispiel `last_alive`, `last_cleanup` |
+| `value` | TEXT | NOT NULL | Wert als Text |
+
+### `log_words`
+
+Wörterbuch für Welten, Blockzustände, Auslöser, Behälter und Wesen.
+
+| Spalte | Typ | Schlüssel und Vorgabe | Bedeutung |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK, NOT NULL | Nummer |
+| `word` | TEXT | eindeutig, NOT NULL | Text, zum Beispiel `oak_log[axis=y]` |
+
+### `log_actors`
+
+Nummern für Personen.
+
+| Spalte | Typ | Schlüssel und Vorgabe | Bedeutung |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK, NOT NULL | Nummer |
+| `uuid` | CHAR(36) | FK → `players.uuid`, eindeutig, NOT NULL | Person |
+
+### `log_items`
+
+Items mit allem, was sie tragen, jede Art einmal. Auch Truheninhalte und Schildtexte abgebauter Blöcke. Aufbewahrung: solange ein Protokoll darauf zeigt.
+
+| Spalte | Typ | Schlüssel und Vorgabe | Bedeutung |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK, NOT NULL | Nummer |
+| `material` | VARCHAR(64) | NOT NULL | Material, zum Beispiel `diamond_sword` |
+| `hash` | BLOB | eindeutig, NOT NULL | SHA-256 von `data`, damit jede Art nur einmal vorkommt |
+| `data` | BLOB | NOT NULL | das ganze Item mit Menge 1 im Format von Paper |
+
+### `block_log`
+
+Block-Protokoll, sichtbar als `block_changes`. Aufbewahrung: `retention.block-log-days`.
+
+| Spalte | Typ | Schlüssel und Vorgabe | Bedeutung |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK, NOT NULL | fortlaufende Nummer |
+| `at` | BIGINT | NOT NULL | Zeitpunkt |
+| `actor_id` | INTEGER | FK → `log_actors.id`, leer erlaubt | Person, leer wenn unbekannt |
+| `world_id` | INTEGER | FK → `log_words.id`, NOT NULL | Welt |
+| `x` | INTEGER | NOT NULL | Block x |
+| `y` | INTEGER | NOT NULL | Block y |
+| `z` | INTEGER | NOT NULL | Block z |
+| `action` | INTEGER | NOT NULL | 1 abgebaut, 2 gesetzt, 3 verändert, 4 gesprengt |
+| `before_id` | INTEGER | FK → `log_words.id`, NOT NULL | Block vorher mit Zustand |
+| `after_id` | INTEGER | FK → `log_words.id`, NOT NULL | Block nachher mit Zustand |
+| `source_id` | INTEGER | FK → `log_words.id`, NOT NULL | Auslöser: `player`, `tnt`, `fire`, `lava`, `creeper` … |
+| `before_item` | INTEGER | FK → `log_items.id`, leer erlaubt | Inhalt, Schildtext oder Muster vorher |
+| `after_item` | INTEGER | FK → `log_items.id`, leer erlaubt | dasselbe nachher |
+| `undone` | INTEGER | NOT NULL, Vorgabe `0` | 1, wenn die Änderung zurückgerollt wurde (Etappe 2) |
+
+### `container_log`
+
+Behälter-Protokoll, eine Zeile je Item-Art, sichtbar als `container_access`. Aufbewahrung: `retention.block-log-days`.
+
+| Spalte | Typ | Schlüssel und Vorgabe | Bedeutung |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK, NOT NULL | fortlaufende Nummer |
+| `at` | BIGINT | NOT NULL | Zeitpunkt |
+| `actor_id` | INTEGER | FK → `log_actors.id`, leer erlaubt | Person, leer wenn unbekannt |
+| `world_id` | INTEGER | FK → `log_words.id`, NOT NULL | Welt |
+| `x` | INTEGER | NOT NULL | Block x |
+| `y` | INTEGER | NOT NULL | Block y |
+| `z` | INTEGER | NOT NULL | Block z |
+| `type_id` | INTEGER | FK → `log_words.id`, NOT NULL | Art des Behälters oder Wesens |
+| `action` | INTEGER | NOT NULL | 1 geöffnet, 2 genommen, 3 hineingelegt, 4 herausgefallen |
+| `slot` | INTEGER | leer erlaubt | Platz im Behälter, leer beim Öffnen |
+| `item_id` | INTEGER | FK → `log_items.id`, leer erlaubt | Item, leer wenn keines beteiligt ist |
+| `amount` | INTEGER | NOT NULL, Vorgabe `0` | Menge |
+| `source_id` | INTEGER | FK → `log_words.id`, NOT NULL | Auslöser: `player`, `tnt`, `fire`, `lava`, `creeper` … |
+| `undone` | INTEGER | NOT NULL, Vorgabe `0` | 1, wenn die Änderung zurückgerollt wurde (Etappe 2) |
+
+### `entity_log`
+
+Tiere, Dorfbewohner, Rahmen, Rüstungsständer, Fahrzeuge und getötete Spieler. Monster ohne Namen fehlen. Aufbewahrung: `retention.block-log-days`.
+
+| Spalte | Typ | Schlüssel und Vorgabe | Bedeutung |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK, NOT NULL | fortlaufende Nummer |
+| `at` | BIGINT | NOT NULL | Zeitpunkt |
+| `actor_id` | INTEGER | FK → `log_actors.id`, leer erlaubt | Person, leer wenn unbekannt |
+| `world_id` | INTEGER | FK → `log_words.id`, NOT NULL | Welt |
+| `x` | INTEGER | NOT NULL | Block x |
+| `y` | INTEGER | NOT NULL | Block y |
+| `z` | INTEGER | NOT NULL | Block z |
+| `action` | INTEGER | NOT NULL | 1 getötet, 2 aufgestellt, 3 zerstört, 4 Item genommen, 5 Item gegeben, 6 gedreht |
+| `type_id` | INTEGER | FK → `log_words.id`, NOT NULL | Art des Behälters oder Wesens |
+| `name` | VARCHAR(128) | leer erlaubt | Name des Wesens oder der getöteten Person |
+| `item_id` | INTEGER | FK → `log_items.id`, leer erlaubt | Item, leer wenn keines beteiligt ist |
+| `source_id` | INTEGER | FK → `log_words.id`, NOT NULL | Auslöser: `player`, `tnt`, `fire`, `lava`, `creeper` … |
+| `data` | BLOB | leer erlaubt | Abbild des Wesens, gepackt, zum Wiederherstellen |
+| `undone` | INTEGER | NOT NULL, Vorgabe `0` | 1, wenn die Änderung zurückgerollt wurde (Etappe 2) |
+
 ## Aufbewahrung und Löschreihenfolge
 
 Der nächtliche `RetentionJob` (Entscheidung 8) löscht nach den Fristen aus `retention.*` in
@@ -549,7 +660,7 @@ dieser Reihenfolge, damit kein Fremdschlüssel ins Leere zeigt:
    `chat_messages` und `commands` nach `chat-days`.
 2. `position_blocks` und `vanish_events` nach `movement-days`.
 3. `inventory_snapshots` nach `inventory-snapshot-days`.
-4. `block_changes` und `container_access` nach `block-log-days`, danach die `item_events` von
+4. `block_log`, `container_log` und `entity_log` nach `block-log-days`, danach die `item_events` von
    Chargen (`batch_id` gesetzt, `dna_id` leer) und zuletzt `item_batches` ohne verbleibende
    Ereignisse und ohne abgeteilte Chargen.
 5. Nie gelöscht: `players`, `items` und ihre `item_events`, `cases`, `case_entries`,

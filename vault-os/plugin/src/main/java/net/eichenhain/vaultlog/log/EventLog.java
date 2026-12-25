@@ -1,16 +1,22 @@
 package net.eichenhain.vaultlog.log;
 
-import java.util.List;
-import java.util.UUID;
+import java.util.function.Consumer;
+import net.eichenhain.vaultlog.config.PluginSettings;
 
 /**
- * Nimmt Ereignisse aus dem Spiel entgegen und reicht sie als {@link LogEntry} an den
- * {@link LogWriter} weiter. Hier entscheidet sich, was protokolliert wird
- * ({@code logging.*}); die Tabellen sind {@code sessions}, {@code chat_messages},
- * {@code commands}, {@code block_changes}, {@code container_access} und
- * {@code inventory_snapshots}. (Opus 5.5)
+ * Nimmt Ereignisse aus dem Spiel entgegen und reicht sie an den {@link LogWriter} weiter. Hier
+ * entscheidet sich, was protokolliert wird ({@code logging.*}). Gelesen wird über
+ * {@link LogQuery}. (Opus 5.6)
  */
-public final class EventLog {
+public final class EventLog implements Consumer<LogEntry> {
+
+    private final LogWriter writer;
+    private final PluginSettings.Logging logging;
+
+    public EventLog(LogWriter writer, PluginSettings.Logging logging) {
+        this.writer = writer;
+        this.logging = logging;
+    }
 
     /**
      * Legt einen Eintrag in die Warteschlange, ohne auf die Datenbank zu warten.
@@ -19,19 +25,27 @@ public final class EventLog {
      * @return {@code false}, wenn das zugehörige Protokoll in {@code logging.*} aus ist
      */
     public boolean record(LogEntry entry) {
-        throw new UnsupportedOperationException("Skelett, noch nicht umgesetzt");
+        boolean wanted = switch (entry) {
+            case LogEntry.BlockChange ignored -> logging.blockChanges();
+            case LogEntry.EntityChange ignored -> logging.blockChanges();
+            case LogEntry.Container ignored -> logging.containerAccess();
+            case LogEntry.Chat ignored -> logging.chat();
+            case LogEntry.CommandLine ignored -> logging.commands();
+            case LogEntry.Movement ignored -> logging.movement();
+            case LogEntry.Inventory ignored -> logging.inventorySnapshots();
+            // Beitritte legen die Person an, auf die alle anderen Tabellen zeigen.
+            case LogEntry.Join ignored -> true;
+            case LogEntry.Leave ignored -> true;
+            case LogEntry.Audit ignored -> true;
+        };
+        if (wanted) {
+            writer.enqueue(entry);
+        }
+        return wanted;
     }
 
-    /**
-     * Liest Einträge einer Tabelle für einen Zeitraum, zum Beispiel für den Online-Tracker.
-     *
-     * @param table Tabelle
-     * @param playerUuid nur diese Person, {@code null} für alle
-     * @param fromAt Beginn in Epoch-Millisekunden (UTC), einschließlich
-     * @param toAt Ende in Epoch-Millisekunden (UTC), ausschließlich
-     * @return die Einträge nach Zeit sortiert
-     */
-    public List<LogEntry> query(String table, UUID playerUuid, long fromAt, long toAt) {
-        throw new UnsupportedOperationException("Skelett, noch nicht umgesetzt");
+    @Override
+    public void accept(LogEntry entry) {
+        record(entry);
     }
 }

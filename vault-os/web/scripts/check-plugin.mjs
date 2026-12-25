@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Stage 8 check (PLAN 13.7), static, needs no dev server. (Opus 5.5)
-// - plugin/ follows the tree of 13.1, Gradle reads paperVersion and javaVersion, one dependency
-// - no behaviour: none of the forbidden words in plugin/src, every method body of the skeleton
-//   throws, only VaultLogPlugin acts
+// Since VaultLog stage 1 the plugin records for real; its behaviour is tested by "gradlew build"
+// and plugin/dev, this check covers what those can't see. (Opus 5.6)
+// - plugin/ has the tree of 13.1, Gradle reads paperVersion and javaVersion, nothing is bundled
+// - packages that are still a skeleton say so: every method body throws
 // - config.yml equals the YAML block of PLAN 9.20 and the sync script writes the same text
 // - DB-SCHEMA.md: the 20 tables of 13.5 with their columns, same columns as V001__init.sql,
 //   index rule, Mermaid erDiagram, every interface of types.ts mapped
@@ -71,8 +72,6 @@ const TREE = [
 const missing = TREE.filter((rel) => !existsSync(path.join(PLUGIN, rel)));
 check('Baum aus 13.1', missing.length === 0, missing.join(', '));
 const javaFiles = walk(path.join(PLUGIN, 'src')).filter((f) => f.endsWith('.java'));
-const extraJava = javaFiles.filter((f) => !TREE.includes(path.relative(PLUGIN, f)));
-check('keine weiteren Klassen', extraJava.length === 0, extraJava.map((f) => path.basename(f)).join(', '));
 check(
   'Gradle-Wrapper',
   existsSync(path.join(PLUGIN, 'gradlew')) &&
@@ -96,8 +95,7 @@ check(
     build.includes('https://repo.papermc.io/repository/maven-public/') &&
     build.includes('io.papermc.paper:paper-api:$paperVersion') &&
     /JavaLanguageVersion\.of\(javaVersion/.test(build) &&
-    deps.length === 1 &&
-    deps[0][1] === 'compileOnly',
+    deps.every((d) => d[1] === 'compileOnly' || d[1].startsWith('test')),
   `${deps.length} Abhängigkeit(en)`,
 );
 const pluginYml = read('plugin/src/main/resources/plugin.yml');
@@ -109,28 +107,24 @@ check(
     Boolean(apiVersion) &&
     Boolean(paperVersion?.startsWith(`${apiVersion}.`)) &&
     /^ {2}vaultlog:$/m.test(pluginYml) &&
-    permissions.length === 6,
+    permissions.length === 8,
   `api-version ${apiVersion}, ${permissions.length} Rechte`,
 );
 
-// ---- 13.3 no behaviour ---------------------------------------------------------------------
-const FORBIDDEN = ['registerEvents', 'runTask', 'java.sql', 'HttpServer', 'ServerSocket', 'new Thread'];
-const srcFiles = walk(path.join(PLUGIN, 'src'));
-const hits = srcFiles.flatMap((f) => {
-  const text = readFileSync(f, 'utf8');
-  return FORBIDDEN.filter((word) => text.includes(word)).map((word) => `${path.basename(f)}: ${word}`);
-});
-check('kein Verhalten (Suchwörter aus 13.7)', hits.length === 0, hits.join(', '));
-
+// ---- 13.3 what is still a skeleton -----------------------------------------------------------
+const SKELETON = /\/(api|cases|dna|lockdown|radar|security|vanish|voice)\/|ReplayExporter/;
 const THROW = 'throw new UnsupportedOperationException("Skelett, noch nicht umgesetzt");';
 const bodyProblems = [];
 let methods = 0;
-for (const file of javaFiles) {
+for (const file of javaFiles.filter((f) => f.includes('/main/'))) {
   const text = readFileSync(file, 'utf8');
   const name = path.basename(file, '.java');
   const afterImports = text.replace(/^package [^\n]+\n+(import [^\n]+\n+)*/, '');
   if (!afterImports.startsWith('/**')) bodyProblems.push(`${name}: Javadoc fehlt am Anfang`);
-  if (name === 'VaultLogPlugin') continue;
+  if (!SKELETON.test(file)) {
+    if (text.includes(THROW)) bodyProblems.push(`${name}: noch ein Skelett`);
+    continue;
+  }
   for (const m of text.matchAll(
     /^ {4}public (?!record|enum|final class|static final)[^=;(]*\b(\w+)\([^)]*\)\s*\{\n([^\n]*)/gm,
   )) {
@@ -139,19 +133,11 @@ for (const file of javaFiles) {
   }
 }
 check(
-  'Skelett-Rümpfe werfen',
-  bodyProblems.length === 0 && methods > 40,
-  `${methods} Methoden ${bodyProblems.join(', ')}`,
+  'Fertige Klassen ohne Lücken, unfertige werfen',
+  bodyProblems.length === 0 && methods > 20,
+  `${methods} offene Methoden ${bodyProblems.join(', ')}`,
 );
-const main = read(`plugin/${JAVA}/VaultLogPlugin.java`);
-check(
-  'VaultLogPlugin',
-  main.includes('saveDefaultConfig();') &&
-    main.includes('VaultLog 0.1.0, Skelett geladen, keine Funktion aktiv') &&
-    main.includes('"Skelett, noch keine Funktion."') &&
-    !/getServer\(\)|getScheduler|setExecutor|Listener/.test(main.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')),
-);
-const records = ['dna/ItemDna', 'log/LogEntry', 'radar/RadarQuery'].filter(
+const records = ['dna/ItemDna', 'log/LogQuery', 'radar/RadarQuery'].filter(
   (rel) => !/public record /.test(read(`plugin/${JAVA}/${rel}.java`)),
 );
 check('Datenklassen als record', records.length === 0, records.join(', '));
@@ -261,6 +247,17 @@ const mapping = schema.slice(schema.indexOf('## Zuordnung zu `types.ts`'));
 const unmapped = entities.filter((e) => !mapping.includes(`\`${e}\``));
 check(`Entitäten aus types.ts zugeordnet (${entities.length})`, unmapped.length === 0, unmapped.join(', '));
 
+// V002 stores blocks and containers in numbers; the document has a table for each of them.
+const compact = read('plugin/src/main/resources/db/V002__compact_log.sql');
+const compactGaps = [...compact.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/g)].filter(
+  ([, table, body]) => {
+    const part = schema.split(`### \`${table}\`\n`)[1]?.split(/\n##+ /)[0] ?? '';
+    const cols = [...body.matchAll(/^ {4}([a-z_]+)\s+[A-Z]/gm)].map((m) => m[1]);
+    return [...part.matchAll(/^\| `(\w+)` \|/gm)].map((m) => m[1]).join() !== cols.join();
+  },
+);
+check('DB-SCHEMA.md gleich V002', compactGaps.length === 0, compactGaps.map((m) => m[1]).join(', '));
+
 // ---- 13.6 ARCHITEKTUR.md --------------------------------------------------------------------
 const arch = read('docs/ARCHITEKTUR.md');
 const decisions = arch.split(/^### /m).slice(1);
@@ -305,7 +302,7 @@ const readme = read('plugin/README.md');
 const intro = readme.split('\n## ')[0].trim().split('\n').slice(2);
 check(
   'plugin/README.md',
-  intro.length <= 10 && /Skelett/.test(readme) && /fehlt/.test(readme) && readme.includes('ARCHITEKTUR.md'),
+  intro.length <= 10 && /Noch nicht fertig/.test(readme) && readme.includes('ARCHITEKTUR.md'),
   `${intro.length} Zeilen Einleitung`,
 );
 const tracked = execFileSync('git', ['ls-files', 'plugin'], { cwd: ROOT, encoding: 'utf8' }).split('\n');

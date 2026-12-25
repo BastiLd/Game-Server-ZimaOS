@@ -1,47 +1,55 @@
-# VaultLog (Skelett)
+# VaultLog
 
-VaultLog ist das geplante Paper-Plugin hinter VAULT-OS 95. Dieser Ordner ist nur das Gerüst.
-Beim Start legt das Plugin `config.yml` an und schreibt eine Zeile ins Log. `/vaultlog` antwortet
-mit „Skelett, noch keine Funktion.“ Sonst tut es nichts.
-Es fehlt die ganze Logik: keine Listener, keine Aufgaben, keine Datenbank, kein offener Port.
-Alle anderen Klassen sind Signaturen mit Javadoc, ihre Rümpfe werfen „Skelett, noch nicht umgesetzt“.
-`config.yml` ist die einzige Quelle; die Web-App liest sie über `web/scripts/sync-config.mjs`.
-`db/V001__init.sql` enthält das Schema als Text, es wird nicht ausgeführt.
-Weiter geht es mit `../docs/ARCHITEKTUR.md`: Entscheidungen und empfohlene Reihenfolge.
-Tabellen und Spalten stehen in `../docs/DB-SCHEMA.md`. (Opus 5.5)
+VaultLog ist das Paper-Plugin hinter VAULT-OS 95. Es zeichnet auf, wer auf dem Server was getan hat,
+und beantwortet Fragen dazu im Spiel mit `/vl`. (Opus 5.6)
+Fertig ist Etappe 1: Blöcke, Behälter, Wesen, Chat, Befehle, Sitzungen, Bewegungen und Inventare
+landen in einer SQLite-Datei unter `plugins/VaultLog/`. Ein Trichter-, Item- oder WorldEdit-Protokoll
+gibt es noch nicht.
+Noch nicht fertig: Zurücksetzen von Schäden (Etappe 2), die Anbindung von VAULT-OS (3) sowie Item-DNA,
+Zeugenradar und Replay (4). Diese Klassen werfen „Skelett, noch nicht umgesetzt“.
+Entscheidungen stehen in `../docs/ARCHITEKTUR.md`, Tabellen in `../docs/DB-SCHEMA.md`.
+
+## Im Spiel
+
+| Befehl | Wirkung | Recht |
+| --- | --- | --- |
+| `/vl i` | Nachsehen an oder aus. Linksklick: Geschichte des Blocks. Rechtsklick: Truhe, Tür oder die Stelle davor | `vaultlog.inspect` |
+| `/vl near` | Was ist im Umkreis von 5 Blöcken passiert? | `vaultlog.lookup` |
+| `/vl l u:Name t:2h r:20 a:break i:diamond_ore e:stone` | Protokoll durchsuchen | `vaultlog.lookup` |
+| `/vl page 2` | in der letzten Suche blättern | eines von beiden |
+| `/vl status` | Läuft alles, wie groß ist die Datenbank? | `vaultlog.use` |
+
+Die Kürzel sind dieselben wie bei CoreProtect. `u:#tnt` sucht nach dem Auslöser statt nach einer Person.
+Ohne Rechte-Plugin dürfen das alles nur Operatoren.
+
+## Was es besonders macht
+
+- **Kettenreaktionen kennen ihren Anfang:** Fackeln, Sand, Lava, Feuer und TNT stehen unter dem Namen
+  der Person, die sie ausgelöst hat.
+- **Truhen sind genau:** Sind zwei Leute gleichzeitig in einer Truhe, bleibt getrennt, wer was nahm. Was
+  jemand nur kurz herausnimmt, erscheint nicht.
+- **Items bleiben vollständig:** Namen, Verzauberungen und Inhalte werden mitgespeichert.
+- **Passwörter bleiben draußen:** Von `/login` und den anderen Befehlen in `hidden-commands.txt` wird nur
+  der Name gespeichert. IP-Adressen stehen nur als Hash in der Datenbank.
 
 ## Bauen
 
-Voraussetzung ist ein JDK 25 (Paper-Doku, Seite Project setup). Dann im Ordner `plugin/`:
+Mit JDK 21 im Ordner `plugin/`:
 
 ```sh
 ./gradlew build
 ```
 
-Das Jar liegt danach in `build/libs/VaultLog-0.1.0.jar` und gehört nicht ins Repository.
+Das Jar liegt danach in `build/libs/VaultLog-0.2.0.jar` und gehört nicht ins Repository.
 
-## Auf einen Testserver kopieren
+## Prüfen auf einem echten Server
 
-1. Einen Paper-Testserver der Version 26.3 einrichten, nie den Live-Server.
-2. `build/libs/VaultLog-0.1.0.jar` nach `plugins/` des Testservers kopieren und den Server
-   starten.
-3. Im Log steht „VaultLog 0.1.0, Skelett geladen, keine Funktion aktiv“, und
-   `plugins/VaultLog/config.yml` ist angelegt. `/vaultlog` (oder `/vl`) als OP eingeben.
+`dev/play.mjs` schickt zwei Testspieler auf einen leeren Testserver, `dev/check.py` vergleicht das
+Protokoll mit dem, was sie getan haben. Nie auf dem Live-Server: Das Skript räumt den Spawn leer.
 
-## Pakete
-
-| Paket | Inhalt | Fenster in VAULT-OS 95 |
-| --- | --- | --- |
-| `config/` | `PluginSettings`: die `config.yml` als Objekt | EINSTELLUNGEN |
-| `dna/` | `ItemDna`, `DnaTagger`, `BatchLedger`: Item-DNA und Chargen | DNA_SUCHE, INVENTAR |
-| `log/` | `EventLog`, `LogEntry`, `LogWriter`: Protokolle und Schreib-Warteschlange | ONLINE_TRACKER, CHAT_INTERCEPT, ROLLBACK |
-| `radar/` | `WitnessRadar`, `RadarQuery`: Zeugen aus Positionen | ARCHIV, REPLAY |
-| `replay/` | `MovementSampler`, `ReplayExporter`: Bewegungen und Replay-Daten | REPLAY, KARTE |
-| `voice/` | `VoiceMetadataLogger`: Sprechen nur als Metadaten | CHAT_INTERCEPT |
-| `security/` | `TwoFactorService`, `SessionGuard`, `AuditLog` | Anmeldung, ADMIN_TOOLS |
-| `lockdown/` | `LockdownManager`, `InterrogationRoom` | LOCKDOWN |
-| `vanish/` | `VanishRegistry` | ADMIN_TOOLS, REPLAY |
-| `cases/` | `CaseFileService`: Akten | ARCHIV, SPIELER |
-| `storage/` | `Database`, `Migrations`, `RetentionJob` | (alle) |
-| `api/` | `ApiServer`: Schnittstelle für das Dashboard | (alle) |
-| `commands/` | `VaultLogCommand`: Unterbefehle von `/vaultlog` | Konsole |
+```sh
+# Server: online-mode=false, flache Welt, spawn-protection=0, RCON mit dem Passwort "test"
+npm i mineflayer            # in einem beliebigen Ordner
+MINEFLAYER=<Ordner> node dev/play.mjs <Port> <RCON-Port> 1.21.11
+python3 dev/check.py <Server>/plugins/VaultLog/vaultlog.db
+```

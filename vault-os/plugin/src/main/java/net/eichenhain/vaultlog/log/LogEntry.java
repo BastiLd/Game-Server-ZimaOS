@@ -1,30 +1,83 @@
 package net.eichenhain.vaultlog.log;
 
-import java.util.Map;
 import java.util.UUID;
+import org.bukkit.inventory.ItemStack;
 
 /**
- * Ein Protokolleintrag auf dem Weg vom Haupt-Thread zur Datenbank. Er trägt die Spalten, die
- * alle Protokolltabellen teilen ({@code at}, {@code player_uuid}, {@code world}, {@code x},
- * {@code y}, {@code z}), dazu die Zieltabelle und die übrigen Spalten als Werte. Siehe
- * {@code docs/DB-SCHEMA.md}, Abschnitt Protokolltabellen. (Opus 5.5)
- *
- * @param table Zieltabelle, zum Beispiel {@code chat_messages} oder {@code block_changes}
- * @param at Zeitpunkt in Epoch-Millisekunden (UTC)
- * @param playerUuid handelnde Person ({@code player_uuid}, {@code actor_uuid} oder
- *     {@code speaker_uuid}), {@code null} bei Maschinen und System
- * @param world Weltname, {@code null} wenn die Tabelle keinen Ort kennt
- * @param x Blockkoordinate oder genaue Position, {@code null} ohne Ort
- * @param y Höhe, {@code null} ohne Ort
- * @param z Blockkoordinate oder genaue Position, {@code null} ohne Ort
- * @param values übrige Spalten der Zieltabelle, Schlüssel in snake_case
+ * Ein Protokolleintrag auf dem Weg vom Haupt-Thread zur Datenbank, eine Art je Tabelle aus
+ * {@code docs/DB-SCHEMA.md}. Zeiten sind Epoch-Millisekunden (UTC). {@code actor} ist die
+ * handelnde Person oder {@code null}, {@code source} der Auslöser ({@code player},
+ * {@code tnt}, {@code creeper}, {@code fire} …). Items sind Kopien; verpackt werden sie erst im
+ * Schreib-Thread. (Opus 5.6, ersetzt die Fassung des Skeletts mit einer Map je Zeile)
  */
-public record LogEntry(
-        String table,
-        long at,
-        UUID playerUuid,
-        String world,
-        Double x,
-        Double y,
-        Double z,
-        Map<String, Object> values) {}
+public sealed interface LogEntry {
+
+    long at();
+
+    /** Was mit einem Block geschah; {@code code} steht in der Spalte {@code action}. */
+    enum BlockAction {
+        BREAK(1), PLACE(2), STATE(3), EXPLOSION(4);
+
+        public final int code;
+
+        BlockAction(int code) {
+            this.code = code;
+        }
+    }
+
+    /** Was mit einem Behälter geschah. {@code SPILL}: herausgefallen, weil er zerstört wurde. */
+    enum ContainerAction {
+        OPEN(1), TAKE(2), PUT(3), SPILL(4);
+
+        public final int code;
+
+        ContainerAction(int code) {
+            this.code = code;
+        }
+    }
+
+    /** Was mit einem Tier, Rahmen, Rüstungsständer, Fahrzeug oder Spieler geschah. */
+    enum EntityAction {
+        KILL(1), PLACE(2), BREAK(3), TAKE(4), PUT(5), ROTATE(6);
+
+        public final int code;
+
+        EntityAction(int code) {
+            this.code = code;
+        }
+    }
+
+    /** {@code before} und {@code after} mit Zustand, zum Beispiel {@code oak_log[axis=y]}. */
+    record BlockChange(
+            long at, UUID actor, Spot spot, BlockAction action, String before, String after, String source,
+            ItemStack beforeTile, ItemStack afterTile) implements LogEntry {}
+
+    /** Je Eintrag eine Item-Art; {@code item} ist {@code null} beim Öffnen. */
+    record Container(
+            long at, UUID actor, Spot spot, String type, ContainerAction action, Integer slot,
+            ItemStack item, int amount, String source) implements LogEntry {}
+
+    /** {@code data} ist ein Abbild des Wesens als Text, damit es sich wiederherstellen lässt. */
+    record EntityChange(
+            long at, UUID actor, Spot spot, EntityAction action, String type, String name,
+            ItemStack item, String source, String data) implements LogEntry {}
+
+    record Chat(long at, UUID player, String channel, String text) implements LogEntry {}
+
+    record CommandLine(long at, UUID player, String line) implements LogEntry {}
+
+    /** Legt die Person an. {@code world} ist {@code null}, wenn Sitzungen nicht erwünscht sind. */
+    record Join(
+            long at, UUID player, String name, boolean staff, String ipHash, String clientVersion,
+            String world, double x, double y, double z) implements LogEntry {}
+
+    record Leave(long at, UUID player, String reason, String clientBrand) implements LogEntry {}
+
+    record Movement(
+            long at, UUID player, String world, int intervalMs, int samples, byte[] payload) implements LogEntry {}
+
+    /** {@code items} in fester Reihenfolge: 41 Plätze der Person, dann 27 der Endertruhe. */
+    record Inventory(long at, UUID player, String kind, String note, ItemStack[] items) implements LogEntry {}
+
+    record Audit(long at, UUID actor, String action, String target, boolean ok) implements LogEntry {}
+}
