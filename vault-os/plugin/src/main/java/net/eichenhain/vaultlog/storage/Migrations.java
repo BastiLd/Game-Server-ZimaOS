@@ -16,7 +16,7 @@ import java.util.List;
  */
 public final class Migrations {
 
-    static final List<String> FILES = List.of("V001__init.sql", "V002__compact_log.sql");
+    static final List<String> FILES = List.of("V001__init.sql", "V002__compact_log.sql", "V003__rollback.sql");
 
     private final Connection connection;
 

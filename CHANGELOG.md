@@ -7,12 +7,17 @@ nach [SemVer](https://semver.org/lang/de/).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- **VaultLog 0.3.0: Schäden zurücksetzen.** `/vl rollback u:Name t:2h` zeigt erst nur
+  der eigenen Person, wie es danach aussähe, und ändert nach `/vl confirm` die Welt:
+  Blöcke, Truheninhalte, Schilder, Tiere, Rahmen und Bilder. Was andere später dort
+  gebaut haben, bleibt stehen. `/vl undo` nimmt das letzte Zurücksetzen zurück, und
+  `/vl inv Name` zeigt frühere Inventare und gibt sie zurück. (Opus 5.6)
 - **VaultLog 0.2.0: das Minecraft-Plugin zeichnet auf** (`vault-os/plugin`, eigenes
   Jar, nicht Teil des Images). Wer hat welchen Block, welche Truhe, welches Tier
   verändert, dazu Chat, Befehle, Sitzungen, Bewegungen und Inventare. Im Spiel zeigt
   `/vl i` die Geschichte eines Blocks, `/vl l` durchsucht alles, auf Deutsch und
   Englisch. Läuft auf Paper ab 1.21.6 und den 26er-Versionen. VAULT-OS selbst zeigt
-  weiter Beispieldaten, das Zurücksetzen von Schäden folgt. (Opus 5.6)
+  weiter Beispieldaten. (Opus 5.6)
 
 ## [1.5.1] - 2026-12-24
 

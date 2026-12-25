@@ -44,9 +44,20 @@ export async function rcon(port, password) {
 }
 
 export async function join(name, port, version) {
-  const bot = mineflayer.createBot({ host: '127.0.0.1', port, username: name, version, auth: 'offline' });
+  const bot = mineflayer.createBot({
+    host: '127.0.0.1',
+    port,
+    username: name,
+    version,
+    auth: 'offline',
+  });
   bot.heard = [];
-  bot.on('message', (message) => bot.heard.push(message.toString()));
+  // "heard" is what a person reads, "raw" also holds what the buttons in it do.
+  bot.raw = [];
+  bot.on('message', (message) => {
+    bot.heard.push(message.toString());
+    bot.raw.push(JSON.stringify(message.json));
+  });
   bot.on('error', (error) => console.log(`${name}: ${error.message}`));
   bot.on('kicked', (reason) => console.log(`${name} kicked: ${JSON.stringify(reason)}`));
   await new Promise((done) => bot.once('spawn', done));

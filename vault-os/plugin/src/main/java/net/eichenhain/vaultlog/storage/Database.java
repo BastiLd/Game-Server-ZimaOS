@@ -177,9 +177,9 @@ public final class Database {
                 byte[] data = e.data() == null ? null : ItemCodec.deflate(e.data().getBytes(StandardCharsets.UTF_8));
                 update(
                         "INSERT INTO entity_log (at, actor_id, world_id, x, y, z, action, type_id, name, item_id,"
-                                + " source_id, data) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                                + " source_id, data, entity_uuid) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         e.at(), actor(e.actor()), word(s.world()), s.x(), s.y(), s.z(), e.action().code,
-                        word(e.type()), e.name(), item(e.item()), word(e.source()), data);
+                        word(e.type()), e.name(), item(e.item()), word(e.source()), data, e.entity());
             }
             case LogEntry.Chat e -> update(
                     "INSERT INTO chat_messages (at, player_uuid, channel, text) VALUES (?,?,?,?)",
@@ -216,6 +216,27 @@ public final class Database {
                     "INSERT INTO inventory_snapshots (at, player_uuid, kind, note, contents, data) VALUES (?,?,?,?,?,?)",
                     e.at(), e.player(), e.kind(), e.note(), summary(e.items()),
                     ItemCodec.deflate(codec.many(e.items())));
+            case LogEntry.Rollback e -> update(
+                    "INSERT INTO rollbacks (id, actor_uuid, query, blocks, items, entities, reverted)"
+                            + " VALUES (?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET blocks = excluded.blocks,"
+                            + " items = excluded.items, entities = excluded.entities, reverted = excluded.reverted",
+                    e.at(), e.actor(), e.query(), e.blocks(), e.items(), e.entities(), e.reverted());
+            case LogEntry.Undone e -> {
+                String sql = switch (e.table()) {
+                    case 'b' -> "UPDATE block_log SET undone = ? WHERE id = ?";
+                    case 'c' -> "UPDATE container_log SET undone = ?, undone_amount = ? WHERE id = ?";
+                    default -> "UPDATE entity_log SET undone = ? WHERE id = ?";
+                };
+                for (int i = 0; i < e.rows().length; i++) {
+                    if (e.table() == 'c') {
+                        update(sql, e.rollback(), e.rollback() == 0 ? null : e.amounts()[i], e.rows()[i]);
+                    } else {
+                        update(sql, e.rollback(), e.rows()[i]);
+                    }
+                }
+            }
+            case LogEntry.Reborn e -> update(
+                    "UPDATE entity_log SET entity_uuid = ? WHERE entity_uuid = ?", e.after(), e.before());
             case LogEntry.Audit e -> update(
                     "INSERT INTO audit_log (at, actor_uuid, action, target, ok) VALUES (?,?,?,?,?)",
                     e.at(), e.actor(), e.action(), e.target(), e.ok());

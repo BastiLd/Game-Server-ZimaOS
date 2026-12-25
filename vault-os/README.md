@@ -107,7 +107,7 @@ vault-os/
 │  ├─ src/data/      Mock-Provider und die Daten des Falls
 │  ├─ src/i18n/      alle sichtbaren Texte (de.ts und Teilblöcke)
 │  └─ scripts/       Screenshots, Prüfskripte, Rundgang
-├─ plugin/       Paper-Plugin „VaultLog“, zeichnet auf (Etappe 1 von 5)
+├─ plugin/       Paper-Plugin „VaultLog“, zeichnet auf und setzt zurück (Etappe 2 von 5)
 ├─ docs/         BUILD-LOG, CREDITS, DB-SCHEMA, ARCHITEKTUR, screenshots/INDEX.md
 ├─ PLAN.md       Bauplan, wird nicht geändert
 └─ README.md
@@ -165,8 +165,8 @@ bleiben frei. Die Tasten im Archiv und im Replay stehen in der Hilfe
   Dateien umbenennen und speichern, Befehle in der Konsole, Zeitpläne, Sanktionen,
   Items geben. Nach dem Neuladen der Seite ist alles wieder wie am Anfang. Erhalten
   bleiben nur der Notizblock, eigene Namen auf dem Desktop, Darstellung und Pakete.
-- **Plugin noch nicht verbunden.** `plugin/` zeichnet auf einem Paper-Server schon auf
-  und beantwortet Fragen im Spiel (`/vl`), VAULT-OS liest diese Daten aber noch nicht.
+- **Plugin noch nicht verbunden.** `plugin/` zeichnet auf einem Paper-Server schon auf,
+  beantwortet Fragen im Spiel und setzt Schäden zurück (`/vl`), VAULT-OS liest diese Daten aber noch nicht.
   Der Build braucht JDK 21 und Zugriff auf `repo.papermc.io`. (Opus 5.6)
 - **Keine generierten Assets.** Texturen, Skins und Bilder entstehen prozedural
   zur Laufzeit. Higgsfield wurde nur für die Trailer-Musik genutzt (20,94 von 50

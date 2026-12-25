@@ -37,6 +37,9 @@ public final class EventLog implements Consumer<LogEntry> {
             case LogEntry.Join ignored -> true;
             case LogEntry.Leave ignored -> true;
             case LogEntry.Audit ignored -> true;
+            case LogEntry.Rollback ignored -> true;
+            case LogEntry.Undone ignored -> true;
+            case LogEntry.Reborn ignored -> true;
         };
         if (wanted) {
             writer.enqueue(entry);

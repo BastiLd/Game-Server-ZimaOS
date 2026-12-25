@@ -23,6 +23,8 @@ import net.eichenhain.vaultlog.config.PluginSettings;
 import net.eichenhain.vaultlog.log.EventLog;
 import net.eichenhain.vaultlog.log.LogWriter;
 import net.eichenhain.vaultlog.replay.MovementSampler;
+import net.eichenhain.vaultlog.rollback.InventoryService;
+import net.eichenhain.vaultlog.rollback.RollbackService;
 import net.eichenhain.vaultlog.storage.Database;
 import net.eichenhain.vaultlog.storage.ItemCodec;
 import net.eichenhain.vaultlog.storage.RetentionJob;
@@ -59,6 +61,7 @@ public final class VaultLogPlugin extends JavaPlugin {
     private BlockWatch blocks;
     private ContainerWatch containers;
     private PlayerListener people;
+    private RollbackService rollbacks;
 
     @Override
     public void onEnable() {
@@ -89,9 +92,12 @@ public final class VaultLogPlugin extends JavaPlugin {
         people = new PlayerListener(log, settings.logging(), inventories, movement, hidden, salt);
         lookups = new LookupService(this, database, writer, log);
         Inspector inspector = new Inspector(lookups);
+        rollbacks = new RollbackService(this, lookups, log, blocks, containers);
+        InventoryService saved = new InventoryService(this, lookups, log, inventories);
 
         listen(people);
         listen(inspector);
+        listen(saved);
         if (settings.logging().blockChanges()) {
             TileData.prepare();
             BlockListener listener = new BlockListener(blocks, causes);
@@ -101,7 +107,8 @@ public final class VaultLogPlugin extends JavaPlugin {
         if (settings.logging().containerAccess()) {
             listen(containers);
         }
-        VaultLogCommand command = new VaultLogCommand(this, lookups, inspector, writer, database);
+        VaultLogCommand command = new VaultLogCommand(
+                this, lookups, inspector, rollbacks, saved, writer, database);
         getCommand("vaultlog").setExecutor(command);
         getCommand("vaultlog").setTabCompleter(command);
 
@@ -134,6 +141,7 @@ public final class VaultLogPlugin extends JavaPlugin {
         if (writer == null) {
             return;
         }
+        rollbacks.close();
         blocks.flush();
         containers.finish();
         for (Player player : getServer().getOnlinePlayers()) {

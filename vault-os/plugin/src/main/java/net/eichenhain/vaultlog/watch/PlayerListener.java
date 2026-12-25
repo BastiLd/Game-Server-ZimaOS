@@ -92,7 +92,7 @@ public final class PlayerListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         // Vor MONITOR, damit das Inventar noch da ist, wenn ein anderes Plugin es dann leert.
-        inventories.take(event.getPlayer(), "event", "Tod");
+        inventories.take(event.getPlayer(), "event", "death");
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

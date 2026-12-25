@@ -229,7 +229,12 @@ await step('ask the log in the game', async () => {
   steve.heard.forEach((line) => console.log(`    ${line}`));
   await go(steve, 0, 0);
   steve.heard.length = 0;
-  steve._client.write('block_dig', { status: 0, location: at(2, 0, 0), face: 1, sequence: 1 });
+  steve._client.write('block_dig', {
+    status: 0,
+    location: at(2, 0, 0),
+    face: 1,
+    sequence: 1,
+  });
   await sleep(900);
   console.log('--- left click on the planks');
   steve.heard.forEach((line) => console.log(`    ${line}`));

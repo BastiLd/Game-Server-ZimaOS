@@ -15,6 +15,8 @@ import java.util.stream.Stream;
 import net.eichenhain.vaultlog.log.LogQuery;
 import net.eichenhain.vaultlog.log.LogWriter;
 import net.eichenhain.vaultlog.log.Spot;
+import net.eichenhain.vaultlog.rollback.InventoryService;
+import net.eichenhain.vaultlog.rollback.RollbackService;
 import net.eichenhain.vaultlog.storage.Database;
 import net.eichenhain.vaultlog.text.Messages;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -33,23 +35,33 @@ import org.bukkit.plugin.Plugin;
 
 /**
  * Die Unterbefehle von {@code /vaultlog} (Kurzform {@code /vl}): nachsehen, suchen, blättern,
- * hingehen und der Zustand des Protokolls. Rechte stehen in der {@code plugin.yml}. (Opus 5.6)
+ * hingehen, zurücksetzen, Inventare und der Zustand des Protokolls. Rechte stehen in der {@code plugin.yml}. (Opus 5.6)
  */
 public final class VaultLogCommand implements TabExecutor {
 
     private static final int NEAR = 5;
+    private static final String FORCE = "#force";
+    /** Antworten hierauf kommen später und damit für RCON zu spät. */
+    private static final List<String> SLOW = List.of(
+            "l", "lookup", "page", "status", "rollback", "rb", "restore", "rs", "undo", "confirm", "cancel", "inv",
+            "inventory");
 
     private final Plugin plugin;
     private final LookupService lookups;
     private final Inspector inspector;
+    private final RollbackService rollbacks;
+    private final InventoryService inventories;
     private final LogWriter writer;
     private final Database database;
 
     public VaultLogCommand(
-            Plugin plugin, LookupService lookups, Inspector inspector, LogWriter writer, Database database) {
+            Plugin plugin, LookupService lookups, Inspector inspector, RollbackService rollbacks,
+            InventoryService inventories, LogWriter writer, Database database) {
         this.plugin = plugin;
         this.lookups = lookups;
         this.inspector = inspector;
+        this.rollbacks = rollbacks;
+        this.inventories = inventories;
         this.writer = writer;
         this.database = database;
     }
@@ -59,7 +71,7 @@ public final class VaultLogCommand implements TabExecutor {
         Messages messages = Messages.of(caller);
         String name = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
         CommandSender sender = caller;
-        if (caller instanceof RemoteConsoleCommandSender && List.of("l", "lookup", "page", "status").contains(name)) {
+        if (caller instanceof RemoteConsoleCommandSender && SLOW.contains(name)) {
             // RCON (auch die Konsole im Panel) nimmt keine späteren Antworten an, die Konsole schon.
             tell(caller, "see-console");
             sender = plugin.getServer().getConsoleSender();
@@ -103,6 +115,24 @@ public final class VaultLogCommand implements TabExecutor {
                     teleport(player, rest);
                 }
             }
+            case "rollback", "rb" -> rollback(sender, rest, true);
+            case "restore", "rs" -> rollback(sender, rest, false);
+            case "undo" -> {
+                if (allowed(sender, "vaultlog.rollback")) {
+                    rollbacks.undo(sender);
+                }
+            }
+            case "confirm", "apply" -> {
+                if (allowed(sender, "vaultlog.rollback")) {
+                    rollbacks.confirm(sender);
+                }
+            }
+            case "cancel" -> rollbacks.cancel(sender, true);
+            case "inv", "inventory" -> {
+                if (allowed(sender, "vaultlog.inventory")) {
+                    inventory(sender, rest);
+                }
+            }
             case "status" -> status(sender, messages);
             default -> tell(sender, "unknown-command", Placeholder.unparsed("value", args[0]));
         }
@@ -111,7 +141,8 @@ public final class VaultLogCommand implements TabExecutor {
 
     private void help(CommandSender sender, Messages messages) {
         for (String line : List.of(
-                "help", "help.inspect", "help.near", "help.lookup", "help.filter", "help.page", "help.status")) {
+                "help", "help.inspect", "help.near", "help.lookup", "help.filter", "help.page", "help.rollback", "help.undo",
+                "help.inventory", "help.status")) {
             sender.sendMessage(messages.get(line));
         }
     }
@@ -122,9 +153,56 @@ public final class VaultLogCommand implements TabExecutor {
             LogQuery query = QueryParser.parse(words, here, System.currentTimeMillis(), VaultLogCommand::exists);
             lookups.search(sender, query, null);
         } catch (QueryParser.Mistake mistake) {
-            tell(sender, mistake.key,
-                    Placeholder.unparsed("value", mistake.value),
-                    Placeholder.unparsed("list", String.join(", ", new TreeSet<>(QueryParser.ACTIONS.keySet()))));
+            explain(sender, mistake);
+        }
+    }
+
+    private static void explain(CommandSender sender, QueryParser.Mistake mistake) {
+        tell(sender, mistake.key,
+                Placeholder.unparsed("value", mistake.value),
+                Placeholder.unparsed("list", String.join(", ", new TreeSet<>(QueryParser.ACTIONS.keySet()))));
+    }
+
+    private void rollback(CommandSender sender, List<String> rest, boolean back) {
+        if (!allowed(sender, "vaultlog.rollback")) {
+            return;
+        }
+        // "#preview" kennen Umsteiger von CoreProtect. Hier gibt es die Vorschau immer.
+        List<String> words = new ArrayList<>(rest);
+        boolean force = words.removeIf(word -> word.equalsIgnoreCase(FORCE));
+        words.removeIf(word -> word.equalsIgnoreCase("#preview"));
+        Spot here = sender instanceof Player player ? Spot.of(player.getLocation()) : null;
+        try {
+            long now = System.currentTimeMillis();
+            LogQuery query = QueryParser.parse(words, here, now, VaultLogCommand::exists);
+            if (query.fromAt() == 0) {
+                tell(sender, "rollback.need-time");
+            } else if (query.area() == null && query.players().isEmpty() && query.sources().isEmpty()) {
+                tell(sender, "rollback.need-who");
+            } else {
+                rollbacks.preview(sender, query, now, back, force, String.join(" ", rest));
+            }
+        } catch (QueryParser.Mistake mistake) {
+            explain(sender, mistake);
+        }
+    }
+
+    private void inventory(CommandSender sender, List<String> rest) {
+        try {
+            if (rest.isEmpty()) {
+                tell(sender, "inventory.usage");
+            } else if (rest.size() > 1 && rest.getFirst().equals("view")) {
+                if (player(sender) instanceof Player player) {
+                    inventories.view(player, Long.parseLong(rest.get(1)));
+                }
+            } else if (rest.size() > 1 && rest.getFirst().equals("give")) {
+                inventories.give(sender, Long.parseLong(rest.get(1)));
+            } else {
+                int page = rest.size() > 1 ? Math.clamp(Integer.parseInt(rest.get(1)), 1, 100_000) : 1;
+                inventories.list(sender, rest.getFirst(), page);
+            }
+        } catch (NumberFormatException wrong) {
+            tell(sender, "bad-word", Placeholder.unparsed("value", rest.get(1)));
         }
     }
 
@@ -249,16 +327,22 @@ public final class VaultLogCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         String word = args[args.length - 1].toLowerCase(Locale.ROOT);
         if (args.length == 1) {
-            return Stream.of("inspect", "near", "lookup", "page", "status", "help")
+            return Stream.of(
+                            "inspect", "near", "lookup", "page", "rollback", "restore", "undo", "confirm", "cancel",
+                            "inventory", "status", "help")
                     .filter(name -> name.startsWith(word)).toList();
         }
         String name = args[0].toLowerCase(Locale.ROOT);
-        if (!List.of("l", "lookup", "near").contains(name)) {
+        if (List.of("inv", "inventory").contains(name) && args.length == 2) {
+            return online(sender).filter(player -> player.toLowerCase(Locale.ROOT).startsWith(word)).toList();
+        }
+        boolean changes = List.of("rollback", "rb", "restore", "rs").contains(name);
+        if (!changes && !List.of("l", "lookup", "near").contains(name)) {
             return List.of();
         }
         int colon = word.indexOf(':');
         if (colon < 0) {
-            return QueryParser.KEYS.stream()
+            return Stream.concat(QueryParser.KEYS.stream(), changes ? Stream.of(FORCE) : Stream.empty())
                     .filter(key -> key.startsWith(word))
                     .filter(key -> Arrays.stream(args).noneMatch(arg -> arg.startsWith(key)))
                     .toList();
@@ -270,9 +354,7 @@ public final class VaultLogCommand implements TabExecutor {
         String typed = word.substring(start);
         Stream<String> values = switch (key) {
             case "u:" -> Stream.concat(
-                    plugin.getServer().getOnlinePlayers().stream()
-                            .filter(other -> !(sender instanceof Player player) || player.canSee(other))
-                            .map(Player::getName),
+                    online(sender),
                     Stream.of("#tnt", "#creeper", "#fire", "#lava", "#water"));
             case "t:" -> Stream.of("30m", "1h", "12h", "1d", "1w");
             case "r:" -> Stream.of("5", "10", "25", "100", "#global");
@@ -284,5 +366,11 @@ public final class VaultLogCommand implements TabExecutor {
         };
         return values.filter(value -> value.toLowerCase(Locale.ROOT).startsWith(typed))
                 .limit(50).map(value -> fixed + value).toList();
+    }
+
+    private Stream<String> online(CommandSender sender) {
+        return plugin.getServer().getOnlinePlayers().stream()
+                .filter(other -> !(sender instanceof Player player) || player.canSee(other))
+                .map(Player::getName);
     }
 }

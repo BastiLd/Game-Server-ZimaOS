@@ -14,6 +14,8 @@ permissions:
   vaultlog.use:      {description: Grundbefehl, default: op}
   vaultlog.inspect:  {description: Im Spiel nachsehen wer etwas getan hat, default: op}
   vaultlog.lookup:   {description: Protokoll durchsuchen, default: op}
+  vaultlog.rollback: {description: Schäden zurücksetzen und wiederherstellen, default: op}
+  vaultlog.inventory: {description: Frühere Inventare ansehen und zurückgeben, default: op}
   vaultlog.radar:    {description: Zeugenradar ansehen, default: op}
   vaultlog.replay:   {description: Replays ansehen, default: op}
   vaultlog.lockdown: {description: Lockdown auslösen, default: op}

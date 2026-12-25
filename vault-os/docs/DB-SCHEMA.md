@@ -4,7 +4,8 @@
 (`web/src/data/types.ts`) mit dem späteren Plugin: Jede Entität aus `types.ts` hat hier eine
 Tabelle oder eine benannte Ableitung (Abschnitt „Zuordnung zu `types.ts`“ am Ende). Dasselbe
 Schema steht als `CREATE TABLE`-Anweisungen in
-`plugin/src/main/resources/db/V001__init.sql`, ergänzt durch `V002__compact_log.sql`.
+`plugin/src/main/resources/db/V001__init.sql`, ergänzt durch `V002__compact_log.sql` und
+`V003__rollback.sql`.
 
 ## Beziehungen
 
@@ -607,7 +608,7 @@ Block-Protokoll, sichtbar als `block_changes`. Aufbewahrung: `retention.block-lo
 | `source_id` | INTEGER | FK → `log_words.id`, NOT NULL | Auslöser: `player`, `tnt`, `fire`, `lava`, `creeper` … |
 | `before_item` | INTEGER | FK → `log_items.id`, leer erlaubt | Inhalt, Schildtext oder Muster vorher |
 | `after_item` | INTEGER | FK → `log_items.id`, leer erlaubt | dasselbe nachher |
-| `undone` | INTEGER | NOT NULL, Vorgabe `0` | 1, wenn die Änderung zurückgerollt wurde (Etappe 2) |
+| `undone` | INTEGER | NOT NULL, Vorgabe `0` | Nummer des Zurücksetzens (`rollbacks.id`), 0 solange die Zeile gilt |
 
 ### `container_log`
 
@@ -628,7 +629,7 @@ Behälter-Protokoll, eine Zeile je Item-Art, sichtbar als `container_access`. Au
 | `item_id` | INTEGER | FK → `log_items.id`, leer erlaubt | Item, leer wenn keines beteiligt ist |
 | `amount` | INTEGER | NOT NULL, Vorgabe `0` | Menge |
 | `source_id` | INTEGER | FK → `log_words.id`, NOT NULL | Auslöser: `player`, `tnt`, `fire`, `lava`, `creeper` … |
-| `undone` | INTEGER | NOT NULL, Vorgabe `0` | 1, wenn die Änderung zurückgerollt wurde (Etappe 2) |
+| `undone` | INTEGER | NOT NULL, Vorgabe `0` | Nummer des Zurücksetzens (`rollbacks.id`), 0 solange die Zeile gilt |
 
 ### `entity_log`
 
@@ -649,7 +650,30 @@ Tiere, Dorfbewohner, Rahmen, Rüstungsständer, Fahrzeuge und getötete Spieler.
 | `item_id` | INTEGER | FK → `log_items.id`, leer erlaubt | Item, leer wenn keines beteiligt ist |
 | `source_id` | INTEGER | FK → `log_words.id`, NOT NULL | Auslöser: `player`, `tnt`, `fire`, `lava`, `creeper` … |
 | `data` | BLOB | leer erlaubt | Abbild des Wesens, gepackt, zum Wiederherstellen |
-| `undone` | INTEGER | NOT NULL, Vorgabe `0` | 1, wenn die Änderung zurückgerollt wurde (Etappe 2) |
+| `undone` | INTEGER | NOT NULL, Vorgabe `0` | Nummer des Zurücksetzens (`rollbacks.id`), 0 solange die Zeile gilt |
+
+## Zurücksetzen (V003)
+
+(Opus 5.6) `V003__rollback.sql` ergänzt, was `/vl rollback` und `/vl undo` brauchen: Die Spalte
+`undone` in `block_log`, `container_log` und `entity_log` enthält die Nummer des Zurücksetzens, das
+die Zeile erledigt hat. `container_log.undone_amount` hält fest, wie viele Items wirklich bewegt
+wurden, denn manchmal ist ein Teil schon weg. `entity_log.entity_uuid` ist die Kennung des Wesens,
+damit sich ein aufgehängter Rahmen wieder abnehmen lässt; ein zurückgeholtes Wesen bekommt eine neue.
+
+### `rollbacks`
+
+Eine Zeile je Zurücksetzen. Nach einem Absturz mittendrin stehen die Zahlen auf 0, `/vl undo` findet
+es trotzdem über `undone`.
+
+| Spalte | Typ | Schlüssel und Vorgabe | Bedeutung |
+| --- | --- | --- | --- |
+| `id` | INTEGER | PK, NOT NULL | Beginn in Millisekunden, zugleich die Nummer |
+| `actor_uuid` | CHAR(36) | FK → `players.uuid`, leer erlaubt | wer, leer für die Konsole |
+| `query` | VARCHAR(240) | NOT NULL | der Befehl, wie er eingetippt wurde |
+| `blocks` | INTEGER | NOT NULL | geänderte Blöcke |
+| `items` | INTEGER | NOT NULL | bewegte Items |
+| `entities` | INTEGER | NOT NULL | zurückgeholte oder entfernte Wesen |
+| `reverted` | INTEGER | NOT NULL, Vorgabe `0` | 1, wenn es mit `/vl undo` zurückgenommen wurde |
 
 ## Aufbewahrung und Löschreihenfolge
 

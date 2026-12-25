@@ -134,6 +134,12 @@ public final class RowText {
                 : Component.translatable(type.translationKey(), NamedTextColor.WHITE);
     }
 
+    /** Wie lange etwas her ist, mit der genauen Uhrzeit beim Darüberfahren. */
+    public Component time(long at) {
+        return ago(at).color(NamedTextColor.DARK_GRAY).hoverEvent(HoverEvent.showText(
+                Component.text(EXACT.format(Instant.ofEpochMilli(at)), NamedTextColor.WHITE)));
+    }
+
     private Component ago(long at) {
         double seconds = Math.max(0, now - at) / 1000.0;
         if (seconds < 60) {

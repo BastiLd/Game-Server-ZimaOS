@@ -123,6 +123,39 @@ public record LogQuery(
         return new Page(more ? List.copyOf(rows.subList(0, size)) : List.copyOf(rows), more);
     }
 
+    /** Dieselbe Suche mit einem anderen Ende. */
+    public LogQuery until(long at) {
+        return new LogQuery(kinds, players, sources, materials, without, area, fromAt, at);
+    }
+
+    /** Eine Auswahl von Zeilen einer Tabelle als Unterabfrage {@code SELECT id …}. */
+    public record Selection(String sql, List<Object> values) {}
+
+    /**
+     * Alle passenden Zeilen einer Tabelle, ohne Seiten.
+     *
+     * @param table {@code b}, {@code c} oder {@code e} wie in {@link Row#table}
+     * @return {@code null}, wenn die Suche diese Tabelle ausschließt
+     */
+    public Selection select(char table) {
+        List<String> parts = new ArrayList<>();
+        List<Object> values = new ArrayList<>();
+        Set<Kind> wanted = switch (table) {
+            case 'b' -> Kind.BLOCKS;
+            case 'c' -> Kind.CONTAINERS;
+            default -> Kind.ENTITIES;
+        };
+        if (kinds.stream().noneMatch(wanted::contains)) {
+            return null;
+        }
+        switch (table) {
+            case 'b' -> blocks(parts, values, -1);
+            case 'c' -> containers(parts, values, -1);
+            default -> entities(parts, values, -1);
+        }
+        return new Selection("SELECT id FROM (" + parts.getFirst() + ")", values);
+    }
+
     private void blocks(List<String> parts, List<Object> values, int reach) {
         StringBuilder sql = new StringBuilder(
                 "SELECT 'b' AS kind, l.id, l.at, l.action, p.name AS player, s.word AS source, w.word AS world, l.x,"
@@ -308,6 +341,10 @@ public record LogQuery(
     }
 
     private static void close(List<String> parts, StringBuilder sql, int reach) {
+        if (reach < 0) {
+            parts.add(sql.toString());
+            return;
+        }
         parts.add("SELECT * FROM (" + sql + " ORDER BY 3 DESC, 2 DESC LIMIT " + reach + ")");
     }
 

@@ -106,11 +106,16 @@ public final class LookupService {
     }
 
     public <T> void read(Read<T> work, Answer<T> answer) {
+        read(Duration.ofSeconds(1), work, answer);
+    }
+
+    /** @param patience so lange wird höchstens gewartet, bis alles Bisherige gespeichert ist */
+    public <T> void read(Duration patience, Read<T> work, Answer<T> answer) {
         reader.execute(() -> {
             T result = null;
             Exception failed = null;
             try {
-                writer.settle(Duration.ofSeconds(1));
+                writer.settle(patience);
                 if (connection == null) {
                     connection = database.openReader();
                 }

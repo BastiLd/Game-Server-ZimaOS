@@ -1809,3 +1809,35 @@ Prüfung:         `gradlew build` (JUnit), dev/play.mjs mit zwei Testspielern un
                  (kill -9): Datenbank unbeschädigt.
 Offen:           Auf 26.3 gab es noch keinen Testspieler, weil mineflayer nur bis 26.1 geht. Kein Test mit
                  echten Leuten, anderen Plugins oder über mehrere Tage.
+
+## VaultLog Etappe 2: Zurücksetzen (Opus 5.6)
+Status:          fertig                          Datum: 2026-12-25
+Auftrag:         Nächster Schritt des vorgeschlagenen Plans, angestoßen vom Projekt-Koordinator, während
+                 Basti nicht da war. Nur auf Testservern in der Cloud, sein Server blieb unberührt.
+Ergebnis:        - `/vl rollback`, `confirm`, `cancel`, `undo`, `restore` und `/vl inv` (Paket `rollback/`).
+                 - Vorschau mit Geisterblöcken, die nur die eigene Person sieht.
+                 - Blöcke, Truheninhalte, Schilder, Banner, Köpfe, Tiere, Rahmen, Bilder, Rüstungsständer.
+Entscheidungen:  - Ohne Bestätigung ändert sich nichts, und `t:` mit `u:` oder `r:` ist Pflicht.
+                 - Wo später jemand anderes baute oder etwas in die Truhe legte, bleibt es stehen
+                   (`#force` hebt das auf). Türen öffnen zählt nicht als Bauen.
+                 - `undone` enthält die Nummer des Zurücksetzens statt nur 1. So nimmt `undo` genau dieses
+                   eine zurück, auch wenn der Server mittendrin abstürzte.
+                 - Feuer kommt nie zurück und wird rund um verbrannte Stellen gelöscht, außer auf Netherrack.
+                 - Kolben melden nicht jede Fahrt. Steht der verschobene Block woanders, bleibt die Stelle.
+                 - Eine Rückgabe von Inventaren löscht nie etwas und macht vorher selbst eine Aufnahme.
+Gefunden:        - Rahmen und Bilder verloren im Abbild des Servers ihre Richtung, dafür gibt es jetzt
+                   `watch/EntityForm`. Vor 0.3.0 zerstörte Rahmen lassen sich darum nicht zurückholen.
+                 - Doppeltruhen werden ohne Ereignis zu einzelnen, wenn eine Hälfte fehlt. Die stehen
+                   gebliebene Hälfte wird nach dem Zurücksetzen angepasst.
+                 - Was jemand aus einer noch offenen Truhe nahm, fehlte beim Zurücksetzen.
+                 - Feuer brannte nach dem Zurücksetzen weiter und zerstörte alles noch einmal.
+Prüfung:         `gradlew build` (JUnit, 11 neue Tests für `RollbackPlan`). dev/undo.mjs auf Paper 1.21.6,
+                 1.21.11 und 26.1.2: Alex bestiehlt, verbrennt und sprengt ein Dorf, danach sind alle
+                 26.010 Blöcke im Ausschnitt, alle Truhen und Wesen wie vorher; Steves Goldblock bleibt.
+                 Auf 26.3 ohne Testspieler: 27.577 gesprengte Blöcke samt Truhen in 1,0 s zurück,
+                 Block für Block gleich, längster Tick in der Zeit danach 93 ms. Server mitten im
+                 Zurücksetzen beendet (kill -9): Datenbank unbeschädigt, nach `undo` und neuem Zurücksetzen
+                 alles gleich. dev/play.mjs und check.py: weiter alle 29 Prüfungen richtig.
+Offen:           Gestohlene Items im Inventar der Person bleiben dort und sind danach doppelt da (Etappe 4,
+                 Item-DNA). WorldEdit wird nicht aufgezeichnet, also auch nicht zurückgesetzt. Kein Test
+                 mit echten Leuten, anderen Plugins oder über mehrere Tage.

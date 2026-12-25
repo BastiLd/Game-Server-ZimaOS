@@ -12,7 +12,6 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.EnderCrystal;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.EntitySnapshot;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -79,12 +78,12 @@ public final class EntityListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(EntityPlaceEvent event) {
-        add(event.getEntity(), EntityAction.PLACE, id(event.getPlayer()), "player", null, false);
+        add(event.getEntity(), EntityAction.PLACE, id(event.getPlayer()), "player", null, true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHang(HangingPlaceEvent event) {
-        add(event.getEntity(), EntityAction.PLACE, id(event.getPlayer()), "player", null, false);
+        add(event.getEntity(), EntityAction.PLACE, id(event.getPlayer()), "player", null, true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -144,14 +143,10 @@ public final class EntityListener implements Listener {
         if (name != null && name.length() > 128) {
             name = name.substring(0, 128);
         }
-        String data = null;
-        if (snapshot) {
-            EntitySnapshot copy = entity.createSnapshot();
-            data = copy == null ? null : copy.getAsString();
-        }
+        String data = snapshot ? EntityForm.capture(entity) : null;
         log.accept(new LogEntry.EntityChange(
                 System.currentTimeMillis(), who, Spot.of(entity.getLocation()), action,
-                entity.getType().getKey().getKey(), name, item, source, data));
+                entity.getType().getKey().getKey(), entity.getUniqueId(), name, item, source, data));
     }
 
     private static UUID id(Player player) {

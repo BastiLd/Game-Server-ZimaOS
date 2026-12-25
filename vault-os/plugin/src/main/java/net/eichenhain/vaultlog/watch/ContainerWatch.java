@@ -148,6 +148,14 @@ public final class ContainerWatch implements Listener {
         }
     }
 
+    /**
+     * Übernimmt den jetzigen Inhalt aller offenen Truhen. Aufgerufen, bevor und nachdem VaultLog
+     * selbst etwas hineinlegt, damit das niemandem zugerechnet wird.
+     */
+    public void refresh() {
+        open.values().forEach(this::settle);
+    }
+
     /** Alle paar Sekunden: schreibt, was schon länger offen ist. */
     public void tick() {
         long now = System.currentTimeMillis();
@@ -160,12 +168,17 @@ public final class ContainerWatch implements Listener {
         }
     }
 
-    /** Beim Ausschalten: nichts liegen lassen. */
-    public void finish() {
+    /** Meldet alles sofort, auch aus Truhen, die noch jemand offen hat. */
+    public void publish() {
         for (Open box : open.values()) {
             settle(box);
             Map.copyOf(box.hands).keySet().forEach(player -> write(box, player));
         }
+    }
+
+    /** Beim Ausschalten: nichts liegen lassen. */
+    public void finish() {
+        publish();
         open.clear();
     }
 

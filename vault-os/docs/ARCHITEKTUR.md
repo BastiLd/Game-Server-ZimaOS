@@ -220,7 +220,7 @@ braucht keine Daten aus dem Plugin.
 | INVENTAR.exe (`inventory`) | `log/`, `dna/` | `inventory_snapshots`, `items`, `item_batches` |
 | ALARME.log (`alarms`) | `dna/`, `lockdown/`, `security/` | `alarms` |
 | SERVER_PANEL.exe (`panel`) | `api/` (Live-Werte), sonst Server-Panel | keine |
-| ROLLBACK.exe (`rollback`) | `log/` | `block_changes`, `container_access` |
+| ROLLBACK.exe (`rollback`) | `log/`, `rollback/` | `block_changes`, `container_access` |
 | ADMIN_TOOLS.exe (`admin`) | `security/`, `vanish/`, `commands/` | `audit_log`, `staff_accounts`, `vanish_events`, `block_changes`, `commands` |
 | FORUM (`forum`) | außerhalb: eigene Forum-Software | keine |
 | EINSTELLUNGEN.exe (`settings`) | `config/` | keine (`config.yml`) |
@@ -256,12 +256,13 @@ sein sollte; im Zweifel klärt das eine fachkundige Person.
 
 ## Stand der Umsetzung
 
-(Opus 5.6) Gebaut wird in fünf Etappen. Etappe 1 deckt die Punkte 1 und 2 der Liste unten ab.
+(Opus 5.6) Gebaut wird in fünf Etappen. Etappe 1 deckt die Punkte 1 und 2 der Liste unten ab,
+Etappe 2 kam dazu, damit das Plugin auch ohne VAULT-OS nützt.
 
 | Etappe | Inhalt | Stand |
 | --- | --- | --- |
 | 1 | Aufzeichnen und im Spiel nachsehen (`storage/`, `log/`, `watch/`, `commands/`, `replay/Track`) | fertig |
-| 2 | Schäden nach Person, Zeit und Gebiet zurücksetzen, Inventare wiederherstellen | offen |
+| 2 | Schäden nach Person, Zeit und Gebiet zurücksetzen, Inventare wiederherstellen (`rollback/`) | fertig |
 | 3 | echte Daten in VAULT-OS, die Oberfläche kommt mit dem Plugin (`api/`, `security/`) | offen |
 | 4 | Item-DNA, Zeugenradar, 3D-Replay, Akten | offen |
 | 5 | Beta auf Modrinth | offen, braucht eine Lizenz |
@@ -270,6 +271,11 @@ Wie `watch/` arbeitet: Ein Ereignis sagt nur, was der Server vorhat. `BlockWatch
 Vorher fest, liest das Nachher am Anfang des nächsten Ticks und protokolliert nur echte Änderungen.
 `CauseTracker` merkt sich, wer eine Kettenreaktion begonnen hat. `ContainerWatch` vergleicht den
 Inhalt vor und nach jedem Klick, so bleiben zwei Leute in derselben Truhe getrennt.
+
+Wie `rollback/` arbeitet: `RollbackPlan` rechnet neben dem Spiel aus, welcher Zustand je Stelle vor
+der ältesten passenden Änderung galt, und lässt Stellen aus, an denen später jemand anderes gebaut
+hat. `RollbackService` zeigt das als Vorschau und wartet auf die Bestätigung. `RollbackTask` setzt den
+Plan in Stücken von höchstens 20 ms je Tick um und meldet jedes Stück sofort als erledigt.
 
 ## Empfohlene Reihenfolge der späteren Umsetzung
 

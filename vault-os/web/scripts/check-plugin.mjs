@@ -107,7 +107,7 @@ check(
     Boolean(apiVersion) &&
     Boolean(paperVersion?.startsWith(`${apiVersion}.`)) &&
     /^ {2}vaultlog:$/m.test(pluginYml) &&
-    permissions.length === 8,
+    permissions.length === 10,
   `api-version ${apiVersion}, ${permissions.length} Rechte`,
 );
 
@@ -247,8 +247,11 @@ const mapping = schema.slice(schema.indexOf('## Zuordnung zu `types.ts`'));
 const unmapped = entities.filter((e) => !mapping.includes(`\`${e}\``));
 check(`Entitäten aus types.ts zugeordnet (${entities.length})`, unmapped.length === 0, unmapped.join(', '));
 
-// V002 stores blocks and containers in numbers; the document has a table for each of them.
-const compact = read('plugin/src/main/resources/db/V002__compact_log.sql');
+// V002 stores blocks and containers in numbers, V003 adds rollbacks; the document has a table for
+// each of them.
+const compact = ['V002__compact_log', 'V003__rollback']
+  .map((name) => read(`plugin/src/main/resources/db/${name}.sql`))
+  .join('\n');
 const compactGaps = [...compact.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/g)].filter(
   ([, table, body]) => {
     const part = schema.split(`### \`${table}\`\n`)[1]?.split(/\n##+ /)[0] ?? '';
@@ -256,7 +259,7 @@ const compactGaps = [...compact.matchAll(/CREATE TABLE (\w+) \(([\s\S]*?)\n\);/g
     return [...part.matchAll(/^\| `(\w+)` \|/gm)].map((m) => m[1]).join() !== cols.join();
   },
 );
-check('DB-SCHEMA.md gleich V002', compactGaps.length === 0, compactGaps.map((m) => m[1]).join(', '));
+check('DB-SCHEMA.md gleich V002 und V003', compactGaps.length === 0, compactGaps.map((m) => m[1]).join(', '));
 
 // ---- 13.6 ARCHITEKTUR.md --------------------------------------------------------------------
 const arch = read('docs/ARCHITEKTUR.md');

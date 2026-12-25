@@ -59,7 +59,7 @@ public sealed interface LogEntry {
 
     /** {@code data} ist ein Abbild des Wesens als Text, damit es sich wiederherstellen lässt. */
     record EntityChange(
-            long at, UUID actor, Spot spot, EntityAction action, String type, String name,
+            long at, UUID actor, Spot spot, EntityAction action, String type, UUID entity, String name,
             ItemStack item, String source, String data) implements LogEntry {}
 
     record Chat(long at, UUID player, String channel, String text) implements LogEntry {}
@@ -78,6 +78,27 @@ public sealed interface LogEntry {
 
     /** {@code items} in fester Reihenfolge: 41 Plätze der Person, dann 27 der Endertruhe. */
     record Inventory(long at, UUID player, String kind, String note, ItemStack[] items) implements LogEntry {}
+
+    /**
+     * Beginn und Ende eines Zurücksetzens; {@code at} ist zugleich seine Nummer.
+     *
+     * @param reverted {@code true}, sobald es mit {@code /vl undo} ungeschehen gemacht wurde
+     */
+    record Rollback(
+            long at, UUID actor, String query, int blocks, int items, int entities, boolean reverted)
+            implements LogEntry {}
+
+    /**
+     * Zeilen, die ein Zurücksetzen erledigt hat.
+     *
+     * @param table {@code b}, {@code c} oder {@code e} wie in {@link LogQuery.Row#table}
+     * @param amounts wie viele Items wirklich bewegt wurden, {@code null} außer bei {@code c}
+     * @param rollback Nummer des Zurücksetzens, {@code 0} wenn die Zeilen wieder gelten
+     */
+    record Undone(long at, char table, long[] rows, int[] amounts, long rollback) implements LogEntry {}
+
+    /** Ein wiederhergestelltes Wesen hat eine neue Kennung. */
+    record Reborn(long at, UUID before, UUID after) implements LogEntry {}
 
     record Audit(long at, UUID actor, String action, String target, boolean ok) implements LogEntry {}
 }
